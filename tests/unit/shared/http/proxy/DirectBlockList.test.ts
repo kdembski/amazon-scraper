@@ -12,7 +12,7 @@ const record = (list: DirectBlockList, ok: number, blocked: number, route: "dire
   return results;
 };
 
-const setup = () => new DirectBlockList(0.2, MINUTE, 10 * SECOND, 2 * MINUTE);
+const setup = () => new DirectBlockList(0.2, MINUTE, 10 * SECOND, 10, 2 * MINUTE);
 
 // Records a blocked response, waits span, then the rest; returns the last result
 const spanned = (list: DirectBlockList, ok: number, blocked: number) => {
@@ -49,7 +49,7 @@ describe("DirectBlockList", () => {
     expect(list.record("direct6", de, true)).toBe(true);
   });
 
-  it("does not block on fewer than 10 responses", () => {
+  it("does not block on fewer than the min responses", () => {
     const list = setup();
 
     expect(spanned(list, 0, 9)).toBe(false);
