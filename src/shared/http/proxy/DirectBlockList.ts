@@ -1,7 +1,5 @@
 import type { Route } from "@/shared/http/http.types";
 
-const MIN_RESPONSES = 10;
-
 type Responses = { all: number[]; blocked: number[] };
 
 export class DirectBlockList {
@@ -14,12 +12,13 @@ export class DirectBlockList {
     private share: number,
     private window: number,
     private span: number,
+    private minResponses: number,
     private blockTime: number
   ) {}
 
   // Counts a response; blocks the pair for blockTime and returns true once the
   // responses within window reach back at least span, number at least
-  // MIN_RESPONSES and share of them were blocked; responses of a blocked pair
+  // minResponses and share of them were blocked; responses of a blocked pair
   // are not counted
   record(route: Route, host: string, blocked: boolean) {
     if (this.isBlocked(route, host)) return false;
@@ -33,7 +32,7 @@ export class DirectBlockList {
     this.responses.set(key, responses);
 
     const { all } = responses;
-    if (all.length < MIN_RESPONSES || now - all[0] < this.span) return false;
+    if (all.length < this.minResponses || now - all[0] < this.span) return false;
     if (responses.blocked.length < all.length * this.share) return false;
 
     this.responses.delete(key);
