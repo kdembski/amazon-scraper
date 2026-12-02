@@ -380,12 +380,13 @@ describe("ProxyService", () => {
     resetSingleton(ProxyService);
   });
 
-  it("passes a response report of an endpoint for a host to the pool", () => {
+  it("passes a response report of an endpoint for a host to the pool and returns its block", () => {
     const { service, pool } = setup();
     const endpoint = { direct: 4 };
+    pool.report.mockReturnValue("throttled");
 
-    service.report(endpoint as never, "www.amazon.de", true);
+    expect(service.report(endpoint as never, "www.amazon.de", "throttled")).toBe("throttled");
 
-    expect(pool.report).toHaveBeenCalledWith(endpoint, "www.amazon.de", true);
+    expect(pool.report).toHaveBeenCalledWith(endpoint, "www.amazon.de", "throttled");
   });
 });

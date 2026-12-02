@@ -5,10 +5,12 @@ import { FreeProxyTracker } from "@/shared/http/proxy/FreeProxyTracker";
 import { Http2Endpoint } from "@/shared/http/proxy/Http2Endpoint";
 import { ShopConnector } from "@/shared/http/proxy/ShopConnector";
 import type { Route } from "@/shared/http/http.types";
+import type { DirectBlockOutcome } from "@/shared/metrics/metrics.types";
 
 const PROXY_MAX_STREAMS = 1;
 const PROXY_WINDOWS = { status: 64, body: 16 * 1024 };
 const DIRECT_MAX_STREAMS = 100;
+const MINUTE = 60 * 1000;
 
 export class Http2SessionPool {
   private endpoints = new Map<string, Http2Endpoint>();
@@ -16,7 +18,8 @@ export class Http2SessionPool {
 
   constructor(
     onConnect: (socket: net.Socket, host: string, route: Route) => void,
-    private blockList = new DirectBlockList(),
+    private blockList = new DirectBlockList(0.2, MINUTE, MINUTE),
+    private throttleList = new DirectBlockList(0.95, 5 * MINUTE, 30 * MINUTE),
     private freeProxies = new FreeProxyTracker(),
     private connector = new ShopConnector(onConnect)
   ) {}
@@ -51,7 +54,7 @@ export class Http2SessionPool {
         DIRECT_MAX_STREAMS
       );
       created.on("free", (host: string) => {
-        if (this.blockList.isBlocked(key, host)) created.closeIdle(host);
+        if (this.isBlocked(key, host)) created.closeIdle(host);
       });
       this.directs.set(key, created);
       endpoint = created;
@@ -61,7 +64,11 @@ export class Http2SessionPool {
   }
 
   isDirectBlocked(family: 4 | 6, host: string) {
-    return this.blockList.isBlocked(this.getDirectKey(family), host);
+    return this.isBlocked(this.getDirectKey(family), host);
+  }
+
+  private isBlocked(route: Route, host: string) {
+    return this.blockList.isBlocked(route, host) || this.throttleList.isBlocked(route, host);
   }
 
   private getDirectKey(family: 4 | 6) {
@@ -76,11 +83,18 @@ export class Http2SessionPool {
     );
   }
 
-  report(endpoint: Http2Endpoint, host: string, blocked: boolean) {
-    if (endpoint.route === "proxy") return;
-    if (!this.blockList.record(endpoint.route, host, blocked)) return;
+  // Counts a response of a direct endpoint (outcome: why it counts toward a
+  // block, none = ok); returns why the direct family got blocked for the host
+  report(endpoint: Http2Endpoint, host: string, outcome?: DirectBlockOutcome) {
+    const { route } = endpoint;
+    if (route === "proxy") return;
+
+    const blocked = this.blockList.record(route, host, outcome === "blocked");
+    const throttled = this.throttleList.record(route, host, outcome === "throttled");
+    if (!blocked && !throttled) return;
 
     endpoint.closeIdle(host);
+    return blocked ? "blocked" : "throttled";
   }
 
   retain(urls: string[]) {

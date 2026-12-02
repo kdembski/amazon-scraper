@@ -95,7 +95,7 @@ describe("ScrapingClient", () => {
 
       const onRejected = vi.fn((e) => {
         expect(e).toBeInstanceOf(HttpStatusError);
-        expect(proxy.report).toHaveBeenCalledWith(endpoint, "www.amazon.de", true);
+        expect(proxy.report).toHaveBeenCalledWith(endpoint, "www.amazon.de", "blocked");
       });
 
       await service.get(url).catch(onRejected);
@@ -103,23 +103,64 @@ describe("ScrapingClient", () => {
       expect(onRejected).toHaveBeenCalled();
     });
 
-    it.each([404, 503])("reports a %s as not blocked", async (status) => {
+    it("reports a 503 as throttled", async () => {
       const { service, endpoint, request, proxy } = setup();
-      request.mockResolvedValue(respond(status));
+      request.mockResolvedValue(respond(503));
 
-      await expect(service.get(url)).rejects.toMatchObject({ status });
+      await expect(service.get(url)).rejects.toMatchObject({ status: 503 });
 
-      expect(proxy.report).toHaveBeenCalledWith(endpoint, "www.amazon.de", false);
+      expect(proxy.report).toHaveBeenCalledWith(endpoint, "www.amazon.de", "throttled");
     });
 
-    it("reports a success as not blocked", async () => {
+    it("reports a 404 as ok", async () => {
+      const { service, endpoint, request, proxy } = setup();
+      request.mockResolvedValue(respond(404));
+
+      await expect(service.get(url)).rejects.toMatchObject({ status: 404 });
+
+      expect(proxy.report).toHaveBeenCalledWith(endpoint, "www.amazon.de", undefined);
+    });
+
+    it("reports a success as ok", async () => {
       const { service, endpoint, request, proxy } = setup();
       request.mockResolvedValue(respond(200, "<html>"));
 
-      await service.get(url);
+      await service.get(url, { isThrottled: () => false });
 
       expect(proxy.report).toHaveBeenCalledOnce();
-      expect(proxy.report).toHaveBeenCalledWith(endpoint, "www.amazon.de", false);
+      expect(proxy.report).toHaveBeenCalledWith(endpoint, "www.amazon.de", undefined);
+    });
+
+    it("reports a success whose body shows throttling as throttled", async () => {
+      const { service, endpoint, request, proxy } = setup();
+      request.mockResolvedValue(respond(200, "<captcha>"));
+      const isThrottled = vi.fn((body: string) => body === "<captcha>");
+
+      await expect(service.get(url, { isThrottled })).resolves.toBe("<captcha>");
+
+      expect(proxy.report).toHaveBeenCalledWith(endpoint, "www.amazon.de", "throttled");
+    });
+
+    it("counts a block started by the response per route, country and reason", async () => {
+      const { service, request, proxy, metrics } = setup("direct6");
+      request.mockResolvedValue(respond(503));
+      proxy.report.mockReturnValue("throttled");
+
+      await service.get(url, { labels: { country: "de" } }).catch(() => {});
+
+      expect(metrics.increment).toHaveBeenCalledWith("blocks_direct6", {
+        country: "de",
+        outcome: "throttled",
+      });
+    });
+
+    it("counts no block when the response started none", async () => {
+      const { service, request, metrics } = setup("direct6");
+      request.mockResolvedValue(respond(503));
+
+      await service.get(url, { labels: { country: "de" } }).catch(() => {});
+
+      expect(metrics.increment).not.toHaveBeenCalledWith("blocks_direct6", expect.anything());
     });
 
     it("rejects with the error and still finishes the queued task", async () => {

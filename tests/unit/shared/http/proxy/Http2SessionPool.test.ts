@@ -1,8 +1,9 @@
 import { EventEmitter } from "node:events";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Http2SessionPool } from "@/shared/http/proxy/Http2SessionPool";
 import type { Http2Endpoint } from "@/shared/http/proxy/Http2Endpoint";
 import type { ShopConnector } from "@/shared/http/proxy/ShopConnector";
+import type { DirectBlockOutcome } from "@/shared/metrics/metrics.types";
 
 const first = "http://u1:p1@1.1.1.1:8080";
 const second = "http://u2:p2@2.2.2.2:8081";
@@ -12,6 +13,7 @@ const setup = () => {
   const connector = { connect: vi.fn().mockResolvedValue({}) };
   const pool = new Http2SessionPool(
     vi.fn(),
+    undefined,
     undefined,
     undefined,
     connector as unknown as ShopConnector
@@ -82,54 +84,94 @@ describe("Http2SessionPool", () => {
   });
 
   describe("report", () => {
-    const report = (pool: Http2SessionPool, endpoint: Http2Endpoint, ok: number, blocked: number) => {
-      for (let i = 0; i < ok; i++) pool.report(endpoint, de, false);
-      for (let i = 0; i < blocked; i++) pool.report(endpoint, de, true);
+    const MINUTE = 60 * 1000;
+
+    // Reports outcome, waits, reports it again; returns the second result
+    const hold = (pool: Http2SessionPool, endpoint: Http2Endpoint, outcome: DirectBlockOutcome | undefined, ms: number) => {
+      pool.report(endpoint, de, outcome);
+      vi.advanceTimersByTime(ms);
+      return pool.report(endpoint, de, outcome);
     };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
 
     it("leaves proxy endpoints alone", () => {
       const { pool } = setup();
       const endpoint = pool.get(first);
       const { closeIdle } = stub(endpoint);
 
-      report(pool, endpoint, 0, 150);
+      expect(hold(pool, endpoint, "throttled", 30 * MINUTE)).toBeUndefined();
 
       expect(closeIdle).not.toHaveBeenCalled();
     });
 
-    it("does not block a direct endpoint below 20% blocked responses", () => {
+    it("does not block a direct endpoint on ok responses", () => {
       const { pool } = setup();
       const direct = pool.getDirect(6);
       const { closeIdle } = stub(direct);
 
-      report(pool, direct, 83, 17);
+      expect(hold(pool, direct, undefined, 30 * MINUTE)).toBeUndefined();
 
       expect(closeIdle).not.toHaveBeenCalled();
       expect(pool.isDirectBlocked(6, de)).toBe(false);
     });
 
-    it("blocks a direct endpoint for the host at 20% blocked responses and closes its idle sessions", () => {
-      vi.useFakeTimers();
+    it("blocks a direct endpoint for the host for 1 minute after 20% blocked responses held for 1 minute", () => {
       const { pool } = setup();
       const direct = pool.getDirect(6);
       const { closeIdle } = stub(direct);
 
-      report(pool, direct, 80, 20);
+      expect(hold(pool, direct, "blocked", MINUTE - 1)).toBeUndefined();
+      vi.advanceTimersByTime(1);
+      expect(pool.report(direct, de, "blocked")).toBe("blocked");
 
       expect(closeIdle).toHaveBeenCalledTimes(1);
       expect(closeIdle).toHaveBeenCalledWith(de);
       expect(pool.isDirectBlocked(6, de)).toBe(true);
       expect(pool.isDirectBlocked(4, de)).toBe(false);
       expect(pool.isDirectBlocked(6, "www.amazon.fr")).toBe(false);
-      vi.advanceTimersByTime(60 * 1000);
+      vi.advanceTimersByTime(MINUTE);
       expect(pool.isDirectBlocked(6, de)).toBe(false);
+    });
+
+    it("blocks a direct endpoint for the host for 30 minutes after 95% throttled responses held for 5 minutes", () => {
+      const { pool } = setup();
+      const direct = pool.getDirect(4);
+      const { closeIdle } = stub(direct);
+
+      expect(hold(pool, direct, "throttled", MINUTE)).toBeUndefined();
+      vi.advanceTimersByTime(4 * MINUTE);
+      expect(pool.report(direct, de, "throttled")).toBe("throttled");
+
+      expect(closeIdle).toHaveBeenCalledWith(de);
+      expect(pool.isDirectBlocked(4, de)).toBe(true);
+      expect(pool.isDirectBlocked(6, de)).toBe(false);
+      vi.advanceTimersByTime(30 * MINUTE - 1);
+      expect(pool.isDirectBlocked(4, de)).toBe(true);
+      vi.advanceTimersByTime(1);
+      expect(pool.isDirectBlocked(4, de)).toBe(false);
+    });
+
+    it("does not throttle a direct endpoint below 95% throttled responses", () => {
+      const { pool } = setup();
+      const direct = pool.getDirect(4);
+      stub(direct);
+      for (let i = 0; i < 18; i++) pool.report(direct, de, "throttled");
+      pool.report(direct, de);
+
+      vi.advanceTimersByTime(5 * MINUTE);
+
+      expect(pool.report(direct, de, "throttled")).toBeUndefined();
+      expect(pool.isDirectBlocked(4, de)).toBe(false);
     });
 
     it("closes sessions of a blocked direct endpoint freed later", () => {
       const { pool } = setup();
       const direct = pool.getDirect(4);
       const { closeIdle } = stub(direct);
-      report(pool, direct, 80, 20);
+      hold(pool, direct, "throttled", 5 * MINUTE);
       closeIdle.mockClear();
 
       direct.emit("free", de);

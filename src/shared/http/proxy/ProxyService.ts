@@ -9,6 +9,7 @@ import { ProxyTrafficMeter } from "@/shared/http/proxy/ProxyTrafficMeter";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { tcpPing } from "@/shared/utils/tcpPing";
 import type { ProxyPlan } from "@/shared/http/http.types";
+import type { DirectBlockOutcome } from "@/shared/metrics/metrics.types";
 
 // IPv6 address of one.one.one.one, reachable only when the server has IPv6
 const IPV6_PING_HOST = "2606:4700:4700::1111";
@@ -53,8 +54,8 @@ export class ProxyService {
     return this.pool.get(url);
   }
 
-  report(endpoint: Http2Endpoint, host: string, blocked: boolean) {
-    this.pool.report(endpoint, host, blocked);
+  report(endpoint: Http2Endpoint, host: string, outcome?: DirectBlockOutcome) {
+    return this.pool.report(endpoint, host, outcome);
   }
 
   setCountry(host: string, country: string) {

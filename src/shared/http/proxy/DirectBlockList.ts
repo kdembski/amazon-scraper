@@ -1,35 +1,41 @@
 import type { Route } from "@/shared/http/http.types";
 
-const BLOCK_TIME = 60 * 1000;
-const WINDOW = 60 * 1000;
-const MIN_RESPONSES = 100;
-const BLOCKED_SHARE = 0.2;
-
-type Responses = { all: number[]; blocked: number[] };
+type Streak = { since: number; all: number; blocked: number };
 
 export class DirectBlockList {
   // "<route> <host>" pairs blocked by the host, until the given time
   private blocked = new Map<string, number>();
-  // Times of the responses within WINDOW per pair: all and the blocked ones (403 / 429)
-  private responses = new Map<string, Responses>();
+  // Responses per pair since its first blocked one, while their blocked share holds
+  private streaks = new Map<string, Streak>();
 
-  // Counts a response; blocks the pair for BLOCK_TIME and returns true once at
-  // least MIN_RESPONSES came within WINDOW and BLOCKED_SHARE of them were blocked
+  constructor(
+    private share: number,
+    private hold: number,
+    private blockTime: number
+  ) {}
+
+  // Counts a response; blocks the pair for blockTime and returns true once the
+  // blocked share of responses since the first blocked one stayed at least
+  // share for hold; a drop below it starts counting again
   record(route: Route, host: string, blocked: boolean) {
     const key = `${route} ${host}`;
     const now = Date.now();
-    const responses = this.responses.get(key) ?? { all: [], blocked: [] };
-    responses.all.push(now);
-    if (blocked) responses.blocked.push(now);
-    this.drop(responses, now - WINDOW);
-    this.responses.set(key, responses);
+    const streak = this.streaks.get(key);
 
-    const { all } = responses;
-    if (all.length < MIN_RESPONSES || responses.blocked.length < all.length * BLOCKED_SHARE) return false;
+    if (!streak) {
+      if (blocked) this.streaks.set(key, { since: now, all: 1, blocked: 1 });
+      return blocked && this.block(key, now, now);
+    }
 
-    this.responses.delete(key);
-    this.blocked.set(key, now + BLOCK_TIME);
-    return true;
+    streak.all++;
+    if (blocked) streak.blocked++;
+
+    if (streak.blocked < streak.all * this.share) {
+      this.streaks.delete(key);
+      return false;
+    }
+
+    return this.block(key, streak.since, now);
   }
 
   isBlocked(route: Route, host: string) {
@@ -42,8 +48,11 @@ export class DirectBlockList {
     return false;
   }
 
-  private drop({ all, blocked }: Responses, before: number) {
-    while (all.length && all[0] <= before) all.shift();
-    while (blocked.length && blocked[0] <= before) blocked.shift();
+  private block(key: string, since: number, now: number) {
+    if (now - since < this.hold) return false;
+
+    this.streaks.delete(key);
+    this.blocked.set(key, now + this.blockTime);
+    return true;
   }
 }

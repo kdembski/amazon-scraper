@@ -12,6 +12,8 @@ export type ScrapingRequest = {
   proxyType?: string;
   stopAt?: StopAt;
   isCancelled?: () => boolean;
+  // Whether a successful body shows the shop throttling the client (e.g. a captcha)
+  isThrottled?: (body: string) => boolean;
 };
 
 // How a shop connection goes out: through a proxy or directly over IPv4 / IPv6
