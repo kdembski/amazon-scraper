@@ -9,7 +9,13 @@ import { MetricsService } from "@/shared/metrics/MetricsService";
 import { toNetworkError } from "@/shared/metrics/toNetworkError";
 import { toRequestOutcome } from "@/shared/metrics/toRequestOutcome";
 import type { Route, ScrapingRequest } from "@/shared/http/http.types";
-import type { MetricLabels, RequestOutcome } from "@/shared/metrics/metrics.types";
+import type { DirectBlockOutcome, MetricLabels, RequestOutcome } from "@/shared/metrics/metrics.types";
+
+const BLOCK_STATUSES: Record<number, DirectBlockOutcome> = {
+  403: "blocked",
+  429: "blocked",
+  503: "throttled",
+};
 
 export class ScrapingClient {
   private static instance: ScrapingClient;
@@ -42,7 +48,7 @@ export class ScrapingClient {
 
   private async execute<T>(
     url: string,
-    { referer, labels = {}, proxyType, stopAt, isCancelled }: ScrapingRequest
+    { referer, labels = {}, proxyType, stopAt, isCancelled, isThrottled }: ScrapingRequest
   ): Promise<T | undefined> {
     if (isCancelled?.()) return;
 
@@ -55,11 +61,11 @@ export class ScrapingClient {
     try {
       const signal = AbortSignal.timeout(this.timeout);
       const data = await this.fetch(endpoint, url, { referer, stopAt }, signal);
-      this.proxyService.report(endpoint, host, false);
+      this.report(endpoint, host, isThrottled?.(data) ? "throttled" : undefined, labels);
       this.record("ok", route, labels, startedAt);
       return data as T;
     } catch (e: any) {
-      this.proxyService.report(endpoint, host, [403, 429].includes(e?.status));
+      this.report(endpoint, host, BLOCK_STATUSES[e?.status], labels);
       const outcome = toRequestOutcome(e);
       this.record(outcome, route, labels, startedAt);
       if (outcome === "network") {
@@ -67,6 +73,16 @@ export class ScrapingClient {
       }
       throw e;
     }
+  }
+
+  private report(
+    endpoint: Http2Endpoint,
+    host: string,
+    outcome: DirectBlockOutcome | undefined,
+    { country }: MetricLabels
+  ) {
+    const block = this.proxyService.report(endpoint, host, outcome);
+    if (block) this.metricsService.increment(`blocks_${endpoint.route}`, { country, outcome: block });
   }
 
   private async fetch(

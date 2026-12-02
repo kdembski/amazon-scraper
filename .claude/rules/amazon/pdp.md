@@ -88,9 +88,9 @@ flowchart TD
    3. No outcome → `failed++`; at `route.maxAttempts` → `given_up`; otherwise backoff 1 s, 2 s, 4 s ... max 60 s, with jitter.
 3. Result mapping:
    - 404: `twister` → `no_data`; others → `notFound++`, at 2 (`NOT_FOUND_TO_DELETE`) in an active country, at 1 in an inactive one → `deleted`, before that retry. Both final cases add the route to `missingRouteIds`.
-   - other HTTP error / timeout / network → retry; 403 and 429 count toward blocking the direct family for the host (see 7).
+   - other HTTP error / timeout / network → retry; 403 / 429 and 503 count toward blocking the direct family for the host (see 7).
    - empty response → retry (`responses{outcome=empty}`).
-   - captcha → retry (`captcha`), no block.
+   - captcha → retry (`captcha`); counts toward blocking like 503 (see 7).
    - `isValid === false` → retry (`invalid`).
    - parse exception → retry (`parse_error`).
    - price found → `data`, stores `value` + `dispatchFrom`.
@@ -126,7 +126,7 @@ Shared:
 - `TokenBucketQueue` – `concurrency` and `rps` limits from the config.
 - `ProxyService.getEndpoint(host, proxyType)` – proxy with an idle session to the host, otherwise a random proxy of a plan picked by weight (all 0 → any plan; no plan with proxies → throws `ERR_NO_PROXY`, the request fails and is retried like a network error, never sent without a proxy); every type other than `direct` / `mixedN/M` → `datacenter`. `direct` → no proxy, one endpoint per IP family (`Http2SessionPool.getDirect(4 | 6)`), IPv4 and IPv6 in turn; IPv6 only when a TCP ping to `2606:4700:4700::1111:443` succeeds at each proxy list load (start, hourly; Docker network needs `enable_ipv6`). `mixedN/M` (e.g. `mixed1/2`) → `direct` for N minutes, then the `datacenter` pool for M minutes, by wall clock (all processes of a server switch together); `mixedN` = `mixedN/N`. While the host blocks every direct family, `direct` and `mixedN/M` use the `datacenter` pool. Env `NO_DIRECT` (set in integration and e2e tests, which reach shops only through the fake proxy) → never direct.
 - Route choice: `ProxyRouteSelector`; idle proxy order: `FreeProxyTracker`.
-- Block (`Http2SessionPool.report`, `DirectBlockList`): `ScrapingClient` reports every response of a direct endpoint (403 / 429 = blocked). Once the direct family + host has ≥ 100 responses within 60 s and ≥ 20% of them blocked, its idle sessions to the host are closed and the direct family + host is blocked for 1 min (counting starts again after a block): its sessions are closed when freed and picks skip it (all direct families blocked → `datacenter`). 503 and captcha do not block; proxy endpoints are never blocked. Amazon limits IPv6 per /64, so the direct IPv6 endpoint stands for the whole /64.
+- Block (`Http2SessionPool.report`, `DirectBlockList`): `ScrapingClient` reports every response of a direct endpoint as `blocked` (403 / 429), `throttled` (503, or a 200 whose body `isThrottled` from the request matches: captcha, passed by `AmazonService`) or ok. Two rules per direct family + host, each counting from its first bad response: while the share of bad responses since then stays at or above the threshold, the clock runs; a drop below it resets; held for the hold time → block. `blocked`: 20%, held 1 min, block 1 min. `throttled`: 95%, held 5 min, block 30 min. On a block its idle sessions to the host are closed, sessions are closed when freed and picks skip the family (all direct families blocked → `datacenter`); counting starts again after a block. Proxy endpoints are never blocked. The clock runs on wall time, so with `mixedN/M` the proxy minutes count toward the hold too. Amazon limits IPv6 per /64, so the direct IPv6 endpoint stands for the whole /64. Every block counts in `blocks_<route>`.
 
 ## Where to look
 

@@ -29,7 +29,18 @@ describe("AmazonService", () => {
       proxyType: "isp",
       stopAt: ["a"],
       isCancelled,
+      isThrottled: expect.any(Function),
     });
+  });
+
+  it("treats a captcha page as throttling", () => {
+    const { service, client } = setup();
+
+    service.get("de/x", "de/");
+
+    const { isThrottled } = client.get.mock.calls[0][1];
+    expect(isThrottled('<form action="/errors/validateCaptcha"></form>')).toBe(true);
+    expect(isThrottled("<html>")).toBe(false);
   });
 
   it("returns the promise of the scraping client", async () => {
