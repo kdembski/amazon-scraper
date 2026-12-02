@@ -1,4 +1,8 @@
 # amazon-scraper
+
+[![CI](https://github.com/kdembski/amazon-scraper/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kdembski/amazon-scraper/actions/workflows/ci.yml)
+[![Deploy](https://github.com/kdembski/amazon-scraper/actions/workflows/deploy.yml/badge.svg)](https://github.com/kdembski/amazon-scraper/actions/workflows/deploy.yml)
+
 <img width="1303" height="777" alt="2" src="https://github.com/user-attachments/assets/6a73cde5-d70a-4ee3-85e0-c708a0695e8b" />
 
 Stateless worker that scrapes Amazon through rotating proxies. It gets work from the backend (`API_URL`) and sends results back.
