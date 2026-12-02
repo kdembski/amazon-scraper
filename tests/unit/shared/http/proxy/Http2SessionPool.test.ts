@@ -86,10 +86,9 @@ describe("Http2SessionPool", () => {
   describe("report", () => {
     const MINUTE = 60 * 1000;
 
-    // Reports outcome, waits, reports it again; returns the second result
-    const hold = (pool: Http2SessionPool, endpoint: Http2Endpoint, outcome: DirectBlockOutcome | undefined, ms: number) => {
-      pool.report(endpoint, de, outcome);
-      vi.advanceTimersByTime(ms);
+    // Reports outcome n times; returns the last result
+    const repeat = (pool: Http2SessionPool, endpoint: Http2Endpoint, outcome: DirectBlockOutcome | undefined, n: number) => {
+      for (let i = 1; i < n; i++) pool.report(endpoint, de, outcome);
       return pool.report(endpoint, de, outcome);
     };
 
@@ -102,7 +101,7 @@ describe("Http2SessionPool", () => {
       const endpoint = pool.get(first);
       const { closeIdle } = stub(endpoint);
 
-      expect(hold(pool, endpoint, "throttled", 30 * MINUTE)).toBeUndefined();
+      expect(repeat(pool, endpoint, "throttled", 100)).toBeUndefined();
 
       expect(closeIdle).not.toHaveBeenCalled();
     });
@@ -112,18 +111,20 @@ describe("Http2SessionPool", () => {
       const direct = pool.getDirect(6);
       const { closeIdle } = stub(direct);
 
-      expect(hold(pool, direct, undefined, 30 * MINUTE)).toBeUndefined();
+      expect(repeat(pool, direct, undefined, 100)).toBeUndefined();
 
       expect(closeIdle).not.toHaveBeenCalled();
       expect(pool.isDirectBlocked(6, de)).toBe(false);
     });
 
-    it("blocks a direct endpoint for the host for 1 minute after 20% blocked responses held for 1 minute", () => {
+    it("blocks a direct endpoint for the host for 1 minute after 20% blocked responses spanning 10 s within 1 minute", () => {
       const { pool } = setup();
       const direct = pool.getDirect(6);
       const { closeIdle } = stub(direct);
+      repeat(pool, direct, undefined, 8);
+      vi.advanceTimersByTime(10 * 1000 - 1);
 
-      expect(hold(pool, direct, "blocked", MINUTE - 1)).toBeUndefined();
+      expect(repeat(pool, direct, "blocked", 2)).toBeUndefined();
       vi.advanceTimersByTime(1);
       expect(pool.report(direct, de, "blocked")).toBe("blocked");
 
@@ -136,19 +137,21 @@ describe("Http2SessionPool", () => {
       expect(pool.isDirectBlocked(6, de)).toBe(false);
     });
 
-    it("blocks a direct endpoint for the host for 30 minutes after 95% throttled responses held for 5 minutes", () => {
+    it("blocks a direct endpoint for the host for 15 minutes after 95% throttled responses spanning 2 minutes within 5 minutes", () => {
       const { pool } = setup();
       const direct = pool.getDirect(4);
       const { closeIdle } = stub(direct);
+      repeat(pool, direct, "throttled", 10);
+      vi.advanceTimersByTime(2 * MINUTE - 1);
 
-      expect(hold(pool, direct, "throttled", MINUTE)).toBeUndefined();
-      vi.advanceTimersByTime(4 * MINUTE);
+      expect(pool.report(direct, de, "throttled")).toBeUndefined();
+      vi.advanceTimersByTime(1);
       expect(pool.report(direct, de, "throttled")).toBe("throttled");
 
       expect(closeIdle).toHaveBeenCalledWith(de);
       expect(pool.isDirectBlocked(4, de)).toBe(true);
       expect(pool.isDirectBlocked(6, de)).toBe(false);
-      vi.advanceTimersByTime(30 * MINUTE - 1);
+      vi.advanceTimersByTime(15 * MINUTE - 1);
       expect(pool.isDirectBlocked(4, de)).toBe(true);
       vi.advanceTimersByTime(1);
       expect(pool.isDirectBlocked(4, de)).toBe(false);
@@ -158,10 +161,9 @@ describe("Http2SessionPool", () => {
       const { pool } = setup();
       const direct = pool.getDirect(4);
       stub(direct);
-      for (let i = 0; i < 18; i++) pool.report(direct, de, "throttled");
-      pool.report(direct, de);
-
-      vi.advanceTimersByTime(5 * MINUTE);
+      repeat(pool, direct, undefined, 2);
+      repeat(pool, direct, "throttled", 30);
+      vi.advanceTimersByTime(2 * MINUTE);
 
       expect(pool.report(direct, de, "throttled")).toBeUndefined();
       expect(pool.isDirectBlocked(4, de)).toBe(false);
@@ -171,7 +173,9 @@ describe("Http2SessionPool", () => {
       const { pool } = setup();
       const direct = pool.getDirect(4);
       const { closeIdle } = stub(direct);
-      hold(pool, direct, "throttled", 5 * MINUTE);
+      repeat(pool, direct, "throttled", 10);
+      vi.advanceTimersByTime(2 * MINUTE);
+      pool.report(direct, de, "throttled");
       closeIdle.mockClear();
 
       direct.emit("free", de);
