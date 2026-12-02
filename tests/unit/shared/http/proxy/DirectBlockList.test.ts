@@ -2,16 +2,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DirectBlockList } from "@/shared/http/proxy/DirectBlockList";
 
 const de = "www.amazon.de";
-const MINUTE = 60 * 1000;
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
 
 const record = (list: DirectBlockList, ok: number, blocked: number, route: "direct4" | "direct6" = "direct6") => {
   const results: boolean[] = [];
-  for (let i = 0; i < blocked; i++) results.push(list.record(route, de, true));
   for (let i = 0; i < ok; i++) results.push(list.record(route, de, false));
+  for (let i = 0; i < blocked; i++) results.push(list.record(route, de, true));
   return results;
 };
 
-const setup = () => new DirectBlockList(0.2, MINUTE, 2 * MINUTE);
+const setup = () => new DirectBlockList(0.2, MINUTE, 10 * SECOND, 2 * MINUTE);
+
+// Records a blocked response, waits span, then the rest; returns the last result
+const spanned = (list: DirectBlockList, ok: number, blocked: number) => {
+  list.record("direct6", de, true);
+  vi.advanceTimersByTime(10 * SECOND);
+  return record(list, ok, blocked - 1).at(-1);
+};
 
 describe("DirectBlockList", () => {
   beforeEach(() => {
@@ -22,25 +30,53 @@ describe("DirectBlockList", () => {
     vi.useRealTimers();
   });
 
-  it("blocks a route for one host once the share held for the hold time", () => {
+  it("blocks a route for one host once the responses span the min time with the blocked share", () => {
     const list = setup();
-    record(list, 4, 1);
 
-    vi.advanceTimersByTime(MINUTE - 1);
-    expect(list.record("direct6", de, true)).toBe(false);
-    vi.advanceTimersByTime(1);
-    expect(list.record("direct6", de, true)).toBe(true);
+    expect(spanned(list, 8, 2)).toBe(true);
 
     expect(list.isBlocked("direct6", de)).toBe(true);
     expect(list.isBlocked("direct4", de)).toBe(false);
     expect(list.isBlocked("direct6", "www.amazon.fr")).toBe(false);
   });
 
-  it("blocks for the block time", () => {
+  it("does not block before the responses span the min time", () => {
     const list = setup();
-    record(list, 0, 1);
+
+    expect(record(list, 0, 100)).not.toContain(true);
+
+    vi.advanceTimersByTime(10 * SECOND);
+    expect(list.record("direct6", de, true)).toBe(true);
+  });
+
+  it("does not block on fewer than 10 responses", () => {
+    const list = setup();
+
+    expect(spanned(list, 0, 9)).toBe(false);
+    expect(list.record("direct6", de, true)).toBe(true);
+  });
+
+  it("does not block below the blocked share", () => {
+    const list = setup();
+
+    expect(spanned(list, 9, 2)).toBe(false);
+    expect(list.isBlocked("direct6", de)).toBe(false);
+  });
+
+  it("does not count responses older than the window", () => {
+    const list = setup();
+    record(list, 0, 9);
+
     vi.advanceTimersByTime(MINUTE);
     list.record("direct6", de, true);
+    vi.advanceTimersByTime(10 * SECOND);
+
+    expect(list.record("direct6", de, true)).toBe(false);
+  });
+
+  it("blocks for the block time", () => {
+    const list = setup();
+    spanned(list, 0, 10);
 
     vi.advanceTimersByTime(2 * MINUTE - 1);
     expect(list.isBlocked("direct6", de)).toBe(true);
@@ -48,44 +84,15 @@ describe("DirectBlockList", () => {
     expect(list.isBlocked("direct6", de)).toBe(false);
   });
 
-  it("does not start counting on ok responses", () => {
+  it("ignores responses while blocked and starts counting again after a block", () => {
     const list = setup();
-    record(list, 10, 0);
+    spanned(list, 0, 10);
+    expect(record(list, 0, 20)).not.toContain(true);
 
-    vi.advanceTimersByTime(MINUTE);
+    vi.advanceTimersByTime(2 * MINUTE);
 
-    expect(list.record("direct6", de, true)).toBe(false);
-    expect(list.isBlocked("direct6", de)).toBe(false);
-  });
-
-  it("starts again when the share drops below the threshold", () => {
-    const list = setup();
-    record(list, 4, 1);
-    vi.advanceTimersByTime(MINUTE / 2);
-    list.record("direct6", de, false);
-
-    vi.advanceTimersByTime(MINUTE / 2);
-    expect(list.record("direct6", de, true)).toBe(false);
-
-    vi.advanceTimersByTime(MINUTE);
+    expect(record(list, 0, 20)).not.toContain(true);
+    vi.advanceTimersByTime(10 * SECOND);
     expect(list.record("direct6", de, true)).toBe(true);
-  });
-
-  it("starts counting again after a block", () => {
-    const list = setup();
-    record(list, 0, 1);
-    vi.advanceTimersByTime(MINUTE);
-    list.record("direct6", de, true);
-
-    vi.advanceTimersByTime(MINUTE / 2);
-    expect(list.record("direct6", de, true)).toBe(false);
-    vi.advanceTimersByTime(MINUTE);
-    expect(list.record("direct6", de, true)).toBe(true);
-  });
-
-  it("blocks on a single response with no hold time", () => {
-    const list = new DirectBlockList(0.95, 0, MINUTE);
-
-    expect(list.record("direct4", de, true)).toBe(true);
   });
 });

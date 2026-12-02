@@ -18,8 +18,8 @@ export class Http2SessionPool {
 
   constructor(
     onConnect: (socket: net.Socket, host: string, route: Route) => void,
-    private blockList = new DirectBlockList(0.2, MINUTE, MINUTE),
-    private throttleList = new DirectBlockList(0.95, 5 * MINUTE, 30 * MINUTE),
+    private blockList = new DirectBlockList(0.2, MINUTE, 10 * 1000, MINUTE),
+    private throttleList = new DirectBlockList(0.95, 5 * MINUTE, 2 * MINUTE, 15 * MINUTE),
     private freeProxies = new FreeProxyTracker(),
     private connector = new ShopConnector(onConnect)
   ) {}
