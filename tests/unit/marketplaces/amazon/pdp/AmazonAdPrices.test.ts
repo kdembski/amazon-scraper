@@ -83,12 +83,12 @@ describe("AmazonAdPrices", () => {
       buildPrice({ country: buildAmazonCountry({ countryId }), ...overrides });
 
     it("holds prices of countries that have a value", () => {
-      const prices = pricesOf(at(1, { value: 19.99, dispatchFrom: "Amazon" }), at(2), at(3, { value: 21.5 }));
+      const prices = pricesOf(at(1, { value: 19.99, amazonDispatch: true }), at(2), at(3, { value: 21.5 }));
 
       expect(prices.toResult(7)).toEqual({
         prices: [
-          { adId: 7, countryId: 1, value: 19.99, dispatchFrom: "Amazon" },
-          { adId: 7, countryId: 3, value: 21.5, dispatchFrom: undefined },
+          { adId: 7, countryId: 1, value: 19.99, amazonDispatch: true },
+          { adId: 7, countryId: 3, value: 21.5, amazonDispatch: false },
         ],
         missingRouteIds: [],
       });

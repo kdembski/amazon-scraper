@@ -107,7 +107,7 @@ const summarize = (results: Result[]) =>
   results.map((result) =>
     "blocked" in result
       ? `${result.asin} ${result.code}: blocked (${result.blocked})`
-      : `${result.asin} ${result.code}: ${result.price ?? "no price"} / ${result.dispatchFrom ?? "-"}`
+      : `${result.asin} ${result.code}: ${result.price ?? "no price"} / ${result.amazonDispatch ?? "-"}`
   );
 
 const answeredOf = (results: Result[]) =>
@@ -136,7 +136,7 @@ describe("live Amazon", () => {
     const answered = answeredOf(results);
     const invalid = answered.filter((result) => !result.isValid);
     const priced = answered.filter(
-      (result) => result.price! > 0 && result.dispatchFrom
+      (result) => result.price! > 0 && result.amazonDispatch !== undefined
     );
 
     expect(answered.length, "every request was blocked").toBeGreaterThan(0);
@@ -153,7 +153,7 @@ describe("live Amazon", () => {
 
     const answered = answeredOf(results);
     const priced = answered.filter(
-      (result) => result.price! > 0 && result.dispatchFrom
+      (result) => result.price! > 0 && result.amazonDispatch !== undefined
     );
 
     expect(answered.length, "every request was blocked").toBeGreaterThan(0);
@@ -167,7 +167,7 @@ describe("live Amazon", () => {
 
     const answered = answeredOf(results);
     const priced = answered.filter(
-      (result) => result.price! > 0 && result.dispatchFrom
+      (result) => result.price! > 0 && result.amazonDispatch !== undefined
     );
 
     expect(answered.length, "every request was blocked").toBeGreaterThan(0);

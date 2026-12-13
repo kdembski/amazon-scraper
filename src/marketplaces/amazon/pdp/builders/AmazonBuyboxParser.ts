@@ -1,7 +1,6 @@
 import type { Element } from "domhandler";
 import _ from "lodash";
 import type { AmazonAdBuildResult } from "@/marketplaces/amazon/types/amazon.types";
-import { AmazonDispatchFromNormalizer } from "@/marketplaces/amazon/pdp/builders/AmazonDispatchFromNormalizer";
 import { AmazonPriceParser } from "@/marketplaces/amazon/pdp/builders/AmazonPriceParser";
 import { find, findAll, text } from "@/shared/utils/html";
 
@@ -16,10 +15,7 @@ const KEEP_WHOLE = ["priceNotAvailable", ...SUBSCRIPTION_ROWS];
 
 // Product page buy box (twister fragment, gp/aw/d)
 export class AmazonBuyboxParser {
-  constructor(
-    private priceParser = new AmazonPriceParser(),
-    private dispatchFromNormalizer = new AmazonDispatchFromNormalizer()
-  ) {}
+  constructor(private priceParser = new AmazonPriceParser()) {}
 
   // Cuts the middle of the buy box html (delivery, quantity, cart buttons)
   // between the price and the offer rows with the shipper
@@ -44,7 +40,7 @@ export class AmazonBuyboxParser {
     return {
       isValid,
       price,
-      dispatchFrom: this.getDispatchFrom(buybox),
+      amazonDispatch: this.isAmazonDispatch(buybox),
     };
   }
 
@@ -64,7 +60,7 @@ export class AmazonBuyboxParser {
     return false;
   }
 
-  private getDispatchFrom(buybox: Element) {
+  private isAmazonDispatch(buybox: Element) {
     const message = (name: string) =>
       text(
         find(
@@ -73,8 +69,8 @@ export class AmazonBuyboxParser {
         )
       );
 
-    return this.dispatchFromNormalizer.normalize(
-      message("desktop-fulfiller-info") || message("desktop-merchant-info")
+    return /amazon/i.test(
+      message("desktop-fulfiller-info") || message("desktop-merchant-info") || ""
     );
   }
 }

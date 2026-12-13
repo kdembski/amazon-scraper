@@ -30,11 +30,11 @@ const offers = {
   it: [aodPage({ price: "26,00", shipsFrom: "Some Seller" })],
 };
 
-const price = (countryId: number, value: number, dispatchFrom: string) => ({
+const price = (countryId: number, value: number, shipper: string) => ({
   adId: ad.id,
   countryId,
   value,
-  dispatchFrom,
+  amazonDispatch: shipper === "Amazon",
 });
 
 describe("PDP", () => {

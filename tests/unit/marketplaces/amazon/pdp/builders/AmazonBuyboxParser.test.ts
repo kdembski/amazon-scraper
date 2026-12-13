@@ -17,7 +17,7 @@ describe("AmazonBuyboxParser", () => {
 
       expect(trimmed).not.toContain("Delivery tomorrow");
       expect(trimmed).not.toContain("Cart");
-      expect(parse(trimmed)).toEqual({ isValid: true, price: 24.99, dispatchFrom: "Amazon" });
+      expect(parse(trimmed)).toEqual({ isValid: true, price: 24.99, amazonDispatch: true });
     });
 
     it.each([
@@ -49,7 +49,7 @@ describe("AmazonBuyboxParser", () => {
     expect(parse(twisterBuybox({ price: "24,99", shipsFrom: "Amazon.nl", soldBy: "Shop" }))).toEqual({
       isValid: true,
       price: 24.99,
-      dispatchFrom: "Amazon",
+      amazonDispatch: true,
     });
   });
 
@@ -65,7 +65,20 @@ describe("AmazonBuyboxParser", () => {
     expect(parse(twisterBuybox({ cartPrice: "30.07" })).price).toBe(30.07);
   });
 
+  it.each(["Amazon", "amazon.nl", "Amazon US", "AMAZON Global Store"])("sets amazonDispatch for %s", (shipper) => {
+    expect(parse(twisterBuybox({ price: "24,99", shipsFrom: shipper })).amazonDispatch).toBe(true);
+  });
+
+  it("clears amazonDispatch for another shipper", () => {
+    expect(parse(twisterBuybox({ price: "24,99", shipsFrom: "wunai SHOP", soldBy: "Shop" })).amazonDispatch).toBe(false);
+  });
+
+  it("clears amazonDispatch without a shipper row", () => {
+    expect(parse(twisterBuybox({ price: "24,99", soldBy: "" })).amazonDispatch).toBe(false);
+  });
+
   it("falls back to the merchant when there is no fulfiller", () => {
-    expect(parse(twisterBuybox({ price: "24,99", soldBy: "Shop" })).dispatchFrom).toBe("Shop");
+    expect(parse(twisterBuybox({ price: "24,99", soldBy: "Amazon.de" })).amazonDispatch).toBe(true);
+    expect(parse(twisterBuybox({ price: "24,99", soldBy: "Shop" })).amazonDispatch).toBe(false);
   });
 });

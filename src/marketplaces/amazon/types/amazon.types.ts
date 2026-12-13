@@ -41,7 +41,7 @@ export interface AmazonAd {
 
 export interface AmazonAdBuildResult {
   price?: number;
-  dispatchFrom?: string;
+  amazonDispatch?: boolean;
   // False when the response is not the page we requested (e.g. bot challenge)
   isValid?: boolean;
 }
@@ -60,5 +60,5 @@ export interface AmazonPdpPrice {
   adId: number;
   countryId: number;
   value?: number;
-  dispatchFrom?: string;
+  amazonDispatch: boolean;
 }

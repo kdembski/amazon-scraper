@@ -55,7 +55,7 @@ const sent = (countryIds: number[]) =>
     adId: 7,
     countryId,
     value: 10,
-    dispatchFrom: undefined,
+    amazonDispatch: false,
   }));
 
 describe("AmazonPdpAdScraper", () => {
