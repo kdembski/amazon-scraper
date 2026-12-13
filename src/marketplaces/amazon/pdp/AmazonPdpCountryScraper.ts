@@ -95,7 +95,7 @@ export class AmazonPdpCountryScraper {
     });
     if (!ad) return;
 
-    price.setResult(ad.price, ad.amazonDispatch);
+    price.setResult(ad.price, ad.shippedByAmazon);
     return ad.price ? "data" : "no_data";
   }
 

@@ -74,7 +74,7 @@ describe("AmazonAodAdBuilder", () => {
 
       expect(trimmed).not.toContain("Delivery");
       expect(trimmed).not.toContain("Quantity");
-      expect(builder.build(toDocument(trimmed))).toEqual({ isValid: true, price: 24.99, amazonDispatch: true });
+      expect(builder.build(toDocument(trimmed))).toEqual({ isValid: true, price: 24.99, shippedByAmazon: true });
     });
 
     it("keeps the middle when the shipper row is missing", () => {
@@ -123,7 +123,7 @@ describe("AmazonAodAdBuilder", () => {
     expect(build(body)).toEqual({
       isValid: true,
       price: 1299,
-      amazonDispatch: true,
+      shippedByAmazon: true,
     });
   });
 
@@ -182,19 +182,19 @@ describe("AmazonAodAdBuilder", () => {
     expect(build(body).price).toBeUndefined();
   });
 
-  it.each(["Amazon", "amazon.nl", "Amazon US", "AMAZON Global Store"])("sets amazonDispatch for %s", (shipper) => {
+  it.each(["Amazon", "amazon.nl", "Amazon US", "AMAZON Global Store"])("sets shippedByAmazon for %s", (shipper) => {
     const body = aodPage(priceToPay(), shipsFrom(`<span class="a-size-small">${shipper}</span>`));
-    expect(build(body).amazonDispatch).toBe(true);
+    expect(build(body).shippedByAmazon).toBe(true);
   });
 
-  it("clears amazonDispatch for another shipper", () => {
+  it("clears shippedByAmazon for another shipper", () => {
     const body = aodPage(priceToPay(), shipsFrom(" wunai SHOP "));
-    expect(build(body).amazonDispatch).toBe(false);
+    expect(build(body).shippedByAmazon).toBe(false);
   });
 
-  it("clears amazonDispatch when the shipper row is missing or empty", () => {
-    expect(build(aodPage(priceToPay())).amazonDispatch).toBe(false);
-    expect(build(aodPage(priceToPay(), shipsFrom("  "))).amazonDispatch).toBe(false);
+  it("clears shippedByAmazon when the shipper row is missing or empty", () => {
+    expect(build(aodPage(priceToPay())).shippedByAmazon).toBe(false);
+    expect(build(aodPage(priceToPay(), shipsFrom("  "))).shippedByAmazon).toBe(false);
   });
 
   it("builds the aod ajax url with the product page as referer", () => {

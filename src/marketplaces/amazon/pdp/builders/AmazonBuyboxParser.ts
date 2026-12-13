@@ -40,7 +40,7 @@ export class AmazonBuyboxParser {
     return {
       isValid,
       price,
-      amazonDispatch: this.isAmazonDispatch(buybox),
+      shippedByAmazon: this.isShippedByAmazon(buybox),
     };
   }
 
@@ -60,7 +60,7 @@ export class AmazonBuyboxParser {
     return false;
   }
 
-  private isAmazonDispatch(buybox: Element) {
+  private isShippedByAmazon(buybox: Element) {
     const message = (name: string) =>
       text(
         find(

@@ -57,7 +57,7 @@ describe("AmazonTwisterAdBuilder", () => {
       const html = builder.trimHtml(twisterResponse(buybox));
 
       expect(html).not.toContain("Delivery");
-      expect(build(twisterResponse(buybox))).toEqual({ isValid: true, price: 24.99, amazonDispatch: true });
+      expect(build(twisterResponse(buybox))).toEqual({ isValid: true, price: 24.99, shippedByAmazon: true });
     });
 
     it("reads a response cut right after the buy box", () => {
@@ -75,7 +75,7 @@ describe("AmazonTwisterAdBuilder", () => {
       expect(build(response.slice(0, response.indexOf('desktop-return-info\\"')))).toEqual({
         isValid: true,
         price: 24.99,
-        amazonDispatch: true,
+        shippedByAmazon: true,
       });
     });
 
@@ -114,7 +114,7 @@ describe("AmazonTwisterAdBuilder", () => {
       expect(build(response)).toEqual({
         isValid: true,
         price: 24.99,
-        amazonDispatch: true,
+        shippedByAmazon: true,
       });
     });
 
@@ -132,13 +132,13 @@ describe("AmazonTwisterAdBuilder", () => {
       expect(build(response)).toEqual({
         isValid: true,
         price: 30.07,
-        amazonDispatch: false,
+        shippedByAmazon: false,
       });
     });
 
     it("takes the seller when no shipper is shown", () => {
-      expect(build(twisterResponse(twisterBuybox({ price: "1,00", soldBy: "Amazon.de" }))).amazonDispatch).toBe(true);
-      expect(build(twisterResponse(twisterBuybox({ price: "1,00", soldBy: "Some Seller" }))).amazonDispatch).toBe(false);
+      expect(build(twisterResponse(twisterBuybox({ price: "1,00", soldBy: "Amazon.de" }))).shippedByAmazon).toBe(true);
+      expect(build(twisterResponse(twisterBuybox({ price: "1,00", soldBy: "Some Seller" }))).shippedByAmazon).toBe(false);
     });
 
     it("gives a valid result without a price when there is no offer", () => {

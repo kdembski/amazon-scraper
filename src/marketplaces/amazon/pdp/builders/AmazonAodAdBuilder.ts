@@ -44,7 +44,7 @@ export class AmazonAodAdBuilder implements AmazonAdBuilder {
     return {
       isValid,
       price: this.priceParser.parse(priceBox),
-      amazonDispatch: this.isAmazonDispatch(pinned),
+      shippedByAmazon: this.isShippedByAmazon(pinned),
     };
   }
 
@@ -68,7 +68,7 @@ export class AmazonAodAdBuilder implements AmazonAdBuilder {
     return offer.slice(0, offer.lastIndexOf("<", middle)) + offer.slice(offer.lastIndexOf("<", shipsFrom));
   }
 
-  private isAmazonDispatch(pinned: Element) {
+  private isShippedByAmazon(pinned: Element) {
     const row = find("#aod-offer-shipsFrom", pinned);
     const value =
       row &&

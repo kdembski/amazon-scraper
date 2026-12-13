@@ -107,7 +107,7 @@ const summarize = (results: Result[]) =>
   results.map((result) =>
     "blocked" in result
       ? `${result.asin} ${result.code}: blocked (${result.blocked})`
-      : `${result.asin} ${result.code}: ${result.price ?? "no price"} / ${result.amazonDispatch ?? "-"}`
+      : `${result.asin} ${result.code}: ${result.price ?? "no price"} / ${result.shippedByAmazon ?? "-"}`
   );
 
 const answeredOf = (results: Result[]) =>
@@ -143,7 +143,7 @@ describe("live Amazon", () => {
     // Products Amazon sells everywhere have an offer in most markets
     expect(priced.length).toBeGreaterThanOrEqual(answered.length * 0.75);
     // The test products are sold by Amazon, so a broken shipper selector shows here
-    expect(priced.some((result) => result.amazonDispatch === true), "no Amazon shipper").toBe(true);
+    expect(priced.some((result) => result.shippedByAmazon === true), "no Amazon shipper").toBe(true);
   });
 
   it("finds the buy box offer through twister", async () => {
@@ -157,7 +157,7 @@ describe("live Amazon", () => {
     expect(answered.length, "every request was blocked").toBeGreaterThan(0);
     expect(priced.length).toBeGreaterThanOrEqual(answered.length * 0.75);
     // The test products are sold by Amazon, so a broken shipper selector shows here
-    expect(priced.some((result) => result.amazonDispatch === true), "no Amazon shipper").toBe(true);
+    expect(priced.some((result) => result.shippedByAmazon === true), "no Amazon shipper").toBe(true);
   });
 
   it("finds the buy box offer through gp/aw/d", async () => {
@@ -171,7 +171,7 @@ describe("live Amazon", () => {
     expect(answered.length, "every request was blocked").toBeGreaterThan(0);
     expect(priced.length).toBeGreaterThanOrEqual(answered.length * 0.75);
     // The test products are sold by Amazon, so a broken shipper selector shows here
-    expect(priced.some((result) => result.amazonDispatch === true), "no Amazon shipper").toBe(true);
+    expect(priced.some((result) => result.shippedByAmazon === true), "no Amazon shipper").toBe(true);
   });
 
   it("finds products and the last page on an amazon.pl listing", async () => {

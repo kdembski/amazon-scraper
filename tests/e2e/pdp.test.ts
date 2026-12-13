@@ -33,8 +33,8 @@ describe("PDP process", () => {
 
     expect(sent.body).toEqual({
       prices: [
-        { adId: 7, countryId: 1, value: 24.99, amazonDispatch: true },
-        { adId: 7, countryId: 2, value: 25.49, amazonDispatch: true },
+        { adId: 7, countryId: 1, value: 24.99, shippedByAmazon: true },
+        { adId: 7, countryId: 2, value: 25.49, shippedByAmazon: true },
       ],
     });
     expect(scraper.amazon.rejectedTunnels).toBe(0);

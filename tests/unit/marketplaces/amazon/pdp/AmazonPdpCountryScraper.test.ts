@@ -98,10 +98,10 @@ describe("AmazonPdpCountryScraper", () => {
   });
 
   describe("on success", () => {
-    it("stores the price and amazonDispatch and returns data", async () => {
+    it("stores the price and shippedByAmazon and returns data", async () => {
       const { amazon, builder, price, outcome, run } = setup({
         price: 24.99,
-        amazonDispatch: true,
+        shippedByAmazon: true,
       });
       run();
 
@@ -109,7 +109,7 @@ describe("AmazonPdpCountryScraper", () => {
       await flush();
 
       expect(builder.trimHtml).toHaveBeenCalledWith(html);
-      expect(price).toMatchObject({ value: 24.99, amazonDispatch: true });
+      expect(price).toMatchObject({ value: 24.99, shippedByAmazon: true });
       expect(outcome).toHaveBeenCalledWith("data");
     });
 

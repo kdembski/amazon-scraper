@@ -34,7 +34,7 @@ const price = (countryId: number, value: number, shipper: string) => ({
   adId: ad.id,
   countryId,
   value,
-  amazonDispatch: shipper === "Amazon",
+  shippedByAmazon: shipper === "Amazon",
 });
 
 describe("PDP", () => {

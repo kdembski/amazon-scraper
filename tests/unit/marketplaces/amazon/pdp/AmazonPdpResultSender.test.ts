@@ -8,7 +8,7 @@ const setup = () => {
   return { resultSender, add };
 };
 
-const price = { adId: 7, countryId: 1, value: 9.99, amazonDispatch: true };
+const price = { adId: 7, countryId: 1, value: 9.99, shippedByAmazon: true };
 
 describe("AmazonPdpResultSender", () => {
   it("buffers prices and deletes of ads", () => {
