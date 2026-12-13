@@ -135,15 +135,15 @@ describe("live Amazon", () => {
 
     const answered = answeredOf(results);
     const invalid = answered.filter((result) => !result.isValid);
-    const priced = answered.filter(
-      (result) => result.price! > 0 && result.amazonDispatch !== undefined
-    );
+    const priced = answered.filter((result) => result.price! > 0);
 
     expect(answered.length, "every request was blocked").toBeGreaterThan(0);
     // A response that is not a block must be the fragment we asked for
     expect(summarize(invalid), "not an offers fragment").toEqual([]);
     // Products Amazon sells everywhere have an offer in most markets
     expect(priced.length).toBeGreaterThanOrEqual(answered.length * 0.75);
+    // The test products are sold by Amazon, so a broken shipper selector shows here
+    expect(priced.some((result) => result.amazonDispatch === true), "no Amazon shipper").toBe(true);
   });
 
   it("finds the buy box offer through twister", async () => {
@@ -152,12 +152,12 @@ describe("live Amazon", () => {
     console.info(summarize(results).join("\n"));
 
     const answered = answeredOf(results);
-    const priced = answered.filter(
-      (result) => result.price! > 0 && result.amazonDispatch !== undefined
-    );
+    const priced = answered.filter((result) => result.price! > 0);
 
     expect(answered.length, "every request was blocked").toBeGreaterThan(0);
     expect(priced.length).toBeGreaterThanOrEqual(answered.length * 0.75);
+    // The test products are sold by Amazon, so a broken shipper selector shows here
+    expect(priced.some((result) => result.amazonDispatch === true), "no Amazon shipper").toBe(true);
   });
 
   it("finds the buy box offer through gp/aw/d", async () => {
@@ -166,12 +166,12 @@ describe("live Amazon", () => {
     console.info(summarize(results).join("\n"));
 
     const answered = answeredOf(results);
-    const priced = answered.filter(
-      (result) => result.price! > 0 && result.amazonDispatch !== undefined
-    );
+    const priced = answered.filter((result) => result.price! > 0);
 
     expect(answered.length, "every request was blocked").toBeGreaterThan(0);
     expect(priced.length).toBeGreaterThanOrEqual(answered.length * 0.75);
+    // The test products are sold by Amazon, so a broken shipper selector shows here
+    expect(priced.some((result) => result.amazonDispatch === true), "no Amazon shipper").toBe(true);
   });
 
   it("finds products and the last page on an amazon.pl listing", async () => {
