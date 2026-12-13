@@ -74,7 +74,7 @@ describe("AmazonAodAdBuilder", () => {
 
       expect(trimmed).not.toContain("Delivery");
       expect(trimmed).not.toContain("Quantity");
-      expect(builder.build(toDocument(trimmed))).toEqual({ isValid: true, price: 24.99, dispatchFrom: "Amazon" });
+      expect(builder.build(toDocument(trimmed))).toEqual({ isValid: true, price: 24.99, shippedByAmazon: true });
     });
 
     it("keeps the middle when the shipper row is missing", () => {
@@ -123,7 +123,7 @@ describe("AmazonAodAdBuilder", () => {
     expect(build(body)).toEqual({
       isValid: true,
       price: 1299,
-      dispatchFrom: "Amazon",
+      shippedByAmazon: true,
     });
   });
 
@@ -182,24 +182,19 @@ describe("AmazonAodAdBuilder", () => {
     expect(build(body).price).toBeUndefined();
   });
 
-  it("normalizes whitespace in dispatchFrom", () => {
-    const body = aodPage(
-      priceToPay(),
-      shipsFrom(`<span class="a-size-small">\n   Amazon   EU \n </span>`)
-    );
-    expect(build(body).dispatchFrom).toBe("Amazon EU");
+  it.each(["Amazon", "amazon.nl", "Amazon US", "AMAZON Global Store"])("sets shippedByAmazon for %s", (shipper) => {
+    const body = aodPage(priceToPay(), shipsFrom(`<span class="a-size-small">${shipper}</span>`));
+    expect(build(body).shippedByAmazon).toBe(true);
   });
 
-  it("reads dispatchFrom from the column itself without a small span", () => {
-    const body = aodPage(priceToPay(), shipsFrom(" Some Seller "));
-    expect(build(body).dispatchFrom).toBe("Some Seller");
+  it("clears shippedByAmazon for another shipper", () => {
+    const body = aodPage(priceToPay(), shipsFrom(" wunai SHOP "));
+    expect(build(body).shippedByAmazon).toBe(false);
   });
 
-  it("leaves dispatchFrom undefined when the row is missing or empty", () => {
-    expect(build(aodPage(priceToPay())).dispatchFrom).toBeUndefined();
-    expect(
-      build(aodPage(priceToPay(), shipsFrom("  "))).dispatchFrom
-    ).toBeUndefined();
+  it("clears shippedByAmazon when the shipper row is missing or empty", () => {
+    expect(build(aodPage(priceToPay())).shippedByAmazon).toBe(false);
+    expect(build(aodPage(priceToPay(), shipsFrom("  "))).shippedByAmazon).toBe(false);
   });
 
   it("builds the aod ajax url with the product page as referer", () => {

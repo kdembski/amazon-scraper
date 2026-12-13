@@ -44,7 +44,7 @@ describe("AmazonAwdAdBuilder", () => {
       const html = builder.trimHtml(awdPage(buybox));
 
       expect(html).not.toContain("Delivery");
-      expect(builder.build(toDocument(html))).toEqual({ isValid: true, price: 24.99, dispatchFrom: "Amazon" });
+      expect(builder.build(toDocument(html))).toEqual({ isValid: true, price: 24.99, shippedByAmazon: true });
     });
 
     it("keeps a page without the buy box", () => {
@@ -59,7 +59,7 @@ describe("AmazonAwdAdBuilder", () => {
       expect(build(page)).toEqual({
         isValid: true,
         price: 24.99,
-        dispatchFrom: "Amazon",
+        shippedByAmazon: true,
       });
     });
 
@@ -69,7 +69,7 @@ describe("AmazonAwdAdBuilder", () => {
       expect(build(page)).toEqual({
         isValid: true,
         price: 24.99,
-        dispatchFrom: "Amazon",
+        shippedByAmazon: true,
       });
     });
 

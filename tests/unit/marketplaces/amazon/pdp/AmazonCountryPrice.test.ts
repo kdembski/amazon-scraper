@@ -29,7 +29,7 @@ describe("AmazonCountryPrice", () => {
     price.setResult(0);
     expect(price.hasPrice).toBe(false);
 
-    price.setResult(10, "Amazon");
+    price.setResult(10, true);
     expect(price.hasPrice).toBe(true);
   });
 
@@ -109,8 +109,10 @@ describe("AmazonCountryPrice", () => {
 
   it("builds the price for the backend", () => {
     const price = priceIn();
-    price.setResult(19.99, "Amazon");
+    price.setResult(19.99, true);
 
-    expect(price.toPdpPrice(7)).toEqual({ adId: 7, countryId: 4, value: 19.99, dispatchFrom: "Amazon" });
+    expect(price.toPdpPrice(7)).toEqual({ adId: 7, countryId: 4, value: 19.99, shippedByAmazon: true });
+    price.setResult(10);
+    expect(price.toPdpPrice(7).shippedByAmazon).toBe(false);
   });
 });

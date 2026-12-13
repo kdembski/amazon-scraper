@@ -5,7 +5,6 @@ import {
   AmazonAdBuildResult,
 } from "@/marketplaces/amazon/types/amazon.types";
 import { AmazonCountry } from "@/marketplaces/amazon/types/amazon.types";
-import { AmazonDispatchFromNormalizer } from "@/marketplaces/amazon/pdp/builders/AmazonDispatchFromNormalizer";
 import { AmazonPriceParser } from "@/marketplaces/amazon/pdp/builders/AmazonPriceParser";
 import { find, text } from "@/shared/utils/html";
 
@@ -17,10 +16,7 @@ const MIDDLE = 'id="mir-layout-DELIVERY_BLOCK"';
 const SHIPS_FROM = 'id="aod-offer-shipsFrom"';
 
 export class AmazonAodAdBuilder implements AmazonAdBuilder {
-  constructor(
-    private priceParser = new AmazonPriceParser(),
-    private dispatchFromNormalizer = new AmazonDispatchFromNormalizer()
-  ) {}
+  constructor(private priceParser = new AmazonPriceParser()) {}
 
   // Keeps only the pinned offer (inside an empty aod container when the page
   // has one): cuts the header before it, the filters and other offers after it
@@ -48,7 +44,7 @@ export class AmazonAodAdBuilder implements AmazonAdBuilder {
     return {
       isValid,
       price: this.priceParser.parse(priceBox),
-      dispatchFrom: this.getDispatchFrom(pinned),
+      shippedByAmazon: this.isShippedByAmazon(pinned),
     };
   }
 
@@ -72,13 +68,13 @@ export class AmazonAodAdBuilder implements AmazonAdBuilder {
     return offer.slice(0, offer.lastIndexOf("<", middle)) + offer.slice(offer.lastIndexOf("<", shipsFrom));
   }
 
-  private getDispatchFrom(pinned: Element) {
+  private isShippedByAmazon(pinned: Element) {
     const row = find("#aod-offer-shipsFrom", pinned);
     const value =
       row &&
       (find(".a-col-right .a-size-small", row) ??
         find(".a-col-right", row));
 
-    return this.dispatchFromNormalizer.normalize(text(value));
+    return /amazon/i.test(text(value) ?? "");
   }
 }

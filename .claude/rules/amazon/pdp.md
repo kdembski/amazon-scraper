@@ -9,7 +9,7 @@ paths:
 
 # Amazon PDP – flow
 
-Goal: for every ASIN, get the price and the shipper (`dispatchFrom`) in every Amazon country and send them to the backend.
+Goal: for every ASIN, get the price and `shippedByAmazon` (the shipper contains "amazon") in every Amazon country and send them to the backend.
 
 **A PDP logic change (`src/marketplaces/amazon/pdp/`, `AmazonService`, `AmazonCountryService`, shared HTTP/backend) updates this file in the same commit.**
 
@@ -36,7 +36,7 @@ flowchart TD
   retry -- yes --> backoff["backoff 1 s, 2 s, 4 s ... 60 s"] --> req
   retry -- no --> givenup["given_up"]
   res -- "200 page" --> parse["AmazonPageReader: trimHtml, captcha check,<br/>parseDocument, build"]
-  parse -- "price" --> data["data: value + dispatchFrom"]
+  parse -- "price" --> data["data: value + shippedByAmazon"]
   parse -- "valid, no price" --> nodata["no_data"]
   parse -- "captcha / invalid / parse_error" --> retry
 
@@ -93,7 +93,7 @@ flowchart TD
    - captcha → retry (`captcha`); counts toward blocking like 503 (see 7).
    - `isValid === false` → retry (`invalid`).
    - parse exception → retry (`parse_error`).
-   - price found → `data`, stores `value` + `dispatchFrom`.
+   - price found → `data`, stores `value` + `shippedByAmazon`.
    - no price or price 0, valid page → `no_data`.
 
 ## 5. Sources (builders, `pdp/builders/`)
@@ -109,12 +109,11 @@ Shared:
 - `AmazonCaptchaDetector`: parses the HTML only when it contains `validateCaptcha` or `bm-verify=`; then `form` with action `/errors/validateCaptcha` or `/errors_page/validateCaptcha`, or the Akamai interstitial (`meta[http-equiv='refresh']` with `bm-verify=`).
 - `AmazonBuyboxParser`: `trim` cuts the middle of the buy box HTML (from `id="deliveryBlockContainer"` up to the first `desktop-fulfiller-info` / `desktop-merchant-info` offer row: delivery, quantity, cart buttons); keeps it whole when the rows come first or it has `priceNotAvailable`, `snsAccordionRowMiddle` or `subscriptionPrice`. Invalid when there is no buy box or `#priceNotAvailable`; price from `.apex-pricetopay-value` (skips subscription), fallback hidden cart input; shipper from `desktop-fulfiller-info`, fallback `desktop-merchant-info`.
 - `AmazonPriceParser`: `.a-price-whole` + `.a-price-fraction`, fallback accessibility label / `.a-offscreen`.
-- `AmazonDispatchFromNormalizer`: `amazon.nl` etc. → `Amazon`.
 
 ## 6. Sending results (`AmazonPdpResultSender`)
 
 1. `BatchSender` on `amazon/ads/batch`, max 1000 items, flush every 5 s or when full.
-2. Body: `{ prices: [{ id, prices: [{ adId, countryId, value, dispatchFrom }], missingRouteIds }], deleted: [id] }`. Only countries with a price are sent; `missingRouteIds` = routes that ended with a final 404 (backend stores them in `AmazonAdMissing`).
+2. Body: `{ prices: [{ id, prices: [{ adId, countryId, value, shippedByAmazon }], missingRouteIds }], deleted: [id] }`. Only countries with a price are sent; `missingRouteIds` = routes that ended with a final 404 (backend stores them in `AmazonAdMissing`).
 3. 5xx / network error → retry with the same `Idempotency-Key` (max 6). 4xx → dropped (`backend_items{outcome=dropped}`).
 
 ## 7. HTTP layer (shared)

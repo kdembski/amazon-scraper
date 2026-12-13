@@ -8,7 +8,7 @@ export const NOT_FOUND_TO_DELETE = 2;
 // State of one ASIN in one country, scraped through its routes one by one
 export class AmazonCountryPrice {
   value?: number;
-  dispatchFrom?: string;
+  shippedByAmazon = false;
   complete = false;
   deleted = false;
   // Routes that ended with a 404
@@ -45,9 +45,9 @@ export class AmazonCountryPrice {
     return this.routes.length > 1 && this.missingRouteIds.includes(this.routes[0].id);
   }
 
-  setResult(value?: number, dispatchFrom?: string) {
+  setResult(value?: number, shippedByAmazon = false) {
     this.value = value;
-    this.dispatchFrom = dispatchFrom;
+    this.shippedByAmazon = shippedByAmazon;
   }
 
   markMissing() {
@@ -80,7 +80,7 @@ export class AmazonCountryPrice {
       adId,
       countryId: this.country.countryId,
       value: this.value,
-      dispatchFrom: this.dispatchFrom,
+      shippedByAmazon: this.shippedByAmazon,
     };
   }
 }
