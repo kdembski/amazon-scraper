@@ -448,7 +448,7 @@ describe("PDP", () => {
 
     const post = await world.backend.waitFor("POST", "scrapers/it/metrics");
     const { metrics, ...rest } = post.body;
-    expect(rest).toMatchObject({ marketplace: "amazon", flow: "pdp" });
+    expect(rest).toMatchObject({ site: "amazon", type: "pdp" });
     const value = (metric: string, country?: string, outcome?: string) =>
       metrics.find(
         (m: any) =>

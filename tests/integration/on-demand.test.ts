@@ -111,7 +111,7 @@ describe("On-demand", () => {
     expect(sites.requests).toHaveLength(3);
   });
 
-  it("posts metrics with the site as marketplace and the type as flow", async () => {
+  it("posts metrics with the site and the type", async () => {
     sites.respond(() => skapiecResults);
     serve("skapiec/search", { queries: ["a"] });
 
@@ -120,7 +120,7 @@ describe("On-demand", () => {
     cronJobs.filter((job) => job.cronTime === "0 * * * * *").forEach((job) => job.onTick());
     const post = await world.backend.waitFor("POST", "scrapers/it/metrics");
 
-    expect(post.body).toMatchObject({ marketplace: "skapiec", flow: "search" });
+    expect(post.body).toMatchObject({ site: "skapiec", type: "search" });
     expect(post.body.metrics).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ metric: "on_demand", outcome: "ok", value: 1 }),

@@ -15,7 +15,7 @@ paths:
    1. adds `bytes_in` / `bytes_out` from the shop sockets, per country and route;
    2. takes the counters (`drain()`, reset); no counters → sends nothing;
    3. adds process metrics and gauges;
-   4. `POST scrapers/<name>/metrics` with `{ marketplace, flow, periodStart, metrics: [...] }` (`marketplace` carries the site) and `Idempotency-Key`.
+   4. `POST scrapers/<name>/metrics` with `{ site, type, periodStart, metrics: [...] }` and `Idempotency-Key`.
    5. 5xx / network failure → the same report (same key) goes out again before a newer one. 4xx → report dropped.
 4. Backend (`amazon-server`, `src/modules/monitoring/`) stores `ScraperMetric`, hourly report to Discord.
 
@@ -57,7 +57,7 @@ A shop socket is the raw TCP socket of one HTTP/2 session (many requests per soc
 
 ## On-demand (`src/shared/on-demand`, `OnDemandClient`)
 
-Without `country`: the site and type are in the report's `marketplace` and `flow`.
+Without `country`: the site and type are in the report's `site` and `type`.
 
 | Metric | Labels | What it describes |
 |---|---|---|
