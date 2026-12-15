@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiService } from "@/shared/backend/ApiService";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import type { OnDemandRunner } from "@/shared/interfaces/OnDemandRunner";
-import { CeneoSearchScraper } from "@/sites/ceneo/search/CeneoSearchScraper";
+import { CeneoSearchScraper } from "@/sites/ceneo/CeneoSearchScraper";
 
 describe("CeneoSearchScraper", () => {
   it("polls ceneo/search as ceneo", async () => {

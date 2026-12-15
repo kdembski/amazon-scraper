@@ -5,7 +5,7 @@ import type { OnDemandResponseOutcome } from "@/shared/metrics/metrics.types";
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { toSearchQuery } from "@/shared/on-demand/toSearchQuery";
-import { SkapiecSearchParser } from "@/sites/skapiec/search/builders/SkapiecSearchParser";
+import { SkapiecSearchParser } from "@/sites/skapiec/SkapiecSearchParser";
 
 const BASE_URL = "https://www.skapiec.pl/";
 

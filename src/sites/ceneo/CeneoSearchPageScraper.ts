@@ -6,7 +6,7 @@ import type { OnDemandResponseOutcome, UnlockOutcome } from "@/shared/metrics/me
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { toSearchQuery } from "@/shared/on-demand/toSearchQuery";
-import { CeneoSearchParser } from "@/sites/ceneo/search/builders/CeneoSearchParser";
+import { CeneoSearchParser } from "@/sites/ceneo/CeneoSearchParser";
 
 const BASE_URL = "https://www.ceneo.pl/";
 const UNLOCK_URL = "https://www.ceneo.pl/Generate/F";

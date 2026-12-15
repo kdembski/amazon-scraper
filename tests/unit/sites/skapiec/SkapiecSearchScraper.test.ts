@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiService } from "@/shared/backend/ApiService";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import type { OnDemandRunner } from "@/shared/interfaces/OnDemandRunner";
-import { SkapiecSearchScraper } from "@/sites/skapiec/search/SkapiecSearchScraper";
+import { SkapiecSearchScraper } from "@/sites/skapiec/SkapiecSearchScraper";
 
 describe("SkapiecSearchScraper", () => {
   it("polls skapiec/search as skapiec", async () => {

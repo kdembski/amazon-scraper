@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { CeneoSearchPageScraper } from "@/sites/ceneo/search/CeneoSearchPageScraper";
+import { CeneoSearchPageScraper } from "@/sites/ceneo/CeneoSearchPageScraper";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import type { PageResponse } from "@/shared/on-demand/on-demand.types";
 import type { MetricsService } from "@/shared/metrics/MetricsService";

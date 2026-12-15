@@ -8,8 +8,8 @@ import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
 import { SiteScraper } from "@/shared/interfaces/SiteScraper";
 import { AmazonDetailsScraper } from "@/sites/amazon/details/AmazonDetailsScraper";
-import { CeneoSearchScraper } from "@/sites/ceneo/search/CeneoSearchScraper";
-import { SkapiecSearchScraper } from "@/sites/skapiec/search/SkapiecSearchScraper";
+import { CeneoSearchScraper } from "@/sites/ceneo/CeneoSearchScraper";
+import { SkapiecSearchScraper } from "@/sites/skapiec/SkapiecSearchScraper";
 
 const sites: Record<Site, Partial<Record<Type, () => SiteScraper>>> = {
   amazon: {

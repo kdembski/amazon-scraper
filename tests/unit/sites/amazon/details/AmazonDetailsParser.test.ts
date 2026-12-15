@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AmazonDetailsParser, MAX_DETAILS_LENGTH } from "@/sites/amazon/details/builders/AmazonDetailsParser";
+import { AmazonDetailsParser, MAX_DETAILS_LENGTH } from "@/sites/amazon/details/AmazonDetailsParser";
 
 describe("AmazonDetailsParser", () => {
   const parser = new AmazonDetailsParser();

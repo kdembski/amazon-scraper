@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { SkapiecSearchPageScraper } from "@/sites/skapiec/search/SkapiecSearchPageScraper";
+import { SkapiecSearchPageScraper } from "@/sites/skapiec/SkapiecSearchPageScraper";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import type { PageResponse } from "@/shared/on-demand/on-demand.types";
 import type { MetricsService } from "@/shared/metrics/MetricsService";

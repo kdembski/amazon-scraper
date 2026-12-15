@@ -8,7 +8,7 @@ import { OnDemandError } from "@/shared/on-demand/OnDemandError";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { find, findAll } from "@/shared/utils/html";
 import { AmazonCaptchaDetector } from "@/sites/amazon/AmazonCaptchaDetector";
-import { AmazonDetailsParser } from "@/sites/amazon/details/builders/AmazonDetailsParser";
+import { AmazonDetailsParser } from "@/sites/amazon/details/AmazonDetailsParser";
 import type { AmazonDetailsInput, AmazonDetailsOutput } from "@/sites/amazon/details/details.types";
 
 // The regular product page; a captcha form is answered once in the same client

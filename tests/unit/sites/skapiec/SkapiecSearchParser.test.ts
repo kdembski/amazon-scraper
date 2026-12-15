@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SkapiecSearchParser } from "@/sites/skapiec/search/builders/SkapiecSearchParser";
+import { SkapiecSearchParser } from "@/sites/skapiec/SkapiecSearchParser";
 
 const ld = (json: unknown) => `<script type="application/ld+json">${typeof json === "string" ? json : JSON.stringify(json)}</script>`;
 
