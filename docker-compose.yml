@@ -10,17 +10,18 @@ services:
   amazon-pdp:
     <<: *amazon-scraper
     deploy:
-      replicas: ${PDP_COUNT:?set PDP_COUNT in .env}
+      replicas: ${AMAZON_PDP_COUNT:?set AMAZON_PDP_COUNT in .env}
+    command: ["-s", "amazon", "-t", "pdp"]
     environment:
-      NODE_OPTIONS: --max-old-space-size=${PDP_HEAP_MB:-2048}
+      NODE_OPTIONS: --max-old-space-size=${AMAZON_PDP_HEAP_MB:-2048}
       NAME: amazon-pdp
   amazon-plp:
     <<: *amazon-scraper
     deploy:
-      replicas: ${PLP_COUNT:?set PLP_COUNT in .env}
-    command: ["-t", "plp"]
+      replicas: ${AMAZON_PLP_COUNT:?set AMAZON_PLP_COUNT in .env}
+    command: ["-s", "amazon", "-t", "plp"]
     environment:
-      NODE_OPTIONS: --max-old-space-size=${PLP_HEAP_MB:-4096}
+      NODE_OPTIONS: --max-old-space-size=${AMAZON_PLP_HEAP_MB:-4096}
       NAME: amazon-plp
   amazon-details:
     <<: *amazon-scraper
