@@ -10,6 +10,8 @@ import { SiteScraper } from "@/shared/interfaces/SiteScraper";
 import { OnDemandScraper } from "@/shared/on-demand/OnDemandScraper";
 import { SearchRunner } from "@/shared/on-demand/SearchRunner";
 import type { SearchInput } from "@/shared/on-demand/on-demand.types";
+import { AmazonDetailsRunner } from "@/sites/amazon/details/AmazonDetailsRunner";
+import type { AmazonDetailsInput } from "@/sites/amazon/details/details.types";
 import { CeneoSearch } from "@/sites/ceneo/CeneoSearch";
 import { SkapiecSearch } from "@/sites/skapiec/SkapiecSearch";
 import type { SearchSite } from "@/shared/interfaces/SearchSite";
@@ -25,6 +27,12 @@ const sites: Record<Site, Partial<Record<Type, () => SiteScraper>>> = {
   amazon: {
     pdp: () => new AmazonPdpScraper(),
     plp: () => new AmazonPlpScraper(),
+    details: () => {
+      const runner = new AmazonDetailsRunner();
+      return new OnDemandScraper("amazon", "amazon/products", (input, session) =>
+        runner.run(input as AmazonDetailsInput, session)
+      );
+    },
   },
   ceneo: { search: () => createSearchScraper("ceneo", new CeneoSearch()) },
   skapiec: { search: () => createSearchScraper("skapiec", new SkapiecSearch()) },
