@@ -67,7 +67,8 @@ export class OnDemandScraper implements SiteScraper {
     this.running++;
     const startedAt = Date.now();
 
-    const result = await this.withDeadline(this.attempt(input)).then(
+    const deadline = { passed: false };
+    const result = await this.withDeadline(this.attempt(input, deadline), deadline).then(
       (output): OnDemandResult => ({ id, status: "ok", output }),
       (e): OnDemandResult => ({ id, status: "failed", error: toOnDemandErrorCode(e) })
     );
@@ -78,22 +79,26 @@ export class OnDemandScraper implements SiteScraper {
     this.sender.add(result);
   }
 
-  private async attempt(input: unknown) {
+  private async attempt(input: unknown, deadline: { passed: boolean }) {
     for (let attempt = 1; ; attempt++) {
       try {
         return await this.runner(input, this.createSession(this.pool.pick()));
       } catch (e) {
-        if (attempt === ON_DEMAND_MAX_ATTEMPTS || toOnDemandErrorCode(e) === "parse_error") throw e;
+        const isLast = attempt === ON_DEMAND_MAX_ATTEMPTS || deadline.passed;
+        if (isLast || toOnDemandErrorCode(e) === "parse_error") throw e;
       }
     }
   }
 
-  private withDeadline<T>(promise: Promise<T>) {
+  private withDeadline<T>(promise: Promise<T>, deadline: { passed: boolean }) {
     let timer!: ReturnType<typeof setTimeout>;
-    const deadline = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(timedOut("On-demand deadline")), ON_DEMAND_DEADLINE_MS);
+    const expired = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        deadline.passed = true;
+        reject(timedOut("On-demand deadline"));
+      }, ON_DEMAND_DEADLINE_MS);
     });
 
-    return Promise.race([promise, deadline]).finally(() => clearTimeout(timer));
+    return Promise.race([promise, expired]).finally(() => clearTimeout(timer));
   }
 }

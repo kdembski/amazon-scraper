@@ -32,7 +32,7 @@ Result: `{ id, status: "ok", output }` or `{ id, status: "failed", error }`. Out
 
 1. Start: `OnDemandProxyPool.load()` (Webshare datacenter plans via `ProxyList`, weighted like `ProxyService`), hourly reload.
 2. Every 1 s: free slots = `ScraperConfig.concurrency` − running; none → skip. Else `GET <path>/scrap?batchSize=<free>`; a failed poll is logged.
-3. Each request runs without awaiting: up to 3 attempts, each `runner(input, new ProxySession(pool.pick()))` on another proxy; `parse_error` is not retried. The whole request has 25 s (`timeout`); an abandoned attempt is not cancelled.
+3. Each request runs without awaiting: up to 3 attempts, each `runner(input, new ProxySession(pool.pick()))` on another proxy; `parse_error` is not retried. The whole request has 25 s (`timeout`); the running attempt is not cancelled, but no further attempt starts.
 4. Result → `BatchSender("<path>/batch", maxSize 100, flush 200 ms)`.
 
 `rps` and `batchSize` of `ScraperConfig` are not used.

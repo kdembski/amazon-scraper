@@ -136,6 +136,23 @@ describe("OnDemandScraper", () => {
     expect(api.get).toHaveBeenLastCalledWith("ceneo/searches/scrap?batchSize=1");
   });
 
+  it("starts no further attempt once the deadline has passed", async () => {
+    const runner = vi.fn(
+      () =>
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new OnDemandError("blocked")), ON_DEMAND_DEADLINE_MS + 1000)
+        )
+    );
+    const { scraper, api, sender } = setup(runner);
+    api.get.mockResolvedValueOnce([request("r1")]);
+
+    await scraper.tick();
+    await vi.advanceTimersByTimeAsync(ON_DEMAND_DEADLINE_MS + 5000);
+
+    expect(sender.add).toHaveBeenCalledWith({ id: "r1", status: "failed", error: "timeout" });
+    expect(runner).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps polling after a failed poll", async () => {
     const { scraper, api } = setup(async () => ({}));
     api.get.mockRejectedValueOnce(new Error("down"));
