@@ -1,4 +1,5 @@
 import { HttpStatusError } from "@/shared/http/HttpStatusError";
+import type { Fingerprint } from "@/shared/http/http.types";
 import { FingerprintGenerator } from "@/shared/http/FingerprintGenerator";
 import { timedOut } from "@/shared/http/abort";
 import { MetricsService } from "@/shared/metrics/MetricsService";
@@ -12,14 +13,14 @@ const LANGUAGE = "pl-PL,pl;q=0.9";
 
 type GetOptions = { referer?: string; headers?: Record<string, string> };
 
-// One proxy IP and one cookie jar, for one attempt of an on-demand request
+// One proxy IP, one fingerprint and one cookie jar, for one attempt of an on-demand request
 export class ProxySession {
   private cookies = new Map<string, Map<string, string>>();
 
   constructor(
     proxyUrl: string,
-    private fetchFn = proxyFetch(proxyUrl),
-    private headers: [string, string][] = new FingerprintGenerator().next().headers,
+    private fingerprint: Fingerprint = new FingerprintGenerator().next(),
+    private fetchFn = proxyFetch(proxyUrl, fingerprint),
     private metricsService = MetricsService.getInstance()
   ) {}
 
@@ -52,7 +53,7 @@ export class ProxySession {
   private async send(url: URL, init: { method: string; headers: Record<string, string>; body?: string }) {
     const cookie = this.getCookie(url.hostname);
     const headers = {
-      ...Object.fromEntries(this.headers),
+      ...Object.fromEntries(this.fingerprint.headers),
       "accept-language": LANGUAGE,
       ...(cookie ? { cookie } : {}),
       ...init.headers,

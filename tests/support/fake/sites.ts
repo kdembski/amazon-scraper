@@ -1,5 +1,5 @@
 import http from "http";
-import https from "https";
+import http2 from "http2";
 import { AddressInfo, Socket } from "net";
 import { generate } from "selfsigned";
 
@@ -7,7 +7,7 @@ export type SiteRequest = {
   host: string;
   method: string;
   url: string;
-  headers: http.IncomingHttpHeaders;
+  headers: http2.IncomingHttpHeaders;
   body: string;
 };
 
@@ -18,20 +18,22 @@ type Responder = (request: SiteRequest) => SiteReply;
 const HOSTS = /^www\.(ceneo\.pl|skapiec\.pl|amazon\.[a-z.]+):443$/;
 
 // An HTTP proxy that accepts CONNECT to the on-demand sites, but instead of
-// tunneling terminates TLS itself (HTTP/1.1) and answers from the responder
+// tunneling terminates TLS itself (HTTP/2 only) and answers from the responder
 export class FakeSites {
   readonly user = "user";
   readonly password = "secret";
   requests: SiteRequest[] = [];
   private responder: Responder = () => ({ status: 404 });
   private proxy = http.createServer((_req, res) => res.writeHead(405).end());
-  private site!: https.Server;
+  private site!: http2.Http2SecureServer;
   private sockets = new Set<Socket>();
   private port = 0;
 
   async start() {
     const pems = await generate([{ name: "commonName", value: "www.ceneo.pl" }], { keySize: 2048 });
-    this.site = https.createServer({ key: pems.private, cert: pems.cert }, (req, res) => this.handle(req, res));
+    this.site = http2.createSecureServer({ key: pems.private, cert: pems.cert }, (req, res) =>
+      this.handle(req, res)
+    );
     this.proxy.on("connect", (req, socket, head) => this.tunnel(req, socket as Socket, head));
 
     await new Promise<void>((resolve) => this.proxy.listen(0, "127.0.0.1", resolve));
@@ -73,12 +75,12 @@ export class FakeSites {
     this.site.emit("connection", socket);
   }
 
-  private async handle(req: http.IncomingMessage, res: http.ServerResponse) {
+  private async handle(req: http2.Http2ServerRequest, res: http2.Http2ServerResponse) {
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(chunk);
 
     const request: SiteRequest = {
-      host: req.headers.host ?? "",
+      host: req.headers[":authority"] ?? "",
       method: req.method ?? "GET",
       url: req.url ?? "",
       headers: req.headers,
@@ -89,6 +91,6 @@ export class FakeSites {
     let reply = this.responder(request);
     if (typeof reply === "string") reply = { body: reply };
     const { status = 200, body = "", headers } = reply;
-    res.writeHead(status, { "Content-Type": "text/html", ...headers }).end(body);
+    res.writeHead(status, { "content-type": "text/html", ...headers }).end(body);
   }
 }

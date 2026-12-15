@@ -1,95 +1,98 @@
-import http from "node:http";
-import https from "node:https";
-import type net from "node:net";
+import http2 from "node:http2";
 import { pipeline, Readable } from "node:stream";
-import tls from "node:tls";
 import zlib from "node:zlib";
-import { codedError } from "@/shared/http/abort";
+import { codedError, raceAbort, timedOut } from "@/shared/http/abort";
+import type { Fingerprint } from "@/shared/http/http.types";
+import { ShopConnector } from "@/shared/http/proxy/ShopConnector";
 
 const decoders: Record<string, () => NodeJS.ReadWriteStream> = {
   gzip: () => zlib.createGunzip(),
   deflate: () => zlib.createInflate(),
   br: () => zlib.createBrotliDecompress(),
+  zstd: () => zlib.createZstdDecompress(),
 };
 
 const NULL_BODY_STATUSES = new Set([204, 205, 304]);
+const IDLE_MS = 15 * 1000;
+// Chrome's connection window, as in Http2Endpoint
+const LOCAL_WINDOW_SIZE = 15663105;
 
-// fetch over a new CONNECT tunnel per request; HTTP/1.1, the connection closes after the response
-export const proxyFetch = (proxyUrl: string): typeof fetch => {
-  const proxy = new URL(proxyUrl);
+// fetch over HTTP/2 through one proxy, with the fingerprint's TLS and settings; one session per host
+export const proxyFetch = (
+  proxyUrl: string,
+  fingerprint: Fingerprint,
+  connector = new ShopConnector(() => {})
+): typeof fetch => {
+  const sessions = new Map<string, Promise<http2.ClientHttp2Session>>();
 
-  return (async (url: string, init: RequestInit = {}) => {
-    const signal = init.signal ?? undefined;
-    try {
-      return await send(proxy, new URL(url), init, signal);
-    } catch (e) {
-      throw signal?.aborted ? signal.reason : e;
-    }
-  }) as unknown as typeof fetch;
-};
+  const getSession = (host: string, signal: AbortSignal) => {
+    const existing = sessions.get(host);
+    if (existing) return existing;
 
-const send = async (proxy: URL, url: URL, init: RequestInit, signal?: AbortSignal) => {
-  const socket = await tunnel(proxy, url.hostname, signal);
-  const response = await new Promise<http.IncomingMessage>((resolve, reject) => {
-    const request = https.request(
+    const session = connector.connect(host, "proxy", fingerprint, signal, proxyUrl).then((socket) => {
+      const client = http2.connect(`https://${host}`, {
+        createConnection: () => socket,
+        settings: fingerprint.settings,
+      });
+      const forget = () => sessions.delete(host);
+      client.once("connect", () => client.setLocalWindowSize(LOCAL_WINDOW_SIZE));
+      client.on("error", forget);
+      client.on("goaway", forget);
+      client.on("close", forget);
+      client.setTimeout(IDLE_MS, () => client.close());
+      return client;
+    });
+    session.catch(() => sessions.delete(host));
+    sessions.set(host, session);
+    return session;
+  };
+
+  return (async (url: string, init: RequestInit) => {
+    const target = new URL(url);
+    const signal = init.signal!;
+    const client = await raceAbort(getSession(target.hostname, signal), signal);
+    const method = init.method ?? "GET";
+    const body = init.body as string | undefined;
+
+    const stream = client.request(
       {
-        host: url.hostname,
-        defaultPort: 443,
-        path: url.pathname + url.search,
-        method: init.method ?? "GET",
-        headers: {
-          "accept-encoding": Object.keys(decoders).join(", "),
-          ...(init.headers as Record<string, string>),
-        },
-        signal,
-        createConnection: () =>
-          tls.connect({ socket, servername: url.hostname, rejectUnauthorized: false }),
+        ":method": method,
+        ":authority": target.hostname,
+        ":scheme": "https",
+        ":path": target.pathname + target.search,
+        ...(init.headers as Record<string, string>),
+        ...(body ? { "content-length": String(Buffer.byteLength(body)) } : {}),
+        "accept-encoding": Object.keys(decoders).join(", "),
+        priority: method === "GET" ? "u=0, i" : "u=1, i",
       },
-      resolve
+      { endStream: !body }
     );
-    request.on("error", (e) => {
-      socket.destroy();
-      reject(e);
+    if (body) stream.end(body);
+
+    const onAbort = () => stream.destroy(timedOut());
+    signal.addEventListener("abort", onAbort, { once: true });
+    stream.once("close", () => signal.removeEventListener("abort", onAbort));
+
+    const headers = await new Promise<http2.IncomingHttpHeaders>((resolve, reject) => {
+      stream.once("response", resolve);
+      stream.once("error", reject);
+      stream.once("close", () => {
+        reject(codedError(`Stream closed with code ${stream.rstCode}`, "ERR_HTTP2_STREAM_CLOSED"));
+      });
     });
-    request.end(init.body as string | undefined);
-  });
 
-  const headers = new Headers();
-  for (let i = 0; i < response.rawHeaders.length; i += 2) {
-    headers.append(response.rawHeaders[i], response.rawHeaders[i + 1]);
-  }
-  const status = response.statusCode!;
-  const decoder = decoders[response.headers["content-encoding"] ?? ""];
-  const body = decoder ? pipeline(response, decoder(), () => {}) : response;
+    const responseHeaders = new Headers();
+    for (const [name, value] of Object.entries(headers)) {
+      if (name.startsWith(":") || value === undefined) continue;
+      [value].flat().forEach((item) => responseHeaders.append(name, String(item)));
+    }
+    const status = Number(headers[":status"]);
+    const decoder = decoders[String(headers["content-encoding"])];
+    const content = decoder ? pipeline(stream, decoder(), () => {}) : stream;
 
-  return new Response(
-    NULL_BODY_STATUSES.has(status) ? null : (Readable.toWeb(body as Readable) as ReadableStream),
-    { status, headers }
-  );
-};
-
-const tunnel = (proxy: URL, host: string, signal?: AbortSignal) => {
-  const credentials = `${decodeURIComponent(proxy.username)}:${decodeURIComponent(proxy.password)}`;
-  const headers = proxy.username
-    ? { "proxy-authorization": `Basic ${Buffer.from(credentials).toString("base64")}` }
-    : {};
-
-  return new Promise<net.Socket>((resolve, reject) => {
-    const request = http.request({
-      host: proxy.hostname,
-      port: proxy.port,
-      method: "CONNECT",
-      path: `${host}:443`,
-      headers,
-      signal,
-    });
-    request.once("connect", (response, socket) => {
-      if (response.statusCode === 200) return resolve(socket);
-
-      socket.destroy();
-      reject(codedError(`Proxy ${response.statusCode}`, `ERR_PROXY_${response.statusCode}`));
-    });
-    request.on("error", reject);
-    request.end();
-  });
+    return new Response(
+      NULL_BODY_STATUSES.has(status) ? null : (Readable.toWeb(content as Readable) as ReadableStream),
+      { status, headers: responseHeaders }
+    );
+  }) as unknown as typeof fetch;
 };

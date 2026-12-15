@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ProxySession } from "@/shared/on-demand/ProxySession";
 import { MetricsService } from "@/shared/metrics/MetricsService";
+import type { Fingerprint } from "@/shared/http/http.types";
 
 type Reply = { status?: number; body?: string; headers?: [string, string][] };
 type Call = { url: string; method: string; headers: Record<string, string>; body?: string };
@@ -21,8 +22,8 @@ const setup = (...replies: (Reply | Error)[]) => {
   const metrics = { increment: vi.fn() };
   const session = new ProxySession(
     "http://u:p@1.1.1.1:80",
+    { headers: [["user-agent", "UA"]] } as Fingerprint,
     fetchFn as unknown as typeof fetch,
-    [["user-agent", "UA"]],
     metrics as unknown as MetricsService
   );
   return { session, calls, metrics };
