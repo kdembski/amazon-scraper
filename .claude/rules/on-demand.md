@@ -39,7 +39,7 @@ Result: `{ id, status: "ok", output }` or `{ id, status: "failed", error }`. Out
 
 ## `ProxySession`
 
-`undici` `fetch` over a `ProxyAgent` (HTTP/1.1, certificates not verified), one proxy IP and one cookie jar per attempt. Headers: `FingerprintGenerator` (Chrome on Windows) + `accept-language: pl-PL,pl;q=0.9`. Same-host redirects followed by hand (max 5, cookies of every hop kept). Statuses ≥ 400 are returned, not thrown. 20 s per HTTP request.
+`proxyFetch`: `node:https` over a new CONNECT tunnel per request (HTTP/1.1, connection closed after the response, gzip/deflate/br decoded, certificates not verified), one proxy IP and one cookie jar per attempt. Headers: `FingerprintGenerator` (Chrome on Windows) + `accept-language: pl-PL,pl;q=0.9`. Same-host redirects followed by hand (max 5, cookies of every hop kept). Statuses ≥ 400 are returned, not thrown. 20 s per HTTP request.
 
 ## Sites
 

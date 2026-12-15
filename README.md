@@ -15,7 +15,7 @@ Modes (`-t`):
 ## Stack
 
 - Node.js 22, TypeScript (ESM), `tsx`, built with `pkgroll`
-- `axios`, `undici` (on-demand HTTP client)
+- `axios`
 - `htmlparser2` + `css-select` for HTML parsing
 - `cron`, `lodash`
 - `vitest` (unit, integration, e2e, live tests)

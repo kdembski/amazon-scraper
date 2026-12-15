@@ -17,7 +17,7 @@ Tests: `src/a/X.ts` → `tests/unit/a/X.test.ts`, one file per source file. Buil
 
 - `src/shared` knows no shop and imports nothing from `src/sites`.
 - Flags and backend config (`ScraperConfig`: `concurrency`, `rps`, `batchSize`) apply to every mode and site; site-specific behaviour goes in site code.
-- `ScrapingClient.get()` is the only path to shops, except on-demand mode (`src/shared/on-demand`), which fetches through `ProxySession` (undici, HTTP/1.1, datacenter proxies); `TokenBucketQueue` only for shop requests. Backend results go through `BatchSender`.
+- `ScrapingClient.get()` is the only path to shops, except on-demand mode (`src/shared/on-demand`), which fetches through `ProxySession` (`node:https` over a CONNECT tunnel, HTTP/1.1, datacenter proxies); `TokenBucketQueue` only for shop requests. Backend results go through `BatchSender`.
 - Shop requests outside on-demand mode go over HTTP/2 only (`Http2SessionPool` → `Http2Endpoint` → `ShopConnector`). Bottleneck is open connections (NAT, conntrack): never shorten the 15 s session idle timeout; proxy sessions carry 1 stream (one request per proxy IP at a time).
 - HTML parsing uses `htmlparser2` + `find`/`findAll`/`text` (`@/shared/utils/html`), no full DOM. Selectors break silently. `AmazonPriceParser` reads a separator followed by 1-2 final digits as decimal, any other as thousands.
 - Flow docs: `.claude/rules/amazon/pdp.md`, `.claude/rules/amazon/plp.md`, `.claude/rules/on-demand.md`. A logic change in PDP/PLP/on-demand updates the matching rule in the same commit.
