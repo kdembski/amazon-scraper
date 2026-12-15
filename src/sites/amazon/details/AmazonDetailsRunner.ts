@@ -2,6 +2,7 @@ import type { Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
 import { HttpStatusError } from "@/shared/http/HttpStatusError";
 import { MetricsService } from "@/shared/metrics/MetricsService";
+import type { OnDemandResponseOutcome, UnlockOutcome } from "@/shared/metrics/metrics.types";
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
 import type { ProxySession } from "@/shared/on-demand/ProxySession";
 import { find, findAll } from "@/shared/utils/html";
@@ -63,6 +64,8 @@ export class AmazonDetailsRunner {
     throw new OnDemandError(outcome);
   }
 
+  private count(metric: "responses", outcome: OnDemandResponseOutcome): void;
+  private count(metric: "unlocks", outcome: UnlockOutcome): void;
   private count(metric: string, outcome: string) {
     this.metricsService.increment(metric, { outcome });
   }

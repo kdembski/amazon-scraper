@@ -22,6 +22,27 @@ services:
     environment:
       NODE_OPTIONS: --max-old-space-size=${PLP_HEAP_MB:-4096}
       NAME: amazon-plp
+  amazon-details:
+    <<: *amazon-scraper
+    deploy:
+      replicas: ${AMAZON_DETAILS_COUNT:-1}
+    command: ["-s", "amazon", "-t", "details"]
+    environment:
+      NAME: amazon-details
+  ceneo-search:
+    <<: *amazon-scraper
+    deploy:
+      replicas: ${CENEO_SEARCH_COUNT:-1}
+    command: ["-s", "ceneo", "-t", "search"]
+    environment:
+      NAME: ceneo-search
+  skapiec-search:
+    <<: *amazon-scraper
+    deploy:
+      replicas: ${SKAPIEC_SEARCH_COUNT:-1}
+    command: ["-s", "skapiec", "-t", "search"]
+    environment:
+      NAME: skapiec-search
 
 networks:
   default:

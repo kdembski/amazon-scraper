@@ -15,7 +15,7 @@ Modes (`-t`):
 ## Stack
 
 - Node.js 22, TypeScript (ESM), `tsx`, built with `pkgroll`
-- `axios`
+- `axios`, `undici` (on-demand HTTP client)
 - `htmlparser2` + `css-select` for HTML parsing
 - `cron`, `lodash`
 - `vitest` (unit, integration, e2e, live tests)
@@ -32,6 +32,7 @@ Copy `.env.example` to `.env` and fill it in:
 | `PROXY_LIST_URL` | optional: own proxy list instead of Webshare |
 | `NAME`, `NAME_PREFIX` | scraper name (local runs; Docker Compose sets it per service) |
 | `PDP_COUNT`, `PLP_COUNT` | number of replicas in Docker Compose |
+| `AMAZON_DETAILS_COUNT`, `CENEO_SEARCH_COUNT`, `SKAPIEC_SEARCH_COUNT` | optional: replicas of the on-demand services (default 1) |
 | `PDP_HEAP_MB`, `PLP_HEAP_MB` | optional: `--max-old-space-size` per replica in MB (default 2048 / 4096) |
 
 Locally:
@@ -40,6 +41,7 @@ Locally:
 npm install
 npm start            # pdp
 npm start -- -t plp  # plp
+npm start -- -s ceneo -t search  # on-demand Ceneo search
 ```
 
 Docker:

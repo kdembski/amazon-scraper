@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { HttpStatusError } from "@/shared/http/HttpStatusError";
 import type { SearchSite } from "@/shared/interfaces/SearchSite";
 import { MetricsService } from "@/shared/metrics/MetricsService";
+import type { OnDemandResponseOutcome, UnlockOutcome } from "@/shared/metrics/metrics.types";
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
 import type { ProxySession } from "@/shared/on-demand/ProxySession";
 import { toSearchQuery } from "@/shared/on-demand/toSearchQuery";
@@ -73,6 +74,8 @@ export class CeneoSearch implements SearchSite {
     throw new OnDemandError(outcome);
   }
 
+  private count(metric: "responses", outcome: OnDemandResponseOutcome): void;
+  private count(metric: "unlocks", outcome: UnlockOutcome): void;
   private count(metric: string, outcome: string) {
     this.metricsService.increment(metric, { outcome });
   }

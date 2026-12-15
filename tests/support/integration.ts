@@ -14,6 +14,7 @@ import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import type { Http2SessionPool } from "@/shared/http/proxy/Http2SessionPool";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
+import { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
 import { FakeAmazon } from "@@tests/support/fake/amazon";
 import { FakeBackend } from "@@tests/support/fake/backend";
 import { resetSingleton } from "@@tests/support/singleton";
@@ -32,6 +33,7 @@ const singletons = [
   MetricsService,
   MetricsReporter,
   ScraperConfigService,
+  OnDemandProxyPool,
 ];
 const argv = process.argv;
 

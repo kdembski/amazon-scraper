@@ -1,6 +1,7 @@
 import { HttpStatusError } from "@/shared/http/HttpStatusError";
 import type { SearchSite } from "@/shared/interfaces/SearchSite";
 import { MetricsService } from "@/shared/metrics/MetricsService";
+import type { OnDemandResponseOutcome } from "@/shared/metrics/metrics.types";
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
 import type { ProxySession } from "@/shared/on-demand/ProxySession";
 import { toSearchQuery } from "@/shared/on-demand/toSearchQuery";
@@ -29,7 +30,7 @@ export class SkapiecSearch implements SearchSite {
     return offers;
   }
 
-  private count(outcome: string) {
+  private count(outcome: OnDemandResponseOutcome) {
     this.metricsService.increment("responses", { outcome });
   }
 }

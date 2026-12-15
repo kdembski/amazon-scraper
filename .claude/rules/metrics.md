@@ -55,6 +55,19 @@ A shop socket is the raw TCP socket of one HTTP/2 session (many requests per soc
 | `ad_duration_ms` | – | Sum of time from start to decision per ASIN. Mean = `ad_duration_ms / ads`. |
 | `ads_in_flight` | – (gauge) | ASINs being processed. |
 
+## On-demand (`src/shared/on-demand`, `ProxySession`)
+
+Without `country`: the site and type are in the report's `marketplace` and `flow`.
+
+| Metric | Labels | What it describes |
+|---|---|---|
+| `requests` | `outcome`: `ok` / `timeout` / `network` / `http_<status>` | Every HTTP request of `ProxySession`, each redirect hop and unlock request included. `timeout` = 20 s exceeded. |
+| `request_ms` | – | Sum of their durations. |
+| `responses` | `outcome`: `data` / `no_data` / `captcha` / `blocked` / `turnstile` | Result of one search query or product page. `captcha` (Amazon), `blocked` and `turnstile` (Ceneo) fail the attempt; the request retries on another proxy. |
+| `unlocks` | `outcome`: `ok` / `failed` | A block page answered (Ceneo `/Generate/F`, Amazon `validateCaptcha`) and the page fetched again: `ok` when it is no longer blocked. |
+| `on_demand` | `outcome`: `ok` / `failed` | A whole on-demand request (up to 3 attempts within 25 s) posted to the backend. |
+| `on_demand_ms` | – | Sum of their durations. Mean = `on_demand_ms / on_demand`. |
+
 ## Sending to the backend (`BatchSender`)
 
 | Metric | Labels | What it describes |
@@ -62,7 +75,7 @@ A shop socket is the raw TCP socket of one HTTP/2 session (many requests per soc
 | `backend_requests` | `outcome`: `ok` / `timeout` / `network` / `http_<status>` | Every batch POST attempt (retries included). |
 | `backend_send_ms` | – | Sum of attempt durations. |
 | `backend_items` | `outcome`: `sent` / `dropped` | Items sent / dropped (4xx or 6 attempts). |
-| `backend_buffer` | – (gauge) | Items waiting in the buffer (one `BatchSender` per mode: PDP `amazon/ads/batch`, PLP `amazon/ads`). |
+| `backend_buffer` | – (gauge) | Items waiting in the buffer (one `BatchSender` per mode: PDP `amazon/ads/batch`, PLP `amazon/ads`, on-demand `<site path>/batch`). |
 
 ## Process (at report time)
 
