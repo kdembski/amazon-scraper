@@ -1,17 +1,17 @@
 ---
 paths:
-  - "src/marketplaces/amazon/pdp/**"
-  - "src/marketplaces/amazon/*.ts"
+  - "src/sites/amazon/pdp/**"
+  - "src/sites/amazon/*.ts"
   - "src/shared/http/**"
   - "src/shared/backend/**"
-  - "tests/unit/marketplaces/amazon/pdp/**"
+  - "tests/unit/sites/amazon/pdp/**"
 ---
 
 # Amazon PDP – flow
 
 Goal: for every ASIN, get the price and `shippedByAmazon` (the shipper contains "amazon") in every Amazon country and send them to the backend.
 
-**A PDP logic change (`src/marketplaces/amazon/pdp/`, `AmazonService`, `AmazonCountryService`, shared HTTP/backend) updates this file in the same commit.**
+**A PDP logic change (`src/sites/amazon/pdp/`, `AmazonService`, `AmazonCountryService`, shared HTTP/backend) updates this file in the same commit.**
 
 ## Diagram
 
@@ -50,7 +50,7 @@ flowchart TD
   sendDel & sendPrices --> batch["BatchSender → POST amazon/ads/batch<br/>max 1000 items / 5 s"]
 ```
 
-## 1. Process start (`src/index.ts`, `src/marketplaces.ts`)
+## 1. Process start (`src/index.ts`, `src/sites.ts`)
 
 1. `ArgsService` reads the `-t` flag (none = `pdp`).
 2. `ScraperConfigService.load()` fetches `scrapers/<name>/config` (`concurrency`, `rps`, `batchSize`); retries until it succeeds. Then refreshed every minute (cron).
@@ -129,6 +129,6 @@ Shared:
 
 ## Where to look
 
-- Price not parsed → the source's builder + test in `tests/unit/marketplaces/amazon/pdp/builders/`.
+- Price not parsed → the source's builder + test in `tests/unit/sites/amazon/pdp/builders/`.
 - Many `invalid` / `captcha` → `responses` metric per country.
 - ASIN "deleted" too early → `AmazonCountryPrice.registerNotFound`, `AmazonAdPrices.isDeleted` (counts only `active`; a country is `deleted` only when its last route ends `deleted`).

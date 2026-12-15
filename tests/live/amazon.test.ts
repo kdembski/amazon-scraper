@@ -1,16 +1,16 @@
 import { existsSync } from "node:fs";
 import { parseDocument } from "htmlparser2";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { AmazonCaptchaDetector } from "@/marketplaces/amazon/AmazonCaptchaDetector";
-import { AmazonAodAdBuilder } from "@/marketplaces/amazon/pdp/builders/AmazonAodAdBuilder";
-import { AmazonAwdAdBuilder } from "@/marketplaces/amazon/pdp/builders/AmazonAwdAdBuilder";
-import { AmazonTwisterAdBuilder } from "@/marketplaces/amazon/pdp/builders/AmazonTwisterAdBuilder";
-import { AmazonPlpBuilder } from "@/marketplaces/amazon/plp/AmazonPlpBuilder";
-import { AmazonService } from "@/marketplaces/amazon/AmazonService";
+import { AmazonCaptchaDetector } from "@/sites/amazon/AmazonCaptchaDetector";
+import { AmazonAodAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAodAdBuilder";
+import { AmazonAwdAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAwdAdBuilder";
+import { AmazonTwisterAdBuilder } from "@/sites/amazon/pdp/builders/AmazonTwisterAdBuilder";
+import { AmazonPlpBuilder } from "@/sites/amazon/plp/AmazonPlpBuilder";
+import { AmazonService } from "@/sites/amazon/AmazonService";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
 import type { StopAt } from "@/shared/http/http.types";
-import { AmazonAdBuilder, AmazonAdBuildResult } from "@/marketplaces/amazon/types/amazon.types";
+import { AmazonAdBuilder, AmazonAdBuildResult } from "@/sites/amazon/types/amazon.types";
 import { buildAd, buildAmazonCountry } from "@@tests/support/factories";
 
 // Real Amazon through the real webshare proxies (PROXY_LIST_TOKEN from .env).

@@ -1,5 +1,5 @@
 import axios from "axios";
-import { createScraper } from "@/marketplaces";
+import { createScraper } from "@/sites";
 
 createScraper().then((scraper) => scraper.execute());
 

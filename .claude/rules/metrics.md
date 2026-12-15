@@ -15,7 +15,7 @@ paths:
    1. adds `bytes_in` / `bytes_out` from the shop sockets, per country and route;
    2. takes the counters (`drain()`, reset); no counters → sends nothing;
    3. adds process metrics and gauges;
-   4. `POST scrapers/<name>/metrics` with `{ marketplace, flow, periodStart, metrics: [...] }` and `Idempotency-Key`.
+   4. `POST scrapers/<name>/metrics` with `{ marketplace, flow, periodStart, metrics: [...] }` (`marketplace` carries the site) and `Idempotency-Key`.
    5. 5xx / network failure → the same report (same key) goes out again before a newer one. 4xx → report dropped.
 4. Backend (`amazon-server`, `src/modules/monitoring/`) stores `ScraperMetric`, hourly report to Discord.
 

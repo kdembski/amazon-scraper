@@ -1,6 +1,6 @@
 import _ from "lodash";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { PLP_MAX_FAILED_ATTEMPTS } from "@/marketplaces/amazon/plp/AmazonPlpPageFetcher";
+import { PLP_MAX_FAILED_ATTEMPTS } from "@/sites/amazon/plp/AmazonPlpPageFetcher";
 import { cronJobs } from "@@tests/support/cron";
 import { captchaPage, plpPage } from "@@tests/support/html";
 import {

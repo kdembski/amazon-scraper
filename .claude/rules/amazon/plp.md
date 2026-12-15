@@ -1,17 +1,17 @@
 ---
 paths:
-  - "src/marketplaces/amazon/plp/**"
-  - "src/marketplaces/amazon/AmazonService.ts"
+  - "src/sites/amazon/plp/**"
+  - "src/sites/amazon/AmazonService.ts"
   - "src/shared/http/**"
   - "src/shared/backend/**"
-  - "tests/unit/marketplaces/amazon/plp/**"
+  - "tests/unit/sites/amazon/plp/**"
 ---
 
 # Amazon PLP – flow
 
 Goal: find new ASINs in a category on amazon.pl (search listing) and send them to the backend. Country `pl` only.
 
-**A PLP logic change (`src/marketplaces/amazon/plp/`, `AmazonService`, shared HTTP/backend) updates this file in the same commit.**
+**A PLP logic change (`src/sites/amazon/plp/`, `AmazonService`, shared HTTP/backend) updates this file in the same commit.**
 
 ## Diagram
 
@@ -104,6 +104,6 @@ flowchart TD
 
 ## Where to look
 
-- 0 products, many `invalid` → selectors in `AmazonPlpBuilder` (break silently) + test in `tests/unit/marketplaces/amazon/plp/`.
+- 0 products, many `invalid` → selectors in `AmazonPlpBuilder` (break silently) + test in `tests/unit/sites/amazon/plp/`.
 - ASINs missing in a large category → `MAX_PAGES`, `SEEDS`, `AmazonPriceRange.split`.
 - Category takes too long → range splitting.
