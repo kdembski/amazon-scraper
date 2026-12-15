@@ -1,0 +1,112 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ON_DEMAND_DEADLINE_MS, OnDemandRequestScraper } from "@/shared/on-demand/OnDemandRequestScraper";
+import { OnDemandError } from "@/shared/on-demand/OnDemandError";
+import type { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
+import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
+import type { OnDemandResultSender } from "@/shared/on-demand/OnDemandResultSender";
+import type { OnDemandRunner } from "@/shared/interfaces/OnDemandRunner";
+import type { MetricsService } from "@/shared/metrics/MetricsService";
+
+const request = { id: "r1", input: { queries: ["a"] } };
+
+const setup = (execute: OnDemandRunner["execute"]) => {
+  let picks = 0;
+  const runner = { execute: vi.fn(execute) };
+  const pool = { pick: vi.fn(() => `http://proxy${++picks}`) };
+  const resultSender = { ok: vi.fn(), failed: vi.fn() };
+  const metrics = { increment: vi.fn(), gauge: vi.fn() };
+  const createClient = vi.fn((url: string) => ({ url }) as unknown as OnDemandClient);
+  const requestScraper = new OnDemandRequestScraper(
+    runner,
+    resultSender as unknown as OnDemandResultSender,
+    pool as unknown as OnDemandProxyPool,
+    metrics as unknown as MetricsService,
+    createClient
+  );
+  return { requestScraper, runner, resultSender, metrics, createClient };
+};
+
+const blocked = () => Promise.reject(new OnDemandError("blocked"));
+
+describe("OnDemandRequestScraper", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("sends ok with the runner output, running it on a client of a picked proxy", async () => {
+    const { requestScraper, runner, resultSender, createClient } = setup(async () => ({ offers: [] }));
+
+    await requestScraper.execute(request);
+
+    expect(createClient).toHaveBeenCalledWith("http://proxy1");
+    expect(runner.execute).toHaveBeenCalledWith({ queries: ["a"] }, { url: "http://proxy1" });
+    expect(resultSender.ok).toHaveBeenCalledWith("r1", { offers: [] });
+  });
+
+  it("retries a failed attempt on a client of a new proxy", async () => {
+    const { requestScraper, runner, resultSender, createClient } = setup(async () => ({ details: "x" }));
+    runner.execute.mockImplementationOnce(blocked);
+
+    await requestScraper.execute(request);
+
+    expect(createClient.mock.calls.map(([url]) => url)).toEqual(["http://proxy1", "http://proxy2"]);
+    expect(resultSender.ok).toHaveBeenCalledWith("r1", { details: "x" });
+  });
+
+  it("fails with the last attempt's code after 3 attempts", async () => {
+    const { requestScraper, runner, resultSender } = setup(() => Promise.reject(new OnDemandError("turnstile")));
+
+    await requestScraper.execute(request);
+
+    expect(runner.execute).toHaveBeenCalledTimes(3);
+    expect(resultSender.failed).toHaveBeenCalledWith("r1", "turnstile");
+  });
+
+  it("does not retry a parse_error", async () => {
+    const { requestScraper, runner, resultSender } = setup(() => Promise.reject(new OnDemandError("parse_error")));
+
+    await requestScraper.execute(request);
+
+    expect(runner.execute).toHaveBeenCalledTimes(1);
+    expect(resultSender.failed).toHaveBeenCalledWith("r1", "parse_error");
+  });
+
+  it("fails with timeout at the deadline and frees its slot", async () => {
+    const { requestScraper, resultSender } = setup(() => new Promise(() => {}));
+
+    void requestScraper.execute(request);
+    expect(requestScraper.inFlight).toBe(1);
+    await vi.advanceTimersByTimeAsync(ON_DEMAND_DEADLINE_MS - 1);
+    expect(resultSender.failed).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(ON_DEMAND_DEADLINE_MS).toBe(25_000);
+    expect(resultSender.failed).toHaveBeenCalledWith("r1", "timeout");
+    expect(requestScraper.inFlight).toBe(0);
+  });
+
+  it("starts no further attempt once the deadline has passed", async () => {
+    const { requestScraper, runner, resultSender } = setup(
+      () =>
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new OnDemandError("blocked")), ON_DEMAND_DEADLINE_MS + 1000)
+        )
+    );
+
+    void requestScraper.execute(request);
+    await vi.advanceTimersByTimeAsync(ON_DEMAND_DEADLINE_MS + 5000);
+
+    expect(resultSender.failed).toHaveBeenCalledWith("r1", "timeout");
+    expect(runner.execute).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts requests by outcome and their time, and reports those in flight", async () => {
+    const { requestScraper, metrics } = setup(async () => ({}));
+
+    await requestScraper.execute(request);
+
+    expect(metrics.increment).toHaveBeenCalledWith("on_demand", { outcome: "ok" });
+    expect(metrics.increment).toHaveBeenCalledWith("on_demand_ms", {}, expect.any(Number));
+    expect(metrics.gauge).toHaveBeenCalledWith("on_demand_in_flight", expect.any(Function));
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CeneoSearchParser } from "@/sites/ceneo/CeneoSearchParser";
+import { CeneoSearchParser } from "@/sites/ceneo/search/builders/CeneoSearchParser";
 
 const row = (name: string, price: string) =>
   `<div class="cat-prod-row js_category-list-item" data-productminprice="${price}"><div class="cat-prod-row__body"><strong class="cat-prod-row__name"><a href="/1"><span>${name}</span></a></strong></div></div>`;

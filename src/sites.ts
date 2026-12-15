@@ -7,35 +7,18 @@ import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
 import { SiteScraper } from "@/shared/interfaces/SiteScraper";
-import { OnDemandScraper } from "@/shared/on-demand/OnDemandScraper";
-import { SearchRunner } from "@/shared/on-demand/SearchRunner";
-import type { SearchInput } from "@/shared/on-demand/on-demand.types";
-import { AmazonDetailsRunner } from "@/sites/amazon/details/AmazonDetailsRunner";
-import type { AmazonDetailsInput } from "@/sites/amazon/details/details.types";
-import { CeneoSearch } from "@/sites/ceneo/CeneoSearch";
-import { SkapiecSearch } from "@/sites/skapiec/SkapiecSearch";
-import type { SearchSite } from "@/shared/interfaces/SearchSite";
-
-const createSearchScraper = (site: Site, search: SearchSite) => {
-  const runner = new SearchRunner(search);
-  return new OnDemandScraper(site, `${site}/searches`, (input, session) =>
-    runner.run(input as SearchInput, session)
-  );
-};
+import { AmazonDetailsScraper } from "@/sites/amazon/details/AmazonDetailsScraper";
+import { CeneoSearchScraper } from "@/sites/ceneo/search/CeneoSearchScraper";
+import { SkapiecSearchScraper } from "@/sites/skapiec/search/SkapiecSearchScraper";
 
 const sites: Record<Site, Partial<Record<Type, () => SiteScraper>>> = {
   amazon: {
     pdp: () => new AmazonPdpScraper(),
     plp: () => new AmazonPlpScraper(),
-    details: () => {
-      const runner = new AmazonDetailsRunner();
-      return new OnDemandScraper("amazon", "amazon/products", (input, session) =>
-        runner.run(input as AmazonDetailsInput, session)
-      );
-    },
+    details: () => new AmazonDetailsScraper(),
   },
-  ceneo: { search: () => createSearchScraper("ceneo", new CeneoSearch()) },
-  skapiec: { search: () => createSearchScraper("skapiec", new SkapiecSearch()) },
+  ceneo: { search: () => new CeneoSearchScraper() },
+  skapiec: { search: () => new SkapiecSearchScraper() },
 };
 
 export async function createScraper(): Promise<SiteScraper> {

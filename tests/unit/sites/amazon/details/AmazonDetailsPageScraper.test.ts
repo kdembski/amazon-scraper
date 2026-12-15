@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { AmazonDetailsRunner } from "@/sites/amazon/details/AmazonDetailsRunner";
-import type { ProxySession } from "@/shared/on-demand/ProxySession";
+import { AmazonDetailsPageScraper } from "@/sites/amazon/details/AmazonDetailsPageScraper";
+import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import type { PageResponse } from "@/shared/on-demand/on-demand.types";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
 import { captchaPage, interstitialPage } from "@@tests/support/html";
@@ -13,18 +13,18 @@ const productUrl = "https://www.amazon.pl/dp/B07CZC6XHS";
 const page = (html: string, status = 200): PageResponse => ({ status, html });
 
 const setup = (...gets: PageResponse[]) => {
-  const session = { get: vi.fn(async () => gets.shift() ?? page(product)) };
+  const client = { get: vi.fn(async () => gets.shift() ?? page(product)) };
   const metrics = { increment: vi.fn() };
-  const runner = new AmazonDetailsRunner(undefined, undefined, metrics as unknown as MetricsService);
-  return { session, metrics, run: () => runner.run(input, session as unknown as ProxySession) };
+  const runner = new AmazonDetailsPageScraper(undefined, undefined, metrics as unknown as MetricsService);
+  return { client, metrics, run: () => runner.execute(input, client as unknown as OnDemandClient) };
 };
 
-describe("AmazonDetailsRunner", () => {
+describe("AmazonDetailsPageScraper", () => {
   it("returns the details of the product page", async () => {
-    const { session, metrics, run } = setup(page(product));
+    const { client, metrics, run } = setup(page(product));
 
     expect(await run()).toEqual({ details: "Tytuł: Transcend\nCechy: MLC" });
-    expect(session.get).toHaveBeenCalledWith(productUrl, { referer: "https://www.amazon.pl/" });
+    expect(client.get).toHaveBeenCalledWith(productUrl, { referer: "https://www.amazon.pl/" });
     expect(metrics.increment).toHaveBeenCalledWith("responses", { outcome: "data" });
   });
 
@@ -42,39 +42,39 @@ describe("AmazonDetailsRunner", () => {
   });
 
   it("solves the validateCaptcha form and fetches again", async () => {
-    const { session, metrics, run } = setup(page(captchaWithKeywords), page(""), page(product));
+    const { client, metrics, run } = setup(page(captchaWithKeywords), page(""), page(product));
 
     expect(await run()).toEqual({ details: "Tytuł: Transcend\nCechy: MLC" });
-    expect(session.get).toHaveBeenNthCalledWith(
+    expect(client.get).toHaveBeenNthCalledWith(
       2,
       "https://www.amazon.pl/errors/validateCaptcha?amzn=x&field-keywords=ABC",
       { referer: productUrl }
     );
-    expect(session.get).toHaveBeenNthCalledWith(3, productUrl, { referer: "https://www.amazon.pl/" });
+    expect(client.get).toHaveBeenNthCalledWith(3, productUrl, { referer: "https://www.amazon.pl/" });
     expect(metrics.increment).toHaveBeenCalledWith("unlocks", { outcome: "ok" });
   });
 
   it("throws captcha when the captcha comes back after unlocking", async () => {
-    const { session, metrics, run } = setup(page(captchaPage), page(""), page(captchaPage));
+    const { client, metrics, run } = setup(page(captchaPage), page(""), page(captchaPage));
 
     await expect(run()).rejects.toMatchObject({ code: "captcha" });
-    expect(session.get).toHaveBeenCalledTimes(3);
+    expect(client.get).toHaveBeenCalledTimes(3);
     expect(metrics.increment).toHaveBeenCalledWith("unlocks", { outcome: "failed" });
   });
 
   it("throws captcha when the unlock answer is an error", async () => {
-    const { session, metrics, run } = setup(page(captchaPage), page("", 403));
+    const { client, metrics, run } = setup(page(captchaPage), page("", 403));
 
     await expect(run()).rejects.toMatchObject({ code: "captcha" });
-    expect(session.get).toHaveBeenCalledTimes(2);
+    expect(client.get).toHaveBeenCalledTimes(2);
     expect(metrics.increment).toHaveBeenCalledWith("unlocks", { outcome: "failed" });
   });
 
   it("throws captcha for the bm-verify interstitial without unlocking", async () => {
-    const { session, metrics, run } = setup(page(interstitialPage));
+    const { client, metrics, run } = setup(page(interstitialPage));
 
     await expect(run()).rejects.toMatchObject({ code: "captcha" });
-    expect(session.get).toHaveBeenCalledTimes(1);
+    expect(client.get).toHaveBeenCalledTimes(1);
     expect(metrics.increment).toHaveBeenCalledWith("responses", { outcome: "captcha" });
     expect(metrics.increment).not.toHaveBeenCalledWith("unlocks", expect.anything());
   });

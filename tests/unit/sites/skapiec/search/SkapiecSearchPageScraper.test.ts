@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { SkapiecSearch } from "@/sites/skapiec/SkapiecSearch";
-import type { ProxySession } from "@/shared/on-demand/ProxySession";
+import { SkapiecSearchPageScraper } from "@/sites/skapiec/search/SkapiecSearchPageScraper";
+import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import type { PageResponse } from "@/shared/on-demand/on-demand.types";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
 
@@ -14,19 +14,19 @@ const results = (count: number, products: unknown[] = []) =>
 const page = (html: string, status = 200): PageResponse => ({ status, html });
 
 const setup = (...gets: PageResponse[]) => {
-  const session = { get: vi.fn(async () => gets.shift() ?? page(results(0))) };
+  const client = { get: vi.fn(async () => gets.shift() ?? page(results(0))) };
   const metrics = { increment: vi.fn() };
-  const search = new SkapiecSearch(undefined, metrics as unknown as MetricsService);
-  return { session, metrics, run: (query = "karta SD 128GB") => search.search(query, session as unknown as ProxySession) };
+  const search = new SkapiecSearchPageScraper(undefined, metrics as unknown as MetricsService);
+  return { client, metrics, run: (query = "karta SD 128GB") => search.execute(query, client as unknown as OnDemandClient) };
 };
 
-describe("SkapiecSearch", () => {
+describe("SkapiecSearchPageScraper", () => {
   it("gets the search page of the query", async () => {
     const offer = { "@type": "Product", name: "Lexar", offers: { lowPrice: 121, priceCurrency: "PLN" } };
-    const { session, metrics, run } = setup(page(results(1, [offer])));
+    const { client, metrics, run } = setup(page(results(1, [offer])));
 
     expect(await run()).toEqual([{ name: "Lexar", price: 121 }]);
-    expect(session.get).toHaveBeenCalledWith("https://www.skapiec.pl/szukaj?query=karta+SD+128GB", {
+    expect(client.get).toHaveBeenCalledWith("https://www.skapiec.pl/szukaj?query=karta+SD+128GB", {
       referer: "https://www.skapiec.pl/",
     });
     expect(metrics.increment).toHaveBeenCalledWith("responses", { outcome: "data" });

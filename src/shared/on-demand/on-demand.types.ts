@@ -1,5 +1,3 @@
-import type { ProxySession } from "@/shared/on-demand/ProxySession";
-
 export type OnDemandErrorCode =
   | "blocked"
   | "turnstile"
@@ -21,4 +19,3 @@ export type SearchOffer = { name: string; price: number; offers?: number };
 export type SearchInput = { queries: string[] };
 export type SearchOutput = { offers: SearchOffer[] };
 
-export type OnDemandRunner = (input: unknown, session: ProxySession) => Promise<unknown>;

@@ -1,23 +1,23 @@
 import { HttpStatusError } from "@/shared/http/HttpStatusError";
-import type { SearchSite } from "@/shared/interfaces/SearchSite";
+import type { SearchPageScraper } from "@/shared/interfaces/SearchPageScraper";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import type { OnDemandResponseOutcome } from "@/shared/metrics/metrics.types";
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
-import type { ProxySession } from "@/shared/on-demand/ProxySession";
+import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { toSearchQuery } from "@/shared/on-demand/toSearchQuery";
-import { SkapiecSearchParser } from "@/sites/skapiec/SkapiecSearchParser";
+import { SkapiecSearchParser } from "@/sites/skapiec/search/builders/SkapiecSearchParser";
 
 const BASE_URL = "https://www.skapiec.pl/";
 
-export class SkapiecSearch implements SearchSite {
+export class SkapiecSearchPageScraper implements SearchPageScraper {
   constructor(
     private parser = new SkapiecSearchParser(),
     private metricsService = MetricsService.getInstance()
   ) {}
 
-  async search(query: string, session: ProxySession) {
+  async execute(query: string, client: OnDemandClient) {
     const url = `${BASE_URL}szukaj?query=${toSearchQuery(query)}`;
-    const { status, html } = await session.get(url, { referer: BASE_URL });
+    const { status, html } = await client.get(url, { referer: BASE_URL });
     if (status >= 400) throw new HttpStatusError(status);
 
     if (!this.parser.isResultsPage(html)) {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { CeneoSearch } from "@/sites/ceneo/CeneoSearch";
-import type { ProxySession } from "@/shared/on-demand/ProxySession";
+import { CeneoSearchPageScraper } from "@/sites/ceneo/search/CeneoSearchPageScraper";
+import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import type { PageResponse } from "@/shared/on-demand/on-demand.types";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
 
@@ -12,21 +12,21 @@ const turnstile = '<script src="https://challenges.cloudflare.com/turnstile/v0/a
 const page = (html: string, status = 200): PageResponse => ({ status, html });
 
 const setup = (...gets: PageResponse[]) => {
-  const session = {
+  const client = {
     get: vi.fn(async () => gets.shift() ?? page(notFound)),
     post: vi.fn(async () => page("")),
   };
   const metrics = { increment: vi.fn() };
-  const search = new CeneoSearch(undefined, metrics as unknown as MetricsService, () => "h");
-  return { search, session, metrics, run: (query = "Transcend SDC500S") => search.search(query, session as unknown as ProxySession) };
+  const search = new CeneoSearchPageScraper(undefined, metrics as unknown as MetricsService, () => "h");
+  return { search, client, metrics, run: (query = "Transcend SDC500S") => search.execute(query, client as unknown as OnDemandClient) };
 };
 
-describe("CeneoSearch", () => {
+describe("CeneoSearchPageScraper", () => {
   it("gets the search page of the query", async () => {
-    const { session, run } = setup(page(results));
+    const { client, run } = setup(page(results));
 
     expect(await run()).toEqual([{ name: "Transcend", price: 313.41 }]);
-    expect(session.get).toHaveBeenCalledWith("https://www.ceneo.pl/;szukaj-Transcend+SDC500S", {
+    expect(client.get).toHaveBeenCalledWith("https://www.ceneo.pl/;szukaj-Transcend+SDC500S", {
       referer: "https://www.ceneo.pl/",
     });
   });
@@ -42,10 +42,10 @@ describe("CeneoSearch", () => {
   });
 
   it("unlocks with the token and fetches again", async () => {
-    const { session, metrics, run } = setup(page(blockPage), page(results));
+    const { client, metrics, run } = setup(page(blockPage), page(results));
 
     expect(await run()).toEqual([{ name: "Transcend", price: 313.41 }]);
-    expect(session.post).toHaveBeenCalledWith(
+    expect(client.post).toHaveBeenCalledWith(
       "https://www.ceneo.pl/Generate/F",
       { Hash: "h", __RequestVerificationToken: "t" },
       expect.objectContaining({
@@ -56,15 +56,15 @@ describe("CeneoSearch", () => {
         "Sec-Fetch-Site": "same-origin",
       })
     );
-    expect(session.get).toHaveBeenCalledTimes(2);
+    expect(client.get).toHaveBeenCalledTimes(2);
     expect(metrics.increment).toHaveBeenCalledWith("unlocks", { outcome: "ok" });
   });
 
   it("throws turnstile when the block page has no token", async () => {
-    const { session, metrics, run } = setup(page(turnstile));
+    const { client, metrics, run } = setup(page(turnstile));
 
     await expect(run()).rejects.toMatchObject({ code: "turnstile" });
-    expect(session.post).not.toHaveBeenCalled();
+    expect(client.post).not.toHaveBeenCalled();
     expect(metrics.increment).toHaveBeenCalledWith("responses", { outcome: "turnstile" });
   });
 
@@ -76,8 +76,8 @@ describe("CeneoSearch", () => {
   });
 
   it("throws blocked when the unlock post fails", async () => {
-    const { session, metrics, run } = setup(page(blockPage));
-    session.post.mockResolvedValueOnce(page("", 403));
+    const { client, metrics, run } = setup(page(blockPage));
+    client.post.mockResolvedValueOnce(page("", 403));
 
     await expect(run()).rejects.toMatchObject({ code: "blocked" });
     expect(metrics.increment).toHaveBeenCalledWith("unlocks", { outcome: "failed" });
