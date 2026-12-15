@@ -227,7 +227,7 @@ describe("PLP", () => {
       .forEach((job) => job.onTick());
 
     const post = await world.backend.waitFor("POST", "scrapers/it/metrics");
-    expect(post.body).toMatchObject({ marketplace: "amazon", flow: "plp" });
+    expect(post.body).toMatchObject({ site: "amazon", type: "plp" });
     const items = post.body.metrics.find(
       (m: any) => m.metric === "items" && m.country === "pl" && m.outcome === "data"
     );

@@ -89,8 +89,8 @@ describe("MetricsReporter", () => {
     expect(api.send).toHaveBeenCalledWith(
       "scrapers/amazon-pdp/metrics",
       {
-        marketplace: "amazon",
-        flow: "pdp",
+        site: "amazon",
+        type: "pdp",
         periodStart: "2026-10-18T10:00:00.000Z",
         metrics: [
           { metric: "requests", country: "de", outcome: "ok", value: 4 },
@@ -127,14 +127,14 @@ describe("MetricsReporter", () => {
     expect(processMetrics.collect).toHaveBeenCalledTimes(1);
   });
 
-  it("sends the PLP flow", async () => {
+  it("sends the PLP type", async () => {
     const { api, metrics, reporter } = setup();
     metrics.increment("requests", { country: "pl", outcome: "ok" });
     reporter.start("amazon", "plp");
 
     await reporter.send();
 
-    expect(api.send.mock.calls[0][1].flow).toBe("plp");
+    expect(api.send.mock.calls[0][1].type).toBe("plp");
   });
 
   it("adds the traffic that is above zero with its country and route", async () => {
