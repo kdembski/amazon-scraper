@@ -11,21 +11,23 @@ import { OnDemandScraper } from "@/shared/on-demand/OnDemandScraper";
 import { SearchRunner } from "@/shared/on-demand/SearchRunner";
 import type { SearchInput } from "@/shared/on-demand/on-demand.types";
 import { CeneoSearch } from "@/sites/ceneo/CeneoSearch";
+import { SkapiecSearch } from "@/sites/skapiec/SkapiecSearch";
+import type { SearchSite } from "@/shared/interfaces/SearchSite";
+
+const createSearchScraper = (site: Site, search: SearchSite) => {
+  const runner = new SearchRunner(search);
+  return new OnDemandScraper(site, `${site}/searches`, (input, session) =>
+    runner.run(input as SearchInput, session)
+  );
+};
 
 const sites: Record<Site, Partial<Record<Type, () => SiteScraper>>> = {
   amazon: {
     pdp: () => new AmazonPdpScraper(),
     plp: () => new AmazonPlpScraper(),
   },
-  ceneo: {
-    search: () => {
-      const runner = new SearchRunner(new CeneoSearch());
-      return new OnDemandScraper("ceneo", "ceneo/searches", (input, session) =>
-        runner.run(input as SearchInput, session)
-      );
-    },
-  },
-  skapiec: {},
+  ceneo: { search: () => createSearchScraper("ceneo", new CeneoSearch()) },
+  skapiec: { search: () => createSearchScraper("skapiec", new SkapiecSearch()) },
 };
 
 export async function createScraper(): Promise<SiteScraper> {

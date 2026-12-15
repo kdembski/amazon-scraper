@@ -39,4 +39,10 @@ describe("SearchRunner", () => {
 
     await expect(runner.run({ queries: ["a", "b"] }, session)).rejects.toMatchObject({ code: "turnstile" });
   });
+
+  it("keeps at most 10 offers", async () => {
+    const { runner } = setup(Array.from({ length: 11 }, (_, i) => ({ name: `P${i}`, price: i })));
+
+    expect((await runner.run({ queries: ["a"] }, session)).offers).toHaveLength(10);
+  });
 });

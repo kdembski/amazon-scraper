@@ -16,12 +16,6 @@ describe("CeneoSearchParser", () => {
     ]);
   });
 
-  it("keeps at most 10 offers", () => {
-    const html = Array.from({ length: 11 }, (_, i) => row(`P${i}`, "10")).join("");
-
-    expect(parser.getOffers(html)).toHaveLength(10);
-  });
-
   it("skips rows without a name or a numeric price", () => {
     const html = `${row("", "10")}${row("Bad", "abc")}<div class="cat-prod-row"><strong class="cat-prod-row__name">No price</strong></div>`;
 
