@@ -8,6 +8,7 @@ import { MetricsReporter } from "@/shared/metrics/MetricsReporter";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
+import { OnDemandScraper } from "@/shared/on-demand/OnDemandScraper";
 
 vi.mock("@/sites/amazon/pdp/AmazonPdpScraper", () => ({
   AmazonPdpScraper: vi.fn(function (this: { site: string }) {
@@ -91,5 +92,17 @@ describe("createScraper", () => {
 
     await expect(createScraper()).rejects.toThrow("Unknown type pdp for site ceneo");
     expect(calls).toEqual([]);
+  });
+
+  it.each([
+    ["ceneo", "search", "ceneo/searches"],
+  ] as const)("returns the on-demand scraper of %s %s", async (site, type, path) => {
+    setup(type, site);
+
+    const scraper = await createScraper();
+
+    expect(scraper).toBeInstanceOf(OnDemandScraper);
+    expect(scraper.site).toBe(site);
+    expect((scraper as unknown as { path: string }).path).toBe(path);
   });
 });

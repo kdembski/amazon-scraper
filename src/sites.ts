@@ -7,13 +7,24 @@ import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
 import { SiteScraper } from "@/shared/interfaces/SiteScraper";
+import { OnDemandScraper } from "@/shared/on-demand/OnDemandScraper";
+import { SearchRunner } from "@/shared/on-demand/SearchRunner";
+import type { SearchInput } from "@/shared/on-demand/on-demand.types";
+import { CeneoSearch } from "@/sites/ceneo/CeneoSearch";
 
 const sites: Record<Site, Partial<Record<Type, () => SiteScraper>>> = {
   amazon: {
     pdp: () => new AmazonPdpScraper(),
     plp: () => new AmazonPlpScraper(),
   },
-  ceneo: {},
+  ceneo: {
+    search: () => {
+      const runner = new SearchRunner(new CeneoSearch());
+      return new OnDemandScraper("ceneo", "ceneo/searches", (input, session) =>
+        runner.run(input as SearchInput, session)
+      );
+    },
+  },
   skapiec: {},
 };
 
