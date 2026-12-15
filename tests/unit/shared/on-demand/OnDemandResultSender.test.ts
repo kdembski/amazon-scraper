@@ -5,7 +5,7 @@ import type { OnDemandResult } from "@/shared/on-demand/on-demand.types";
 
 const setup = () => {
   const sender = { add: vi.fn() };
-  return { sender, resultSender: new OnDemandResultSender("ceneo/searches", sender as unknown as BatchSender<OnDemandResult>) };
+  return { sender, resultSender: new OnDemandResultSender("ceneo/search", sender as unknown as BatchSender<OnDemandResult>) };
 };
 
 describe("OnDemandResultSender", () => {

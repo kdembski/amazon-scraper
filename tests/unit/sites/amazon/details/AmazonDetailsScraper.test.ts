@@ -5,7 +5,7 @@ import type { OnDemandRunner } from "@/shared/interfaces/OnDemandRunner";
 import { AmazonDetailsScraper } from "@/sites/amazon/details/AmazonDetailsScraper";
 
 describe("AmazonDetailsScraper", () => {
-  it("polls amazon/products as amazon", async () => {
+  it("polls amazon/details as amazon", async () => {
     vi.spyOn(ScraperConfigService.getInstance(), "get").mockReturnValue({ concurrency: 2, rps: 0, batchSize: 50 });
     const get = vi.spyOn(ApiService.getInstance(), "get").mockResolvedValue([]);
     const scraper = new AmazonDetailsScraper({} as OnDemandRunner);
@@ -13,6 +13,6 @@ describe("AmazonDetailsScraper", () => {
     await scraper.scrape();
 
     expect(scraper.site).toBe("amazon");
-    expect(get).toHaveBeenCalledWith("amazon/products/scrap?batchSize=2");
+    expect(get).toHaveBeenCalledWith("amazon/details/scrap?batchSize=2");
   });
 });

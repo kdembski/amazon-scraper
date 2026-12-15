@@ -4,6 +4,6 @@ import { AmazonDetailsPageScraper } from "@/sites/amazon/details/AmazonDetailsPa
 
 export class AmazonDetailsScraper extends OnDemandScraper {
   constructor(runner: OnDemandRunner = new AmazonDetailsPageScraper()) {
-    super("amazon", "amazon/products", runner);
+    super("amazon", "details", runner);
   }
 }

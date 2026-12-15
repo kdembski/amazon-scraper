@@ -48,10 +48,10 @@ describe("On-demand", () => {
       }
       return unlocked ? ceneoResults : ceneoBlockPage;
     });
-    serve("ceneo/searches", { queries: ["Transcend SDC500S"] });
+    serve("ceneo/search", { queries: ["Transcend SDC500S"] });
 
     await run("ceneo", "search");
-    const post = await world.backend.waitFor("POST", "ceneo/searches/batch");
+    const post = await world.backend.waitFor("POST", "ceneo/search/batch");
 
     expect(post.body).toEqual({
       results: [{ id: "r1", status: "ok", output: { offers: [{ name: "Transcend SDXC 128GB", price: 313.41 }] } }],
@@ -64,10 +64,10 @@ describe("On-demand", () => {
 
   it("serves a Skąpiec search", async () => {
     sites.respond(() => skapiecResults);
-    serve("skapiec/searches", { queries: ["karta SD 128GB"] });
+    serve("skapiec/search", { queries: ["karta SD 128GB"] });
 
     await run("skapiec", "search");
-    const post = await world.backend.waitFor("POST", "skapiec/searches/batch");
+    const post = await world.backend.waitFor("POST", "skapiec/search/batch");
 
     expect(post.body.results).toEqual([
       { id: "r1", status: "ok", output: { offers: [{ name: "Lexar 128GB", price: 121, offers: 4 }] } },
@@ -84,10 +84,10 @@ describe("On-demand", () => {
       }
       return solved ? amazonProduct : captchaPage;
     });
-    serve("amazon/products", { asin: "B07CZC6XHS", tld: "pl" });
+    serve("amazon/details", { asin: "B07CZC6XHS", tld: "pl" });
 
     await run("amazon", "details");
-    const post = await world.backend.waitFor("POST", "amazon/products/batch");
+    const post = await world.backend.waitFor("POST", "amazon/details/batch");
 
     expect(post.body.results).toEqual([
       { id: "r1", status: "ok", output: { details: "Tytuł: Transcend\nCechy: MLC" } },
@@ -102,10 +102,10 @@ describe("On-demand", () => {
 
   it("fails a request blocked on every proxy", async () => {
     sites.respond(() => '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>');
-    serve("ceneo/searches", { queries: ["a"] });
+    serve("ceneo/search", { queries: ["a"] });
 
     await run("ceneo", "search");
-    const post = await world.backend.waitFor("POST", "ceneo/searches/batch");
+    const post = await world.backend.waitFor("POST", "ceneo/search/batch");
 
     expect(post.body.results).toEqual([{ id: "r1", status: "failed", error: "turnstile" }]);
     expect(sites.requests).toHaveLength(3);
@@ -113,10 +113,10 @@ describe("On-demand", () => {
 
   it("posts metrics with the site as marketplace and the type as flow", async () => {
     sites.respond(() => skapiecResults);
-    serve("skapiec/searches", { queries: ["a"] });
+    serve("skapiec/search", { queries: ["a"] });
 
     await run("skapiec", "search");
-    await world.backend.waitFor("POST", "skapiec/searches/batch");
+    await world.backend.waitFor("POST", "skapiec/search/batch");
     cronJobs.filter((job) => job.cronTime === "0 * * * * *").forEach((job) => job.onTick());
     const post = await world.backend.waitFor("POST", "scrapers/it/metrics");
 

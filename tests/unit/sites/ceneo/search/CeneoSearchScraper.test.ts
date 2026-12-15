@@ -5,7 +5,7 @@ import type { OnDemandRunner } from "@/shared/interfaces/OnDemandRunner";
 import { CeneoSearchScraper } from "@/sites/ceneo/search/CeneoSearchScraper";
 
 describe("CeneoSearchScraper", () => {
-  it("polls ceneo/searches as ceneo", async () => {
+  it("polls ceneo/search as ceneo", async () => {
     vi.spyOn(ScraperConfigService.getInstance(), "get").mockReturnValue({ concurrency: 2, rps: 0, batchSize: 50 });
     const get = vi.spyOn(ApiService.getInstance(), "get").mockResolvedValue([]);
     const scraper = new CeneoSearchScraper({} as OnDemandRunner);
@@ -13,6 +13,6 @@ describe("CeneoSearchScraper", () => {
     await scraper.scrape();
 
     expect(scraper.site).toBe("ceneo");
-    expect(get).toHaveBeenCalledWith("ceneo/searches/scrap?batchSize=2");
+    expect(get).toHaveBeenCalledWith("ceneo/search/scrap?batchSize=2");
   });
 });

@@ -5,6 +5,6 @@ import { SkapiecSearchPageScraper } from "@/sites/skapiec/search/SkapiecSearchPa
 
 export class SkapiecSearchScraper extends OnDemandScraper {
   constructor(runner: OnDemandRunner = new SearchRunner(new SkapiecSearchPageScraper())) {
-    super("skapiec", "skapiec/searches", runner);
+    super("skapiec", "search", runner);
   }
 }

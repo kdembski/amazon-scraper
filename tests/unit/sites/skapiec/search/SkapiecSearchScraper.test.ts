@@ -5,7 +5,7 @@ import type { OnDemandRunner } from "@/shared/interfaces/OnDemandRunner";
 import { SkapiecSearchScraper } from "@/sites/skapiec/search/SkapiecSearchScraper";
 
 describe("SkapiecSearchScraper", () => {
-  it("polls skapiec/searches as skapiec", async () => {
+  it("polls skapiec/search as skapiec", async () => {
     vi.spyOn(ScraperConfigService.getInstance(), "get").mockReturnValue({ concurrency: 2, rps: 0, batchSize: 50 });
     const get = vi.spyOn(ApiService.getInstance(), "get").mockResolvedValue([]);
     const scraper = new SkapiecSearchScraper({} as OnDemandRunner);
@@ -13,6 +13,6 @@ describe("SkapiecSearchScraper", () => {
     await scraper.scrape();
 
     expect(scraper.site).toBe("skapiec");
-    expect(get).toHaveBeenCalledWith("skapiec/searches/scrap?batchSize=2");
+    expect(get).toHaveBeenCalledWith("skapiec/search/scrap?batchSize=2");
   });
 });

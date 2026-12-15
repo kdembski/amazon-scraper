@@ -20,11 +20,11 @@ Goal: fetch pages the backend's deal check asks for (Amazon product details, Cen
 
 ## Processes
 
-| Site | Type | Scraper | Endpoints (`GET …/scrap?batchSize=n`, `POST …/batch`) | Runner (`OnDemandRunner`) |
+| Site | Type | Scraper | Endpoints `<site>/<type>` (`GET …/scrap?batchSize=n`, `POST …/batch`) | Runner (`OnDemandRunner`) |
 |---|---|---|---|---|
-| `amazon` | `details` | `AmazonDetailsScraper` | `amazon/products` | `AmazonDetailsPageScraper` |
-| `ceneo` | `search` | `CeneoSearchScraper` | `ceneo/searches` | `SearchRunner` + `CeneoSearchPageScraper` |
-| `skapiec` | `search` | `SkapiecSearchScraper` | `skapiec/searches` | `SearchRunner` + `SkapiecSearchPageScraper` |
+| `amazon` | `details` | `AmazonDetailsScraper` | `amazon/details` | `AmazonDetailsPageScraper` |
+| `ceneo` | `search` | `CeneoSearchScraper` | `ceneo/search` | `SearchRunner` + `CeneoSearchPageScraper` |
+| `skapiec` | `search` | `SkapiecSearchScraper` | `skapiec/search` | `SearchRunner` + `SkapiecSearchPageScraper` |
 
 Layers as in PDP: `OnDemandScraper` (≈ `AmazonPdpScraper`) → `OnDemandRequestScraper` (≈ `AmazonPdpAdScraper`) → runner / page scraper (≈ `AmazonPdpCountryScraper`) → `OnDemandClient` (≈ `ScrapingClient`) → `OnDemandHttp2Endpoint` (≈ `Http2Endpoint`) → `ShopConnector`; results via `OnDemandResultSender` (≈ `AmazonPdpResultSender`).
 

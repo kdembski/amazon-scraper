@@ -22,7 +22,7 @@ const setup = (concurrency = 3) => {
   const config = { get: vi.fn(() => ({ concurrency, rps: 0, batchSize: 50 })) };
   const scraper = new OnDemandScraper(
     "ceneo",
-    "ceneo/searches",
+    "search",
     {} as OnDemandRunner,
     requestScraper as unknown as OnDemandRequestScraper,
     pool as unknown as OnDemandProxyPool,
@@ -47,8 +47,8 @@ describe("OnDemandScraper", () => {
     await scraper.scrape();
     await scraper.scrape();
 
-    expect(api.get).toHaveBeenNthCalledWith(1, "ceneo/searches/scrap?batchSize=3");
-    expect(api.get).toHaveBeenNthCalledWith(2, "ceneo/searches/scrap?batchSize=2");
+    expect(api.get).toHaveBeenNthCalledWith(1, "ceneo/search/scrap?batchSize=3");
+    expect(api.get).toHaveBeenNthCalledWith(2, "ceneo/search/scrap?batchSize=2");
     expect(requestScraper.execute).toHaveBeenCalledWith(request("r1"));
   });
 

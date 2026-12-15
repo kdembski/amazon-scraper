@@ -5,6 +5,6 @@ import { CeneoSearchPageScraper } from "@/sites/ceneo/search/CeneoSearchPageScra
 
 export class CeneoSearchScraper extends OnDemandScraper {
   constructor(runner: OnDemandRunner = new SearchRunner(new CeneoSearchPageScraper())) {
-    super("ceneo", "ceneo/searches", runner);
+    super("ceneo", "search", runner);
   }
 }

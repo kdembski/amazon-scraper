@@ -1,3 +1,4 @@
+import type { Site, Type } from "@/shared/args/args.types";
 import { ApiService } from "@/shared/backend/ApiService";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import type { OnDemandRunner } from "@/shared/interfaces/OnDemandRunner";
@@ -10,17 +11,24 @@ import { sleep } from "@/shared/utils/sleep";
 
 export const ON_DEMAND_POLL_MS = 1000;
 
-// Pulls on-demand requests of one site from the backend; each site's scraper extends it
+// Pulls on-demand requests of one site and type from the backend at <site>/<type>; each site's scraper extends it
 export class OnDemandScraper implements SiteScraper {
+  private path: string;
+
   constructor(
-    public site: string,
-    private path: string,
+    public site: Site,
+    type: Type,
     runner: OnDemandRunner,
-    private requestScraper = new OnDemandRequestScraper(runner, new OnDemandResultSender(path)),
+    private requestScraper = new OnDemandRequestScraper(
+      runner,
+      new OnDemandResultSender(`${site}/${type}`)
+    ),
     private pool = OnDemandProxyPool.getInstance(),
     private apiService = ApiService.getInstance(),
     private configService = ScraperConfigService.getInstance()
-  ) {}
+  ) {
+    this.path = `${site}/${type}`;
+  }
 
   async execute() {
     await this.pool.load();
