@@ -1,13 +1,13 @@
 import { vi } from "vitest";
-import type { AmazonService } from "@/marketplaces/amazon/AmazonService";
-import type { AmazonPdpResultSender } from "@/marketplaces/amazon/pdp/AmazonPdpResultSender";
-import type { AmazonPlpAdSender } from "@/marketplaces/amazon/plp/AmazonPlpAdSender";
+import type { AmazonService } from "@/sites/amazon/AmazonService";
+import type { AmazonPdpResultSender } from "@/sites/amazon/pdp/AmazonPdpResultSender";
+import type { AmazonPlpAdSender } from "@/sites/amazon/plp/AmazonPlpAdSender";
 import type { ApiService } from "@/shared/backend/ApiService";
 import type { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
-import type { AmazonCountryService } from "@/marketplaces/amazon/AmazonCountryService";
+import type { AmazonCountryService } from "@/sites/amazon/AmazonCountryService";
 import type { StopAt } from "@/shared/http/http.types";
 import type { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
-import type { AmazonAdBuilder, AmazonAdBuildResult } from "@/marketplaces/amazon/types/amazon.types";
+import type { AmazonAdBuilder, AmazonAdBuildResult } from "@/sites/amazon/types/amazon.types";
 
 export function fakeApiService() {
   const get = vi.fn();

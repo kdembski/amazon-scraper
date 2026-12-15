@@ -1,10 +1,10 @@
 import { vi } from "vitest";
-import { createScraper } from "@/marketplaces";
-import { AmazonService } from "@/marketplaces/amazon/AmazonService";
-import { AmazonPdpResultSender } from "@/marketplaces/amazon/pdp/AmazonPdpResultSender";
-import { AmazonPlpAdSender } from "@/marketplaces/amazon/plp/AmazonPlpAdSender";
+import { createScraper } from "@/sites";
+import { AmazonService } from "@/sites/amazon/AmazonService";
+import { AmazonPdpResultSender } from "@/sites/amazon/pdp/AmazonPdpResultSender";
+import { AmazonPlpAdSender } from "@/sites/amazon/plp/AmazonPlpAdSender";
 import { ApiService } from "@/shared/backend/ApiService";
-import { AmazonCountryService } from "@/marketplaces/amazon/AmazonCountryService";
+import { AmazonCountryService } from "@/sites/amazon/AmazonCountryService";
 import { MetricsReporter } from "@/shared/metrics/MetricsReporter";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { ScrapingClient } from "@/shared/http/ScrapingClient";
@@ -14,6 +14,7 @@ import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import type { Http2SessionPool } from "@/shared/http/proxy/Http2SessionPool";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
+import { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
 import { FakeAmazon } from "@@tests/support/fake/amazon";
 import { FakeBackend } from "@@tests/support/fake/backend";
 import { resetSingleton } from "@@tests/support/singleton";
@@ -32,6 +33,7 @@ const singletons = [
   MetricsService,
   MetricsReporter,
   ScraperConfigService,
+  OnDemandProxyPool,
 ];
 const argv = process.argv;
 

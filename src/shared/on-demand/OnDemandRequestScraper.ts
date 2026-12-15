@@ -1,0 +1,73 @@
+import { timedOut } from "@/shared/http/abort";
+import type { OnDemandRunner } from "@/shared/interfaces/OnDemandRunner";
+import { MetricsService } from "@/shared/metrics/MetricsService";
+import { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
+import { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
+import type { OnDemandResultSender } from "@/shared/on-demand/OnDemandResultSender";
+import { toOnDemandErrorCode } from "@/shared/on-demand/toOnDemandErrorCode";
+import type { OnDemandRequest } from "@/shared/on-demand/on-demand.types";
+
+export const ON_DEMAND_DEADLINE_MS = 25 * 1000;
+export const ON_DEMAND_MAX_ATTEMPTS = 3;
+
+type Deadline = { passed: boolean };
+
+// One on-demand request: attempts on new proxies until one succeeds, within the deadline
+export class OnDemandRequestScraper {
+  inFlight = 0;
+
+  constructor(
+    private runner: OnDemandRunner,
+    private resultSender: OnDemandResultSender,
+    private pool = OnDemandProxyPool.getInstance(),
+    private metricsService = MetricsService.getInstance(),
+    private createClient = (proxyUrl: string) => new OnDemandClient(proxyUrl)
+  ) {
+    metricsService.gauge("on_demand_in_flight", () => this.inFlight);
+  }
+
+  async execute({ id, input }: OnDemandRequest) {
+    this.inFlight++;
+    const startedAt = Date.now();
+    const deadline: Deadline = { passed: false };
+
+    try {
+      const output = await this.withDeadline(this.attempt(input, deadline), deadline);
+      this.inFlight--;
+      this.count("ok", startedAt);
+      this.resultSender.ok(id, output);
+    } catch (e) {
+      this.inFlight--;
+      this.count("failed", startedAt);
+      this.resultSender.failed(id, toOnDemandErrorCode(e));
+    }
+  }
+
+  private async attempt(input: unknown, deadline: Deadline) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.runner.execute(input, this.createClient(this.pool.pick()));
+      } catch (e) {
+        const isLast = attempt === ON_DEMAND_MAX_ATTEMPTS || deadline.passed;
+        if (isLast || toOnDemandErrorCode(e) === "parse_error") throw e;
+      }
+    }
+  }
+
+  private withDeadline<T>(promise: Promise<T>, deadline: Deadline) {
+    let timer!: ReturnType<typeof setTimeout>;
+    const expired = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        deadline.passed = true;
+        reject(timedOut("On-demand deadline"));
+      }, ON_DEMAND_DEADLINE_MS);
+    });
+
+    return Promise.race([promise, expired]).finally(() => clearTimeout(timer));
+  }
+
+  private count(outcome: "ok" | "failed", startedAt: number) {
+    this.metricsService.increment("on_demand", { outcome });
+    this.metricsService.increment("on_demand_ms", {}, Date.now() - startedAt);
+  }
+}

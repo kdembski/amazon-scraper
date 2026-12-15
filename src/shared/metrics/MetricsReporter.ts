@@ -10,7 +10,7 @@ type UnsentReport = { key: string; body: unknown };
 
 export class MetricsReporter {
   private static instance: MetricsReporter;
-  private marketplace = "";
+  private site = "";
   private flow = "";
   private periodStart = new Date();
   private unsent?: UnsentReport;
@@ -32,8 +32,8 @@ export class MetricsReporter {
     return MetricsReporter.instance;
   }
 
-  public start(marketplace: string, flow: string) {
-    this.marketplace = marketplace;
+  public start(site: string, flow: string) {
+    this.site = site;
     this.flow = flow;
     this.periodStart = this.now();
     this.processMetrics.start(this.periodStart);
@@ -59,7 +59,7 @@ export class MetricsReporter {
     this.unsent = {
       key: randomUUID(),
       body: {
-        marketplace: this.marketplace,
+        marketplace: this.site,
         flow: this.flow,
         periodStart: this.periodStart.toISOString(),
         metrics: [...counters, ...processRows, ...this.metricsService.readGauges()],

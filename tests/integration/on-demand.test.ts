@@ -1,0 +1,131 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { cronJobs } from "@@tests/support/cron";
+import { FakeSites } from "@@tests/support/fake/sites";
+import { captchaPage } from "@@tests/support/html";
+import { bootScraper, startWorld, stopWorld, World } from "@@tests/support/integration";
+
+const ceneoBlockPage = '<form><input name="__RequestVerificationToken" value="tok"></form>';
+const ceneoResults =
+  '<div class="cat-prod-row" data-productminprice="313.41"><strong class="cat-prod-row__name">Transcend SDXC 128GB</strong></div>';
+const skapiecResults = `<script type="application/ld+json">${JSON.stringify({
+  "@type": "ItemList",
+  numberOfItems: 1,
+  itemListElement: [
+    { item: { "@type": "Product", name: "Lexar 128GB", offers: { lowPrice: 121, priceCurrency: "PLN", offerCount: 4 } } },
+  ],
+})}</script>`;
+const amazonProduct = '<span id="productTitle">Transcend</span><div id="feature-bullets"><li>MLC</li></div>';
+
+describe("On-demand", () => {
+  let world: World;
+  let sites: FakeSites;
+
+  beforeEach(async () => {
+    world = await startWorld();
+    sites = await new FakeSites().start();
+    world.backend.on("GET", "proxies", sites.proxyLine);
+  });
+
+  afterEach(async () => {
+    await sites.stop();
+    await stopWorld(world);
+  });
+
+  const serve = (path: string, input: unknown) =>
+    world.backend.onSequence("GET", `${path}/scrap`, [{ body: [{ id: "r1", input }] }, { body: [] }]);
+
+  const run = async (site: string, type: string) => {
+    const { scraper } = await bootScraper(["-s", site, "-t", type]);
+    void scraper.execute();
+  };
+
+  it("serves a Ceneo search through the unlock", async () => {
+    let unlocked = false;
+    sites.respond(({ method, url }) => {
+      if (method === "POST" && url === "/Generate/F") {
+        unlocked = true;
+        return { headers: { "Set-Cookie": "ceneo=ok" } };
+      }
+      return unlocked ? ceneoResults : ceneoBlockPage;
+    });
+    serve("ceneo/search", { queries: ["Transcend SDC500S"] });
+
+    await run("ceneo", "search");
+    const post = await world.backend.waitFor("POST", "ceneo/search/batch");
+
+    expect(post.body).toEqual({
+      results: [{ id: "r1", status: "ok", output: { offers: [{ name: "Transcend SDXC 128GB", price: 313.41 }] } }],
+    });
+    const [search, unlock, again] = sites.requests;
+    expect(search.url).toBe("/;szukaj-Transcend+SDC500S");
+    expect(unlock.body).toMatch(/^Hash=[0-9a-f]{32}&__RequestVerificationToken=tok$/);
+    expect(again.headers.cookie).toBe("ceneo=ok");
+  });
+
+  it("serves a Skąpiec search", async () => {
+    sites.respond(() => skapiecResults);
+    serve("skapiec/search", { queries: ["karta SD 128GB"] });
+
+    await run("skapiec", "search");
+    const post = await world.backend.waitFor("POST", "skapiec/search/batch");
+
+    expect(post.body.results).toEqual([
+      { id: "r1", status: "ok", output: { offers: [{ name: "Lexar 128GB", price: 121, offers: 4 }] } },
+    ]);
+    expect(sites.requests[0]).toMatchObject({ host: "www.skapiec.pl", url: "/szukaj?query=karta+SD+128GB" });
+  });
+
+  it("serves Amazon product details through a captcha", async () => {
+    let solved = false;
+    sites.respond(({ url }) => {
+      if (url.startsWith("/errors/validateCaptcha")) {
+        solved = true;
+        return { status: 302, headers: { Location: "/dp/B07CZC6XHS", "Set-Cookie": "session-id=1" } };
+      }
+      return solved ? amazonProduct : captchaPage;
+    });
+    serve("amazon/details", { asin: "B07CZC6XHS", tld: "pl" });
+
+    await run("amazon", "details");
+    const post = await world.backend.waitFor("POST", "amazon/details/batch");
+
+    expect(post.body.results).toEqual([
+      { id: "r1", status: "ok", output: { details: "Tytuł: Transcend\nCechy: MLC" } },
+    ]);
+    expect(sites.requests.map(({ url }) => url)).toEqual([
+      "/dp/B07CZC6XHS",
+      "/errors/validateCaptcha?amzn=abc",
+      "/dp/B07CZC6XHS",
+      "/dp/B07CZC6XHS",
+    ]);
+  });
+
+  it("fails a request blocked on every proxy", async () => {
+    sites.respond(() => '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>');
+    serve("ceneo/search", { queries: ["a"] });
+
+    await run("ceneo", "search");
+    const post = await world.backend.waitFor("POST", "ceneo/search/batch");
+
+    expect(post.body.results).toEqual([{ id: "r1", status: "failed", error: "turnstile" }]);
+    expect(sites.requests).toHaveLength(3);
+  });
+
+  it("posts metrics with the site as marketplace and the type as flow", async () => {
+    sites.respond(() => skapiecResults);
+    serve("skapiec/search", { queries: ["a"] });
+
+    await run("skapiec", "search");
+    await world.backend.waitFor("POST", "skapiec/search/batch");
+    cronJobs.filter((job) => job.cronTime === "0 * * * * *").forEach((job) => job.onTick());
+    const post = await world.backend.waitFor("POST", "scrapers/it/metrics");
+
+    expect(post.body).toMatchObject({ marketplace: "skapiec", flow: "search" });
+    expect(post.body.metrics).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ metric: "on_demand", outcome: "ok", value: 1 }),
+        expect.objectContaining({ metric: "responses", outcome: "data", value: 1 }),
+      ])
+    );
+  });
+});
