@@ -1,4 +1,5 @@
-import type { Target } from "@/shared/args/args.types";
+import { SITES, TYPES } from "@/shared/args/args.types";
+import type { Site, Type } from "@/shared/args/args.types";
 
 export class ArgsService {
   private static instance: ArgsService;
@@ -21,10 +22,17 @@ export class ArgsService {
     return args[index + 1];
   }
 
-  getTargetFlag(): Target {
-    const value = this.getFlagValue("-t") || this.getFlagValue("--target") || "pdp";
+  getSiteFlag(): Site {
+    const value = this.getFlagValue("-s") || this.getFlagValue("--site") || "amazon";
 
-    if (value !== "pdp" && value !== "plp") throw new Error(`Unknown target: ${value}`);
-    return value;
+    if (!SITES.includes(value as Site)) throw new Error(`Unknown site: ${value}`);
+    return value as Site;
+  }
+
+  getTypeFlag(): Type {
+    const value = this.getFlagValue("-t") || this.getFlagValue("--type") || "pdp";
+
+    if (!TYPES.includes(value as Type)) throw new Error(`Unknown type: ${value}`);
+    return value as Type;
   }
 }

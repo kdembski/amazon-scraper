@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createScraper } from "@/sites";
 import { AmazonPdpScraper } from "@/sites/amazon/pdp/AmazonPdpScraper";
 import { AmazonPlpScraper } from "@/sites/amazon/plp/AmazonPlpScraper";
-import type { Target } from "@/shared/args/args.types";
+import type { Site, Type } from "@/shared/args/args.types";
 import { ArgsService } from "@/shared/args/ArgsService";
 import { MetricsReporter } from "@/shared/metrics/MetricsReporter";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
@@ -21,10 +21,11 @@ vi.mock("@/sites/amazon/plp/AmazonPlpScraper", () => ({
   }),
 }));
 
-const setup = (target: Target) => {
+const setup = (type: Type, site: Site = "amazon") => {
   const calls: string[] = [];
   vi.spyOn(ArgsService, "getInstance").mockReturnValue({
-    getTargetFlag: () => target,
+    getSiteFlag: () => site,
+    getTypeFlag: () => type,
   } as unknown as ArgsService);
   vi.spyOn(TokenBucketQueue, "getInstance").mockReturnValue({
     start: vi.fn(() => calls.push("queue")),
@@ -75,5 +76,20 @@ describe("createScraper", () => {
 
     expect(await createScraper()).toBeInstanceOf(AmazonPlpScraper);
     expect(AmazonPdpScraper).not.toHaveBeenCalled();
+  });
+
+  it("starts metrics with the site and type", async () => {
+    const { start } = setup("plp");
+
+    await createScraper();
+
+    expect(start).toHaveBeenCalledWith("amazon", "plp");
+  });
+
+  it("rejects a type the site does not have before loading anything", async () => {
+    const { calls } = setup("pdp", "ceneo");
+
+    await expect(createScraper()).rejects.toThrow("Unknown type pdp for site ceneo");
+    expect(calls).toEqual([]);
   });
 });
