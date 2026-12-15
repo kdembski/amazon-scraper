@@ -10,7 +10,7 @@ services:
   amazon-pdp:
     <<: *amazon-scraper
     deploy:
-      replicas: ${AMAZON_PDP_COUNT:?set AMAZON_PDP_COUNT in .env}
+      replicas: ${AMAZON_PDP_COUNT:-0}
     command: ["-s", "amazon", "-t", "pdp"]
     environment:
       NODE_OPTIONS: --max-old-space-size=${AMAZON_PDP_HEAP_MB:-2048}
@@ -18,7 +18,7 @@ services:
   amazon-plp:
     <<: *amazon-scraper
     deploy:
-      replicas: ${AMAZON_PLP_COUNT:?set AMAZON_PLP_COUNT in .env}
+      replicas: ${AMAZON_PLP_COUNT:-0}
     command: ["-s", "amazon", "-t", "plp"]
     environment:
       NODE_OPTIONS: --max-old-space-size=${AMAZON_PLP_HEAP_MB:-4096}
@@ -26,21 +26,21 @@ services:
   amazon-details:
     <<: *amazon-scraper
     deploy:
-      replicas: ${AMAZON_DETAILS_COUNT:-1}
+      replicas: ${AMAZON_DETAILS_COUNT:-0}
     command: ["-s", "amazon", "-t", "details"]
     environment:
       NAME: amazon-details
   ceneo-search:
     <<: *amazon-scraper
     deploy:
-      replicas: ${CENEO_SEARCH_COUNT:-1}
+      replicas: ${CENEO_SEARCH_COUNT:-0}
     command: ["-s", "ceneo", "-t", "search"]
     environment:
       NAME: ceneo-search
   skapiec-search:
     <<: *amazon-scraper
     deploy:
-      replicas: ${SKAPIEC_SEARCH_COUNT:-1}
+      replicas: ${SKAPIEC_SEARCH_COUNT:-0}
     command: ["-s", "skapiec", "-t", "search"]
     environment:
       NAME: skapiec-search
