@@ -19,6 +19,12 @@ describe("AmazonDetailsParser", () => {
     expect(parser.getDetails(html)).toBe("Szczegóły: Marka Greensen");
   });
 
+  it("reads the title once when #title wraps #productTitle", () => {
+    const html = `<div id="title"><span id="productTitle"> Kapsułki </span></div>`;
+
+    expect(parser.getDetails(html)).toBe("Tytuł: Kapsułki");
+  });
+
   it("skips missing and empty sections", () => {
     expect(parser.getDetails('<span id="title"> X </span><div id="productDescription">  </div>')).toBe("Tytuł: X");
   });

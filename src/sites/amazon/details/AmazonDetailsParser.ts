@@ -32,7 +32,8 @@ export class AmazonDetailsParser {
       return text ? [`${label}: ${text}`] : [];
     });
 
-    return detach(lines.join("\n").slice(0, MAX_DETAILS_LENGTH)) ?? "";
+    // #title wraps #productTitle on some pages, so both give the same line
+    return detach([...new Set(lines)].join("\n").slice(0, MAX_DETAILS_LENGTH)) ?? "";
   }
 
   isProductPage(html: string) {
