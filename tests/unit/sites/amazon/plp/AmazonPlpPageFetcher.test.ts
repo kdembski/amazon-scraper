@@ -3,7 +3,7 @@ import type { Document } from "domhandler";
 import { AmazonPlpPageFetcher, PLP_MAX_FAILED_ATTEMPTS } from "@/sites/amazon/plp/AmazonPlpPageFetcher";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
 import { find } from "@/shared/utils/html";
-import { fakeAmazonService, fakeScraperConfigService, fakeTokenBucketQueue } from "@@tests/support/fakes";
+import { fakeAmazonService, fakeScraperConfigService } from "@@tests/support/fakes";
 import { botWallPage, captchaPage, interstitialPage } from "@@tests/support/html";
 
 const ad = { asin: "B0A", name: "Product", image: "B0A.jpg", categoryName: "electronics" };
@@ -13,15 +13,13 @@ const invalid = { isValid: false, ads: [] };
 const setup = ({ batchSize = 50 } = {}) => {
   const amazon = fakeAmazonService();
   const config = fakeScraperConfigService({ batchSize });
-  const queue = fakeTokenBucketQueue();
   const increment = vi.fn();
   const fetcher = new AmazonPlpPageFetcher(
     amazon.service,
-    queue.service,
     config.service,
     { increment } as unknown as MetricsService
   );
-  return { amazon, queue, fetcher, increment };
+  return { amazon, fetcher, increment };
 };
 
 const responses = (increment: ReturnType<typeof vi.fn>) =>
@@ -131,16 +129,20 @@ describe("AmazonPlpPageFetcher", () => {
     expect(amazon.requests).toHaveLength(PLP_MAX_FAILED_ATTEMPTS);
   });
 
-  it("waits while the request queue is full", async () => {
-    const { amazon, queue, fetcher } = setup({ batchSize: 2 });
-    queue.queue.push(vi.fn(), vi.fn());
+  it("waits while batchSize pages are in flight, retries included", async () => {
+    const { amazon, fetcher } = setup({ batchSize: 2 });
 
-    fetcher.fetch("url", "ref", () => valid);
+    const first = fetcher.fetch("url1", "ref", () => valid);
+    fetcher.fetch("url2", "ref", () => valid);
+    fetcher.fetch("url3", "ref", () => valid);
+    await vi.advanceTimersByTimeAsync(0);
+    amazon.fail(0);
     await vi.advanceTimersByTimeAsync(3000);
-    expect(amazon.requests).toHaveLength(0);
+    expect(amazon.requests.map((request) => request.url)).toEqual(["url1", "url2", "url1"]);
 
-    queue.queue.pop();
+    amazon.respond(2, "<html></html>");
+    await first;
     await vi.advanceTimersByTimeAsync(1000);
-    expect(amazon.requests).toHaveLength(1);
+    expect(amazon.requests.map((request) => request.url)).toEqual(["url1", "url2", "url1", "url3"]);
   });
 });

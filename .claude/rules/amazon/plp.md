@@ -37,7 +37,7 @@ flowchart TD
   pages --> rangeDone["range done"]
 
   subgraph fetcher ["Fetching a page (AmazonPlpPageFetcher)"]
-    fetch["request queue ≥ batchSize? wait 1 s"] --> req["AmazonService.get(), proxy mixed1/2<br/>pl/s?i=category&rh=p_36:min-max&s=date-desc-rank&page=N<br/>stopAt MAIN-FEEDBACK"]
+    fetch["batchSize pages in flight? wait 1 s"] --> req["AmazonService.get(), proxy mixed1/2<br/>pl/s?i=category&rh=p_36:min-max&s=date-desc-rank&page=N<br/>stopAt MAIN-FEEDBACK"]
     req --> reader["AmazonPageReader: trim, captcha check,<br/>parseDocument, AmazonPlpBuilder"]
     reader -- "HTTP error / timeout / empty /<br/>captcha / invalid" --> retry{"failed < 10?"}
     retry -- yes --> backoff["backoff 1 s, 2 s, 4 s ... with jitter"] --> req
@@ -85,7 +85,7 @@ flowchart TD
 
 ## 4. Fetching a page (`AmazonPlpPageFetcher`)
 
-1. Backpressure: request queue ≥ `batchSize` → waits 1 s at a time.
+1. `batchSize` = most pages in flight (`AmazonPlpPageFetcher.inFlight`, retries and backoff included): at the limit a new page waits 1 s at a time. `concurrency` and `rps` limit the requests (`TokenBucketQueue`).
 2. Request via `AmazonService.get()` with proxy type `mixed1/2` (direct 1 min, proxy 2 min) with the builder's `stopAt` markers: the stream is destroyed once they arrived in order.
 3. `AmazonPageReader` (shared with PDP) turns the response into a page. Retries up to 10 attempts (`PLP_MAX_FAILED_ATTEMPTS`; PDP and backend keep 6, `MAX_FAILED_ATTEMPTS`), backoff 1 s, 2 s, 4 s ... with jitter, on:
    - HTTP error / network / timeout (403 / 429 and 503 count toward blocking the direct family for the host, see PDP 7);

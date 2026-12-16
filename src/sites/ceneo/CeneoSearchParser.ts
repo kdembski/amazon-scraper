@@ -8,7 +8,7 @@ export class CeneoSearchParser {
     for (const card of findAll("div.cat-prod-row[data-productminprice]", parseDocument(html))) {
       const price = Number(card.attribs["data-productminprice"]);
       const name = text(find(".cat-prod-row__name", card))?.replace(/\s+/g, " ").trim();
-      if (name && Number.isFinite(price)) offers.push({ name, price });
+      if (name && price > 0 && !name.startsWith("Oferta specjalna")) offers.push({ name, price });
     }
 
     return offers;

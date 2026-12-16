@@ -1,3 +1,4 @@
+import type net from "node:net";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import { Http2Endpoint } from "@/shared/http/proxy/Http2Endpoint";
@@ -22,6 +23,7 @@ const setup = () => {
   const meter = {
     collect: vi.fn(() => [{ labels: { outcome: "proxy" }, bytesIn: 3, bytesOut: 1 }]),
     setCountry: vi.fn(),
+    track: vi.fn(),
   };
   const pool = {
     get: vi.fn((url: string) => ({ url })),
@@ -355,6 +357,15 @@ describe("ProxyService", () => {
     service.setCountry("www.amazon.de", "de");
 
     expect(meter.setCountry).toHaveBeenCalledWith("www.amazon.de", "de");
+  });
+
+  it("tracks a connection opened outside the pool in the meter", () => {
+    const { service, meter } = setup();
+    const socket = {} as net.Socket;
+
+    service.track(socket, "www.ceneo.pl", "proxy");
+
+    expect(meter.track).toHaveBeenCalledWith(socket, "www.ceneo.pl", "proxy");
   });
 
   it("tracks new connections of the pool in the meter with host and route", () => {

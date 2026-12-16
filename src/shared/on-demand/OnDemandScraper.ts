@@ -41,7 +41,7 @@ export class OnDemandScraper implements SiteScraper {
   }
 
   async scrape() {
-    const missing = this.configService.get().concurrency - this.requestScraper.inFlight;
+    const missing = this.configService.get().batchSize - this.requestScraper.inFlight;
     if (missing <= 0) return;
 
     try {

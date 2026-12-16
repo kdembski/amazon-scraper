@@ -10,13 +10,77 @@ describe("AmazonDetailsParser", () => {
       <span id="productTitle">  Kapsułki  </span>
       <a id="bylineInfo">Marka: Greensen</a>`;
 
-    expect(parser.getDetails(html)).toBe("Tytuł: Kapsułki\nMarka: Marka: Greensen\nCechy: A B");
+    expect(parser.getDetails(html)).toBe("Tytuł: Kapsułki\nMarka: Greensen\nCechy: A; B");
   });
 
-  it("keeps adjacent cells as separate words and drops direction marks", () => {
+  it("reads table rows as name: value and drops direction marks", () => {
     const html = `<table id="productDetails_techSpec_section_1"></table><div id="prodDetails"><table><tr><th>Marka</th><td>\u200eGreensen\u200f</td></tr></table></div>`;
 
-    expect(parser.getDetails(html)).toBe("Szczegóły: Marka Greensen");
+    expect(parser.getDetails(html)).toBe("Szczegóły: Marka: Greensen");
+  });
+
+  it("keeps only the facts of the product details, without the listing rows and the price feedback form", () => {
+    const row = (name: string, value: string) => `<tr><th class="prodDetSectionEntry">${name}</th><td>${value}</td></tr>`;
+    const html = `
+      <div id="prodDetails">
+        <h1>Informacje o produkcie</h1>
+        <a class="a-expander-header">Szczegóły produktu</a>
+        <table class="prodDetTable">
+          ${row("Marka", "AVERY")}${row("Masa elementu", "440 g")}
+          ${row("Ranking najlepiej sprzedających się produktów", "<ul><li>Pozycja 54 w kategorii X</li></ul>")}
+          ${row("ASIN", "B01FIYTOPY")}${row("Oceny klientów", "4,8 z 5 gwiazdek")}
+        </table>
+        <h3>Gwarancja, zwroty i pomoc techniczna</h3>
+        <table><tr><td>Zasady dotyczące zwrotów w serwisie Amazon.pl</td></tr></table>
+        <h3>Opinia</h3>
+        <table><tr><td><div id="pricingFeedbackDiv">Czy chcesz poinformować nas o niższej cenie? 01 02 03</div></td></tr></table>
+        <table class="prodDetTable">${row("Rozmiar papieru", "Tabloid")}${row("Kolor", "")}</table>
+      </div>`;
+
+    expect(parser.getDetails(html)).toBe("Szczegóły: Marka: AVERY; Masa elementu: 440 g; Rozmiar papieru: Tabloid");
+  });
+
+  it("reads the overview rows without the expander link", () => {
+    const html = `
+      <div id="productOverview_feature_div">
+        <table>
+          <tr><td><span>Kolor</span></td><td><span>różnorodne kolory</span></td></tr>
+          <tr><td><span>Materiał</span></td><td><span>Papier</span></td></tr>
+        </table>
+        <a>Pokaż więcej</a>
+      </div>`;
+
+    expect(parser.getDetails(html)).toBe("Przegląd: Kolor: różnorodne kolory; Materiał: Papier");
+  });
+
+  it("reads the bullets without the heading and the see more link", () => {
+    const html = `
+      <div id="feature-bullets">
+        <h1>Informacje o tym produkcie</h1>
+        <ul><li><span>Wytrzymałe</span></li><li><span>Duże zakładki</span></li></ul>
+        <div class="aok-hidden"><a id="seeMoreDetailsLink">Zobacz więcej szczegółów dotyczących produktu</a></div>
+      </div>`;
+
+    expect(parser.getDetails(html)).toBe("Cechy: Wytrzymałe; Duże zakładki");
+  });
+
+  it("reads the top-level detail bullets as name: value without the listing ones", () => {
+    const html = `
+      <div id="detailBullets_feature_div">
+        <ul>
+          <li><span>Producent ‏ : ‎ Montana</span></li>
+          <li><span>ASIN ‏ : ‎ B0X</span></li>
+          <li><span>Ranking najlepiej sprzedających się produktów : Pozycja 5</span><ul><li>Pozycja 9 w Kubki</li></ul></li>
+        </ul>
+      </div>`;
+
+    expect(parser.getDetails(html)).toBe("Szczegóły: Producent: Montana");
+  });
+
+  it("reads a facts section without rows or items as text", () => {
+    expect(parser.getDetails('<div id="attribute_style_content"><span>Kolor</span> <span>czarny</span></div>')).toBe(
+      "Styl: Kolor czarny"
+    );
   });
 
   it("reads the title once when #title wraps #productTitle", () => {
@@ -57,7 +121,7 @@ describe("AmazonDetailsParser", () => {
     ].join("\n&&&\n");
 
     expect(parser.getTwisterDetails(response)).toBe(
-      "Przegląd: Rodzaj zamknięcia Zamek\nSpecyfikacja: Kolor: kawa; Wzór: Jednolity; Pusty: \nSzczegóły: Producent : Montana"
+      "Przegląd: Rodzaj zamknięcia Zamek\nSpecyfikacja: Kolor: kawa; Wzór: Jednolity\nSzczegóły: Producent : Montana"
     );
   });
 

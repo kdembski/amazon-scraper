@@ -4,6 +4,7 @@ import { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import type { Fingerprint } from "@/shared/http/http.types";
 import type { OnDemandHttp2Endpoint } from "@/shared/http/proxy/OnDemandHttp2Endpoint";
+import type { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
 import { timedOut } from "@/shared/http/abort";
 
 type Reply = { status?: number; body?: string; headers?: [string, string][] };
@@ -149,5 +150,28 @@ describe("OnDemandClient", () => {
 
     await expect(client.get(url)).rejects.toThrow("socket hang up");
     expect(metrics.increment).toHaveBeenCalledWith("requests", { outcome: "network" });
+  });
+
+  it("sends each page fetch and post through the request queue", async () => {
+    const request = vi.fn(async () => ({ status: 200, headers: {}, body: Readable.from(["ok"]) }));
+    const queue = { request: vi.fn() };
+    const client = new OnDemandClient(
+      undefined,
+      { headers: [] } as unknown as Fingerprint,
+      { request } as unknown as OnDemandHttp2Endpoint,
+      { increment: vi.fn() } as unknown as MetricsService,
+      queue as unknown as TokenBucketQueue
+    );
+
+    const page = client.get(url);
+    const posted = client.post(url, {}, {});
+    expect(queue.request).toHaveBeenCalledTimes(2);
+    expect(request).not.toHaveBeenCalled();
+
+    await queue.request.mock.calls[0][0]();
+    await queue.request.mock.calls[1][0]();
+    expect(await page).toEqual({ status: 200, html: "ok" });
+    expect(await posted).toEqual({ status: 200, html: "ok" });
+    expect(request).toHaveBeenCalledTimes(2);
   });
 });

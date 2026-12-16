@@ -6,7 +6,7 @@ import { CeneoSearchScraper } from "@/sites/ceneo/CeneoSearchScraper";
 
 describe("CeneoSearchScraper", () => {
   it("polls ceneo/search as ceneo", async () => {
-    vi.spyOn(ScraperConfigService.getInstance(), "get").mockReturnValue({ concurrency: 2, rps: 0, batchSize: 50 });
+    vi.spyOn(ScraperConfigService.getInstance(), "get").mockReturnValue({ concurrency: 10, rps: 0, batchSize: 2 });
     const get = vi.spyOn(ApiService.getInstance(), "get").mockResolvedValue([]);
     const scraper = new CeneoSearchScraper({} as OnDemandRunner);
 

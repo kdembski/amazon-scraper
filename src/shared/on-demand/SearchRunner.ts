@@ -1,3 +1,4 @@
+import _ from "lodash";
 import type { OnDemandRunner } from "@/shared/interfaces/OnDemandRunner";
 import type { SearchPageScraper } from "@/shared/interfaces/SearchPageScraper";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
@@ -12,10 +13,10 @@ export class SearchRunner implements OnDemandRunner {
     readonly direct = false
   ) {}
 
-  async execute({ queries }: SearchInput, client: OnDemandClient): Promise<SearchOutput> {
+  async execute({ searches }: SearchInput, client: OnDemandClient): Promise<SearchOutput> {
     const offers = new Map<string, SearchOffer>();
 
-    for (const query of queries) {
+    for (const { query, requiredWords } of searches) {
       let found: SearchOffer[];
       try {
         found = await this.pageScraper.execute(query, client);
@@ -24,12 +25,22 @@ export class SearchRunner implements OnDemandRunner {
         if (!offers.size) throw e;
         break;
       }
-      for (const offer of found.slice(0, MAX_OFFERS)) {
+      const matching = found.filter((offer) => this.hasWords(offer.name, requiredWords));
+      for (const offer of matching.slice(0, MAX_OFFERS)) {
         const key = offer.name.toLowerCase();
         if (!offers.has(key)) offers.set(key, offer);
       }
     }
 
     return { offers: [...offers.values()] };
+  }
+
+  private hasWords(name: string, words: string[]) {
+    const normalized = this.normalize(name);
+    return words.every((word) => normalized.includes(this.normalize(word)));
+  }
+
+  private normalize(text: string) {
+    return _.deburr(text).toLowerCase();
   }
 }

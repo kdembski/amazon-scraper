@@ -22,6 +22,12 @@ describe("CeneoSearchParser", () => {
     expect(parser.getOffers(html)).toEqual([]);
   });
 
+  it("skips rows without a price and promoted offers", () => {
+    const html = `${row("Datalogic pasek »", "0")}${row("Oferta specjalna Ekspres DELONGHI", "3999")}${row("Lexar", "121")}`;
+
+    expect(parser.getOffers(html)).toEqual([{ name: "Lexar", price: 121 }]);
+  });
+
   it("treats a not-found page as not blocked and empty", () => {
     const html = '<div class="not-found"><h2>Brak wyników</h2></div>';
 
