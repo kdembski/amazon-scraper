@@ -39,6 +39,13 @@ export class OnDemandProxyPool {
     return urls[Math.floor(this.random() * urls.length)];
   }
 
+  // undefined = direct; NO_DIRECT (integration and e2e tests) keeps the proxy
+  getUrl(direct = false) {
+    if (direct && !process.env.NO_DIRECT) return;
+
+    return this.pick();
+  }
+
   private pickPlan() {
     let left = this.random() * this.totalWeight;
     const plan = this.plans.find((plan) => (left -= plan.weight) < 0);

@@ -14,7 +14,7 @@ const skapiecResults = `<script type="application/ld+json">${JSON.stringify({
     { item: { "@type": "Product", name: "Lexar 128GB", offers: { lowPrice: 121, priceCurrency: "PLN", offerCount: 4 } } },
   ],
 })}</script>`;
-const amazonProduct = '<span id="productTitle">Transcend</span><div id="feature-bullets"><li>MLC</li></div>';
+const amazonProduct = '<span id="productTitle">Transcend</span><div id="prodDetails"><td>MLC</td></div>';
 
 describe("On-demand", () => {
   let world: World;
@@ -78,9 +78,10 @@ describe("On-demand", () => {
   it("serves Amazon product details through a captcha", async () => {
     let solved = false;
     sites.respond(({ url }) => {
+      if (url.startsWith("/gp/twister/")) return { status: 404 };
       if (url.startsWith("/errors/validateCaptcha")) {
         solved = true;
-        return { status: 302, headers: { Location: "/dp/B07CZC6XHS", "Set-Cookie": "session-id=1" } };
+        return { status: 302, headers: { Location: "/gp/aw/d/B07CZC6XHS", "Set-Cookie": "session-id=1" } };
       }
       return solved ? amazonProduct : captchaPage;
     });
@@ -90,13 +91,13 @@ describe("On-demand", () => {
     const post = await world.backend.waitFor("POST", "amazon/details/batch");
 
     expect(post.body.results).toEqual([
-      { id: "r1", status: "ok", output: { details: "Tytuł: Transcend\nCechy: MLC" } },
+      { id: "r1", status: "ok", output: { details: "Tytuł: Transcend\nSzczegóły: MLC" } },
     ]);
-    expect(sites.requests.map(({ url }) => url)).toEqual([
-      "/dp/B07CZC6XHS",
-      "/errors/validateCaptcha?amzn=abc",
-      "/dp/B07CZC6XHS",
-      "/dp/B07CZC6XHS",
+    expect(sites.requests.map(({ url }) => url.split("?")[0])).toEqual([
+      "/gp/twister/ajaxv2",
+      "/gp/aw/d/B07CZC6XHS",
+      "/errors/validateCaptcha",
+      "/gp/aw/d/B07CZC6XHS",
     ]);
   });
 

@@ -1,86 +1,161 @@
 import { describe, expect, it, vi } from "vitest";
-import { AmazonDetailsPageScraper } from "@/sites/amazon/details/AmazonDetailsPageScraper";
+import { AmazonDetailsPageScraper, MAX_PAGE_FETCHES } from "@/sites/amazon/details/AmazonDetailsPageScraper";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import type { PageResponse } from "@/shared/on-demand/on-demand.types";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
 import { captchaPage, interstitialPage } from "@@tests/support/html";
 
-const product = '<span id="productTitle">Transcend</span><div id="feature-bullets"><li>MLC</li></div>';
+const product = '<span id="productTitle">Transcend</span><div id="prodDetails"><td>MLC</td></div>';
+const summary = '<span id="productTitle">Transcend</span><div id="feature-bullets"><li>MLC</li></div>';
+const twister = `{"Value":{"content":{"detailBullets_feature_div":"<li>Producent: Transcend</li>"}}}`;
 const captchaWithKeywords = `<form method="get" action="/errors/validateCaptcha"><input type="hidden" name="amzn" value="x" /><input name="field-keywords" value="ABC" /></form>`;
 const input = { asin: "B07CZC6XHS", tld: "pl" };
-const productUrl = "https://www.amazon.pl/dp/B07CZC6XHS";
+const productUrl = "https://www.amazon.pl/gp/aw/d/B07CZC6XHS";
+const twisterUrl =
+  "https://www.amazon.pl/gp/twister/ajaxv2?asinList=B07CZC6XHS&id=B07CZC6XHS&parentAsin=B07CZC6XHS&mType=full&json=1&isUDPFlag=1&dpxAjaxFlag=1&isFlushing=2&psc=1";
 
 const page = (html: string, status = 200): PageResponse => ({ status, html });
+const noTwister = page("", 404);
 
 const setup = (...gets: PageResponse[]) => {
   const client = { get: vi.fn(async () => gets.shift() ?? page(product)) };
   const metrics = { increment: vi.fn() };
-  const runner = new AmazonDetailsPageScraper(undefined, undefined, metrics as unknown as MetricsService);
-  return { client, metrics, run: () => runner.execute(input, client as unknown as OnDemandClient) };
+  // New clients share the queue of answers, so the calls stay in one order
+  const createClient = vi.fn(() => client as unknown as OnDemandClient);
+  const runner = new AmazonDetailsPageScraper(undefined, undefined, metrics as unknown as MetricsService, createClient);
+  return { client, metrics, createClient, run: () => runner.execute(input, client as unknown as OnDemandClient) };
 };
 
 describe("AmazonDetailsPageScraper", () => {
-  it("returns the details of the product page", async () => {
-    const { client, metrics, run } = setup(page(product));
+  it("runs direct", () => {
+    expect(new AmazonDetailsPageScraper().direct).toBe(true);
+  });
 
-    expect(await run()).toEqual({ details: "Tytuł: Transcend\nCechy: MLC" });
-    expect(client.get).toHaveBeenCalledWith(productUrl, { referer: "https://www.amazon.pl/" });
+  it("returns the twister details without fetching the product page", async () => {
+    const { client, metrics, run } = setup(page(twister));
+
+    expect(await run()).toEqual({ details: "Szczegóły: Producent: Transcend" });
+    expect(client.get).toHaveBeenCalledTimes(1);
+    expect(client.get).toHaveBeenCalledWith(twisterUrl, { referer: productUrl });
     expect(metrics.increment).toHaveBeenCalledWith("responses", { outcome: "data" });
   });
 
+  it("falls back to the product page when twister answers 404", async () => {
+    const { client, run } = setup(noTwister, page(product));
+
+    expect(await run()).toEqual({ details: "Tytuł: Transcend\nSzczegóły: MLC" });
+    expect(client.get).toHaveBeenNthCalledWith(2, productUrl, { referer: "https://www.amazon.pl/" });
+  });
+
+  it("falls back to the product page when the twister answer has no details", async () => {
+    const { client, run } = setup(page("<html></html>"), page(product));
+
+    expect(await run()).toEqual({ details: "Tytuł: Transcend\nSzczegóły: MLC" });
+    expect(client.get).toHaveBeenCalledTimes(2);
+  });
+
+  it("throws http_<status> for another twister error status", async () => {
+    const { client, run } = setup(page("", 503));
+
+    await expect(run()).rejects.toMatchObject({ status: 503 });
+    expect(client.get).toHaveBeenCalledTimes(1);
+  });
+
+  it("fetches the product page again in a new client until its details carry facts", async () => {
+    const { client, createClient, run } = setup(noTwister, page(summary), page(product));
+
+    expect(await run()).toEqual({ details: "Tytuł: Transcend\nSzczegóły: MLC" });
+    expect(client.get).toHaveBeenCalledTimes(3);
+    expect(createClient).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns the longest details after the last fetch without facts", async () => {
+    const short = '<span id="productTitle">T</span>';
+    const pages = Array.from({ length: MAX_PAGE_FETCHES }, (_, i) => page(i === 1 ? summary : short));
+    const { client, createClient, run } = setup(noTwister, ...pages);
+
+    expect(await run()).toEqual({ details: "Tytuł: Transcend\nCechy: MLC" });
+    expect(client.get).toHaveBeenCalledTimes(1 + MAX_PAGE_FETCHES);
+    expect(createClient).toHaveBeenCalledTimes(MAX_PAGE_FETCHES - 1);
+  });
+
+  it("keeps the details when a further fetch fails", async () => {
+    const { client, run } = setup(noTwister, page(summary), page("", 503), page(product));
+
+    expect(await run()).toEqual({ details: "Tytuł: Transcend\nSzczegóły: MLC" });
+    expect(client.get).toHaveBeenCalledTimes(4);
+  });
+
+  it("returns the details of the first fetch when every further fetch fails", async () => {
+    const failures = Array.from({ length: MAX_PAGE_FETCHES - 1 }, (_, i) => {
+      return i % 2 ? page("<div>Przepraszamy</div>") : page("", 503);
+    });
+    const { run } = setup(noTwister, page(summary), ...failures);
+
+    expect(await run()).toEqual({ details: "Tytuł: Transcend\nCechy: MLC" });
+  });
+
   it("returns empty details for a 404", async () => {
-    const { metrics, run } = setup(page("", 404));
+    const { metrics, run } = setup(noTwister, page("", 404));
 
     expect(await run()).toEqual({ details: "" });
     expect(metrics.increment).toHaveBeenCalledWith("responses", { outcome: "no_data" });
   });
 
   it("throws http_<status> for another error status", async () => {
-    const { run } = setup(page("", 503));
+    const { run } = setup(noTwister, page("", 503));
 
     await expect(run()).rejects.toMatchObject({ status: 503 });
   });
 
-  it("solves the validateCaptcha form and fetches again", async () => {
-    const { client, metrics, run } = setup(page(captchaWithKeywords), page(""), page(product));
+  it("takes the product page the unlock redirects to", async () => {
+    const { client, metrics, run } = setup(noTwister, page(captchaPage), page(product));
 
-    expect(await run()).toEqual({ details: "Tytuł: Transcend\nCechy: MLC" });
+    expect(await run()).toEqual({ details: "Tytuł: Transcend\nSzczegóły: MLC" });
+    expect(client.get).toHaveBeenCalledTimes(3);
+    expect(metrics.increment).toHaveBeenCalledWith("unlocks", { outcome: "ok" });
+  });
+
+  it("solves the validateCaptcha form and fetches again", async () => {
+    const { client, metrics, run } = setup(noTwister, page(captchaWithKeywords), page(""), page(product));
+
+    expect(await run()).toEqual({ details: "Tytuł: Transcend\nSzczegóły: MLC" });
     expect(client.get).toHaveBeenNthCalledWith(
-      2,
+      3,
       "https://www.amazon.pl/errors/validateCaptcha?amzn=x&field-keywords=ABC",
       { referer: productUrl }
     );
-    expect(client.get).toHaveBeenNthCalledWith(3, productUrl, { referer: "https://www.amazon.pl/" });
+    expect(client.get).toHaveBeenNthCalledWith(4, productUrl, { referer: "https://www.amazon.pl/" });
     expect(metrics.increment).toHaveBeenCalledWith("unlocks", { outcome: "ok" });
   });
 
   it("throws captcha when the captcha comes back after unlocking", async () => {
-    const { client, metrics, run } = setup(page(captchaPage), page(""), page(captchaPage));
+    const { client, metrics, run } = setup(noTwister, page(captchaPage), page(""), page(captchaPage));
+
+    await expect(run()).rejects.toMatchObject({ code: "captcha" });
+    expect(client.get).toHaveBeenCalledTimes(4);
+    expect(metrics.increment).toHaveBeenCalledWith("unlocks", { outcome: "failed" });
+  });
+
+  it("throws captcha when the unlock answer is an error", async () => {
+    const { client, metrics, run } = setup(noTwister, page(captchaPage), page("", 403));
 
     await expect(run()).rejects.toMatchObject({ code: "captcha" });
     expect(client.get).toHaveBeenCalledTimes(3);
     expect(metrics.increment).toHaveBeenCalledWith("unlocks", { outcome: "failed" });
   });
 
-  it("throws captcha when the unlock answer is an error", async () => {
-    const { client, metrics, run } = setup(page(captchaPage), page("", 403));
+  it("throws captcha for the bm-verify interstitial without unlocking", async () => {
+    const { client, metrics, run } = setup(noTwister, page(interstitialPage));
 
     await expect(run()).rejects.toMatchObject({ code: "captcha" });
     expect(client.get).toHaveBeenCalledTimes(2);
-    expect(metrics.increment).toHaveBeenCalledWith("unlocks", { outcome: "failed" });
-  });
-
-  it("throws captcha for the bm-verify interstitial without unlocking", async () => {
-    const { client, metrics, run } = setup(page(interstitialPage));
-
-    await expect(run()).rejects.toMatchObject({ code: "captcha" });
-    expect(client.get).toHaveBeenCalledTimes(1);
     expect(metrics.increment).toHaveBeenCalledWith("responses", { outcome: "captcha" });
     expect(metrics.increment).not.toHaveBeenCalledWith("unlocks", expect.anything());
   });
 
   it("throws blocked for a 200 page that is not a product page", async () => {
-    const { metrics, run } = setup(page("<div>Przepraszamy</div>"));
+    const { metrics, run } = setup(noTwister, page("<div>Przepraszamy</div>"));
 
     await expect(run()).rejects.toMatchObject({ code: "blocked" });
     expect(metrics.increment).toHaveBeenCalledWith("responses", { outcome: "blocked" });

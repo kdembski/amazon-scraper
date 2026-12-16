@@ -15,4 +15,10 @@ describe("SkapiecSearchScraper", () => {
     expect(scraper.site).toBe("skapiec");
     expect(get).toHaveBeenCalledWith("skapiec/search/scrap?batchSize=2");
   });
+
+  it("searches direct", () => {
+    const scraper = new SkapiecSearchScraper() as unknown as { requestScraper: { runner: OnDemandRunner } };
+
+    expect(scraper.requestScraper.runner.direct).toBe(true);
+  });
 });

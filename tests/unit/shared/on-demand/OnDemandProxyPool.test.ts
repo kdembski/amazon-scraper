@@ -59,6 +59,20 @@ describe("OnDemandProxyPool", () => {
     expect(pool.pick()).toBe("http://a");
   });
 
+  it.each([
+    [false, undefined, "http://a"],
+    [true, undefined, undefined],
+    [true, "1", "http://a"],
+  ])("gives the url for direct %s with NO_DIRECT %s", async (direct, noDirect, url) => {
+    vi.stubEnv("NO_DIRECT", noDirect);
+    const pool = new Pool(listOf([{ urls: ["http://a"], weight: 1 }]));
+
+    await pool.load();
+
+    expect(pool.getUrl(direct)).toBe(url);
+    vi.unstubAllEnvs();
+  });
+
   it("throws ERR_NO_PROXY before loading", () => {
     const pool = new Pool(listOf([]));
 

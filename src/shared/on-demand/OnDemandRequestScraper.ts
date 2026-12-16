@@ -12,7 +12,7 @@ export const ON_DEMAND_MAX_ATTEMPTS = 3;
 
 type Deadline = { passed: boolean };
 
-// One on-demand request: attempts on new proxies until one succeeds, within the deadline
+// One on-demand request: attempts on new proxies (or direct) until one succeeds, within the deadline
 export class OnDemandRequestScraper {
   inFlight = 0;
 
@@ -21,7 +21,7 @@ export class OnDemandRequestScraper {
     private resultSender: OnDemandResultSender,
     private pool = OnDemandProxyPool.getInstance(),
     private metricsService = MetricsService.getInstance(),
-    private createClient = (proxyUrl: string) => new OnDemandClient(proxyUrl)
+    private createClient = (proxyUrl?: string) => new OnDemandClient(proxyUrl)
   ) {
     metricsService.gauge("on_demand_in_flight", () => this.inFlight);
   }
@@ -46,7 +46,7 @@ export class OnDemandRequestScraper {
   private async attempt(input: unknown, deadline: Deadline) {
     for (let attempt = 1; ; attempt++) {
       try {
-        return await this.runner.execute(input, this.createClient(this.pool.pick()));
+        return await this.runner.execute(input, this.createClient(this.pool.getUrl(this.runner.direct)));
       } catch (e) {
         const isLast = attempt === ON_DEMAND_MAX_ATTEMPTS || deadline.passed;
         if (isLast || toOnDemandErrorCode(e) === "parse_error") throw e;
