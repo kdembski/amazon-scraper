@@ -68,6 +68,7 @@ Without `country`: the site and type are in the report's `site` and `type`.
 | `on_demand` | `outcome`: `ok` / `failed` | A whole on-demand request (up to 3 attempts within 25 s) posted to the backend. |
 | `on_demand_ms` | – | Sum of their durations. Mean = `on_demand_ms / on_demand`. |
 | `on_demand_in_flight` | – (gauge) | On-demand requests being processed. |
+| `connections` / `bytes_in` / `bytes_out` | `outcome`: route (`proxy` / `direct4`) | As in shop traffic: sockets of `OnDemandHttp2Endpoint` (`ProxyService.track`), without `country`. |
 
 ## Sending to the backend (`BatchSender`)
 

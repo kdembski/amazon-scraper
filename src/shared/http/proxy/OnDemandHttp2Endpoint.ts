@@ -4,6 +4,7 @@ import type tls from "node:tls";
 import zlib from "node:zlib";
 import { codedError, raceAbort, timedOut } from "@/shared/http/abort";
 import type { Fingerprint, ShopResponse } from "@/shared/http/http.types";
+import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import { ShopConnector } from "@/shared/http/proxy/ShopConnector";
 
 type EndpointRequest = {
@@ -30,7 +31,9 @@ export class OnDemandHttp2Endpoint {
   constructor(
     private proxyUrl: string | undefined,
     private fingerprint: Fingerprint,
-    private connector = new ShopConnector(() => {})
+    private connector = new ShopConnector((socket, host, route) =>
+      ProxyService.getInstance().track(socket, host, route)
+    )
   ) {}
 
   async request(host: string, path: string, request: EndpointRequest): Promise<ShopResponse> {

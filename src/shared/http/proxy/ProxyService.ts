@@ -1,5 +1,6 @@
 import { CronJob } from "cron";
 import _ from "lodash";
+import type net from "node:net";
 import { codedError } from "@/shared/http/abort";
 import type { Http2Endpoint } from "@/shared/http/proxy/Http2Endpoint";
 import { Http2SessionPool } from "@/shared/http/proxy/Http2SessionPool";
@@ -8,7 +9,7 @@ import { ProxyRouteSelector } from "@/shared/http/proxy/ProxyRouteSelector";
 import { ProxyTrafficMeter } from "@/shared/http/proxy/ProxyTrafficMeter";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { tcpPing } from "@/shared/utils/tcpPing";
-import type { ProxyPlan } from "@/shared/http/http.types";
+import type { ProxyPlan, Route } from "@/shared/http/http.types";
 import type { DirectBlockOutcome } from "@/shared/metrics/metrics.types";
 
 // IPv6 address of one.one.one.one, reachable only when the server has IPv6
@@ -60,6 +61,10 @@ export class ProxyService {
 
   setCountry(host: string, country: string) {
     this.meter.setCountry(host, country);
+  }
+
+  track(socket: net.Socket, host: string, route: Route) {
+    this.meter.track(socket, host, route);
   }
 
   private getRandomProxy() {
