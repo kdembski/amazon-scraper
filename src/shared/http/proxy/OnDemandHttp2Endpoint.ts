@@ -23,12 +23,12 @@ const decoders: Record<string, () => NodeJS.ReadWriteStream> = {
 const IDLE_MS = 15 * 1000;
 const LOCAL_WINDOW_SIZE = 15663105;
 
-// HTTP/2 sessions through one proxy with one fingerprint, one per host
+// HTTP/2 sessions through one proxy (or direct over IPv4) with one fingerprint, one per host
 export class OnDemandHttp2Endpoint {
   private sessions = new Map<string, Promise<http2.ClientHttp2Session>>();
 
   constructor(
-    private proxyUrl: string,
+    private proxyUrl: string | undefined,
     private fingerprint: Fingerprint,
     private connector = new ShopConnector(() => {})
   ) {}
@@ -76,7 +76,7 @@ export class OnDemandHttp2Endpoint {
     if (existing) return existing;
 
     const session = this.connector
-      .connect(host, "proxy", this.fingerprint, signal, this.proxyUrl)
+      .connect(host, this.proxyUrl ? "proxy" : "direct4", this.fingerprint, signal, this.proxyUrl)
       .then((socket) => this.open(host, socket));
     session.catch(() => this.sessions.delete(host));
     this.sessions.set(host, session);

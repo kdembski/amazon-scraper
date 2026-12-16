@@ -20,12 +20,26 @@ const setup = (...results: (SearchOffer[] | Error)[]) => {
 };
 
 describe("SearchRunner", () => {
-  it("returns the first query with offers", async () => {
-    const { pageScraper, runner } = setup([], [offer], [offer]);
+  it("runs through a proxy unless direct", () => {
+    const { pageScraper, runner } = setup();
+
+    expect(runner.direct).toBe(false);
+    expect(new SearchRunner(pageScraper, true).direct).toBe(true);
+  });
+
+  it("merges the offers of every query in order, without repeated names", async () => {
+    const other = { name: "Lexar", price: 99 };
+    const { pageScraper, runner } = setup([offer], [], [{ name: "TRANSCEND", price: 1 }, other]);
+
+    expect(await runner.execute({ queries: ["a", "b", "c"] }, client)).toEqual({ offers: [offer, other] });
+    expect(pageScraper.execute).toHaveBeenCalledTimes(3);
+    expect(pageScraper.execute).toHaveBeenNthCalledWith(3, "c", client);
+  });
+
+  it("returns the offers found when a later query is blocked", async () => {
+    const { runner } = setup([offer], new OnDemandError("turnstile"), [{ name: "Lexar", price: 99 }]);
 
     expect(await runner.execute({ queries: ["a", "b", "c"] }, client)).toEqual({ offers: [offer] });
-    expect(pageScraper.execute).toHaveBeenCalledTimes(2);
-    expect(pageScraper.execute).toHaveBeenNthCalledWith(2, "b", client);
   });
 
   it("returns no offers when every query is empty", async () => {
@@ -40,7 +54,7 @@ describe("SearchRunner", () => {
     await expect(runner.execute({ queries: ["a", "b"] }, client)).rejects.toMatchObject({ code: "turnstile" });
   });
 
-  it("keeps at most 10 offers", async () => {
+  it("keeps at most 10 offers of a query", async () => {
     const { runner } = setup(Array.from({ length: 11 }, (_, i) => ({ name: `P${i}`, price: i })));
 
     expect((await runner.execute({ queries: ["a"] }, client)).offers).toHaveLength(10);

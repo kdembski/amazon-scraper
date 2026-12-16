@@ -9,13 +9,13 @@ import type { MetricsService } from "@/shared/metrics/MetricsService";
 
 const request = { id: "r1", input: { queries: ["a"] } };
 
-const setup = (execute: OnDemandRunner["execute"]) => {
+const setup = (execute: OnDemandRunner["execute"], direct?: boolean) => {
   let picks = 0;
-  const runner = { execute: vi.fn(execute) };
-  const pool = { pick: vi.fn(() => `http://proxy${++picks}`) };
+  const runner = { execute: vi.fn(execute), direct };
+  const pool = { getUrl: vi.fn((direct?: boolean) => (direct ? undefined : `http://proxy${++picks}`)) };
   const resultSender = { ok: vi.fn(), failed: vi.fn() };
   const metrics = { increment: vi.fn(), gauge: vi.fn() };
-  const createClient = vi.fn((url: string) => ({ url }) as unknown as OnDemandClient);
+  const createClient = vi.fn((url?: string) => ({ url }) as unknown as OnDemandClient);
   const requestScraper = new OnDemandRequestScraper(
     runner,
     resultSender as unknown as OnDemandResultSender,
@@ -40,6 +40,14 @@ describe("OnDemandRequestScraper", () => {
     expect(createClient).toHaveBeenCalledWith("http://proxy1");
     expect(runner.execute).toHaveBeenCalledWith({ queries: ["a"] }, { url: "http://proxy1" });
     expect(resultSender.ok).toHaveBeenCalledWith("r1", { offers: [] });
+  });
+
+  it("runs a direct runner on a client without a proxy", async () => {
+    const { requestScraper, createClient } = setup(async () => ({ details: "x" }), true);
+
+    await requestScraper.execute(request);
+
+    expect(createClient).toHaveBeenCalledWith(undefined);
   });
 
   it("retries a failed attempt on a client of a new proxy", async () => {

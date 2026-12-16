@@ -4,7 +4,7 @@ import { SearchRunner } from "@/shared/on-demand/SearchRunner";
 import { SkapiecSearchPageScraper } from "@/sites/skapiec/SkapiecSearchPageScraper";
 
 export class SkapiecSearchScraper extends OnDemandScraper {
-  constructor(runner: OnDemandRunner = new SearchRunner(new SkapiecSearchPageScraper())) {
+  constructor(runner: OnDemandRunner = new SearchRunner(new SkapiecSearchPageScraper(), true)) {
     super("skapiec", "search", runner);
   }
 }

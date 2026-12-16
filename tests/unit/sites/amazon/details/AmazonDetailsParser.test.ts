@@ -36,6 +36,44 @@ describe("AmazonDetailsParser", () => {
     expect(parser.getDetails(html)).toHaveLength(4000);
   });
 
+  it("reads the product facts of the voyager layout", () => {
+    const html = `<div id="productFactsDesktopExpander"><span>Rodzaj zamknięcia</span><span>Zamek</span></div>`;
+
+    expect(parser.getDetails(html)).toBe("Przegląd: Rodzaj zamknięcia Zamek");
+  });
+
+  it("reads the facts, the specification rows and the detail bullets of a twister answer", () => {
+    const part = (content: Record<string, string>) => JSON.stringify({ FeatureName: "x", Value: { content } });
+    const row = (name: string, value: string) =>
+      `<tr><th class="a-color-secondary prodDetSectionEntry"> ${name} </th><td> ${value} </td></tr>`;
+    const response = [
+      JSON.stringify({ FeatureName: "request-id-expose", requestId: "R" }),
+      part({ productFactsDesktop_feature_div: '<div id="productFactsDesktopExpander">Rodzaj zamknięcia Zamek</div>' }),
+      part({
+        voyagerNorthstarATFData_feature_div: `<form>Cena z VAT</form><table class="prodDetTable">${row("Kolor", "kawa")}${row("Wzór", "Jednolity")}</table><table>${row("Kolor", "kawa")}<tr><th class="prodDetSectionEntry">Pusty</th></tr></table>`,
+      }),
+      part({ detailBullets_feature_div: '<div id="detailBullets_feature_div">Producent ‏ : ‎ Montana</div>' }),
+      "{broken",
+    ].join("\n&&&\n");
+
+    expect(parser.getTwisterDetails(response)).toBe(
+      "Przegląd: Rodzaj zamknięcia Zamek\nSpecyfikacja: Kolor: kawa; Wzór: Jednolity; Pusty: \nSzczegóły: Producent : Montana"
+    );
+  });
+
+  it("gives empty details for a twister answer without the features", () => {
+    expect(parser.getTwisterDetails("<html>captcha</html>")).toBe("");
+  });
+
+  it.each([
+    ["Tytuł: X\nMarka: Y\nCechy: Z", false],
+    ["", false],
+    ["Tytuł: X\nSzczegóły: Y", true],
+    ["Specyfikacja: Kolor: kawa", true],
+  ])("tells whether %j carries facts", (details, expected) => {
+    expect(parser.hasFacts(details)).toBe(expected);
+  });
+
   it.each([
     ['<span id="productTitle">X</span>', true],
     ["<span id='title'>X</span>", true],

@@ -14,12 +14,12 @@ const LANGUAGE = "pl-PL,pl;q=0.9";
 type GetOptions = { referer?: string; headers?: Record<string, string> };
 type SendOptions = { method: string; headers: Record<string, string>; body?: string };
 
-// One proxy IP, one fingerprint and one cookie jar, for one attempt of an on-demand request
+// One proxy IP (or direct without one), one fingerprint and one cookie jar, for one attempt of an on-demand request
 export class OnDemandClient {
   private cookies = new Map<string, Map<string, string>>();
 
   constructor(
-    proxyUrl: string,
+    proxyUrl?: string,
     private fingerprint: Fingerprint = new FingerprintGenerator().next(),
     private endpoint = new OnDemandHttp2Endpoint(proxyUrl, fingerprint),
     private metricsService = MetricsService.getInstance()
