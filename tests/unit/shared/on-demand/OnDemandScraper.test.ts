@@ -9,7 +9,7 @@ import type { ScraperConfigService } from "@/shared/backend/ScraperConfigService
 
 const request = (id: string): OnDemandRequest => ({ id, input: { queries: ["a"] } });
 
-const setup = (concurrency = 3) => {
+const setup = (batchSize = 3) => {
   const requestScraper = {
     inFlight: 0,
     execute: vi.fn(() => {
@@ -19,7 +19,7 @@ const setup = (concurrency = 3) => {
   };
   const pool = { load: vi.fn(), start: vi.fn() };
   const api = { get: vi.fn<(path: string) => Promise<OnDemandRequest[]>>(async () => []) };
-  const config = { get: vi.fn(() => ({ concurrency, rps: 0, batchSize: 50 })) };
+  const config = { get: vi.fn(() => ({ concurrency: 10, rps: 0, batchSize })) };
   const scraper = new OnDemandScraper(
     "ceneo",
     "search",

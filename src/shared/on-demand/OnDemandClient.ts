@@ -2,6 +2,7 @@ import { text } from "node:stream/consumers";
 import { HttpStatusError } from "@/shared/http/HttpStatusError";
 import type { Fingerprint, ShopResponse } from "@/shared/http/http.types";
 import { FingerprintGenerator } from "@/shared/http/FingerprintGenerator";
+import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
 import { OnDemandHttp2Endpoint } from "@/shared/http/proxy/OnDemandHttp2Endpoint";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { toRequestOutcome } from "@/shared/metrics/toRequestOutcome";
@@ -22,10 +23,25 @@ export class OnDemandClient {
     proxyUrl?: string,
     private fingerprint: Fingerprint = new FingerprintGenerator().next(),
     private endpoint = new OnDemandHttp2Endpoint(proxyUrl, fingerprint),
-    private metricsService = MetricsService.getInstance()
+    private metricsService = MetricsService.getInstance(),
+    private queueService = TokenBucketQueue.getInstance()
   ) {}
 
-  async get(url: string, { referer, headers = {} }: GetOptions = {}): Promise<PageResponse> {
+  get(url: string, options: GetOptions = {}) {
+    return this.queued(() => this.fetchPage(url, options));
+  }
+
+  post(url: string, form: Record<string, string>, headers: Record<string, string>) {
+    return this.queued(() => this.postForm(url, form, headers));
+  }
+
+  private queued<T>(callback: () => Promise<T>) {
+    return new Promise<T>((resolve, reject) => {
+      this.queueService.request(() => callback().then(resolve, reject));
+    });
+  }
+
+  private async fetchPage(url: string, { referer, headers = {} }: GetOptions): Promise<PageResponse> {
     const extra = referer ? { ...headers, referer } : headers;
 
     for (let hops = 0, target = new URL(url); ; hops++) {
@@ -42,7 +58,7 @@ export class OnDemandClient {
     }
   }
 
-  async post(url: string, form: Record<string, string>, headers: Record<string, string>) {
+  private async postForm(url: string, form: Record<string, string>, headers: Record<string, string>) {
     const response = await this.send(new URL(url), {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded; charset=UTF-8", ...headers },

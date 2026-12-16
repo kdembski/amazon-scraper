@@ -6,7 +6,7 @@ import { SkapiecSearchScraper } from "@/sites/skapiec/SkapiecSearchScraper";
 
 describe("SkapiecSearchScraper", () => {
   it("polls skapiec/search as skapiec", async () => {
-    vi.spyOn(ScraperConfigService.getInstance(), "get").mockReturnValue({ concurrency: 2, rps: 0, batchSize: 50 });
+    vi.spyOn(ScraperConfigService.getInstance(), "get").mockReturnValue({ concurrency: 10, rps: 0, batchSize: 2 });
     const get = vi.spyOn(ApiService.getInstance(), "get").mockResolvedValue([]);
     const scraper = new SkapiecSearchScraper({} as OnDemandRunner);
 

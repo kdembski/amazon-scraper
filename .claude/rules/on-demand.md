@@ -35,15 +35,15 @@ Result: `{ id, status: "ok", output }` or `{ id, status: "failed", error }`. Out
 ## Flow
 
 1. Start: `OnDemandProxyPool.load()` (Webshare datacenter plans via `ProxyList`, weighted like `ProxyService`), hourly reload.
-2. `OnDemandScraper.scrape()` every 1 s: free slots = `ScraperConfig.concurrency` − `OnDemandRequestScraper.inFlight`; none → skip. Else `GET <path>/scrap?batchSize=<free>`; a failed batch load is logged.
+2. `OnDemandScraper.scrape()` every 1 s: free slots = `ScraperConfig.batchSize` − `OnDemandRequestScraper.inFlight`; none → skip. Else `GET <path>/scrap?batchSize=<free>`; a failed batch load is logged.
 3. `OnDemandRequestScraper.execute(request)` per request, without awaiting: up to 3 attempts, each `runner.execute(input, new OnDemandClient(pool.pick()))` on another proxy; `parse_error` is not retried. The whole request has 25 s (`timeout`); the running attempt is not cancelled, but no further attempt starts.
 4. Result → `OnDemandResultSender.ok()` / `failed()` → `BatchSender("<path>/batch", maxSize 100, flush 200 ms)`.
 
-`rps` and `batchSize` of `ScraperConfig` are not used.
+`batchSize` = most requests in flight; `concurrency` and `rps` limit the page fetches of `OnDemandClient` (`TokenBucketQueue`, see below).
 
 ## `OnDemandClient`
 
-One proxy IP (none for a runner with `direct`, `OnDemandProxyPool.getUrl(direct)`), one fingerprint and one cookie jar per attempt. Transport: `OnDemandHttp2Endpoint.request(host, path, …)`, HTTP/2 over `ShopConnector` (fingerprint TLS and SETTINGS, h2 only, certificates not verified), one session per host closed after 15 s idle; GET and POST; gzip/deflate/br/zstd decoded. Headers: the same `FingerprintGenerator` fingerprint as the TLS (Chrome on Windows) + `accept-language: pl-PL,pl;q=0.9`. Same-host redirects followed by hand (max 5, cookies of every hop kept). Statuses ≥ 400 are returned, not thrown. 20 s per HTTP request.
+One proxy IP (none for a runner with `direct`, `OnDemandProxyPool.getUrl(direct)`), one fingerprint and one cookie jar per attempt. Transport: `OnDemandHttp2Endpoint.request(host, path, …)`, HTTP/2 over `ShopConnector` (fingerprint TLS and SETTINGS, h2 only, certificates not verified), one session per host closed after 15 s idle; GET and POST; gzip/deflate/br/zstd decoded. Headers: the same `FingerprintGenerator` fingerprint as the TLS (Chrome on Windows) + `accept-language: pl-PL,pl;q=0.9`. Same-host redirects followed by hand (max 5, cookies of every hop kept). Statuses ≥ 400 are returned, not thrown. 20 s per HTTP request. Every `get` / `post` (redirect hops and body read included) takes one `TokenBucketQueue` slot; a fetch queued past the 25 s deadline still runs.
 
 ## Sites
 
