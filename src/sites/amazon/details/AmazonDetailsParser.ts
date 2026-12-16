@@ -1,29 +1,33 @@
-import type { AnyNode, Document } from "domhandler";
-import { nextElementSibling } from "domutils";
+import type { AnyNode, Document, Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
 import { detach, find, findAll } from "@/shared/utils/html";
 
 export const MAX_DETAILS_LENGTH = 4000;
 
+type SectionKind = "text" | "facts";
+
 // Section ids differ between Amazon domains and the desktop and mobile pages; each page has some of them
-const SECTIONS: [string, string][] = [
-  ["productTitle", "Tytuł"],
-  ["title", "Tytuł"],
-  ["bylineInfo", "Marka"],
-  ["productOverview_feature_div", "Przegląd"],
-  ["productFactsDesktopExpander", "Przegląd"],
-  ["feature-bullets", "Cechy"],
-  ["detailBullets_feature_div", "Szczegóły"],
-  ["prodDetails", "Szczegóły"],
-  ["attribute_item_details_content", "Szczegóły"],
-  ["attribute_features_and_specs_content", "Specyfikacja"],
-  ["attribute_measurements_content", "Wymiary"],
-  ["attribute_style_content", "Styl"],
-  ["productDescription", "Opis"],
+const SECTIONS: [string, string, SectionKind][] = [
+  ["productTitle", "Tytuł", "text"],
+  ["title", "Tytuł", "text"],
+  ["bylineInfo", "Marka", "text"],
+  ["productOverview_feature_div", "Przegląd", "facts"],
+  ["productFactsDesktopExpander", "Przegląd", "facts"],
+  ["feature-bullets", "Cechy", "facts"],
+  ["detailBullets_feature_div", "Szczegóły", "facts"],
+  ["prodDetails", "Szczegóły", "facts"],
+  ["attribute_item_details_content", "Szczegóły", "facts"],
+  ["attribute_features_and_specs_content", "Specyfikacja", "facts"],
+  ["attribute_measurements_content", "Wymiary", "facts"],
+  ["attribute_style_content", "Styl", "facts"],
+  ["productDescription", "Opis", "text"],
 ];
 
 // Lines that carry no product facts beyond the title
 const SUMMARY_LABELS = new Set(["Tytuł", "Marka", "Cechy"]);
+
+// Rows about the listing, not the product
+const SKIPPED_FACTS = new Set(["ASIN", "Oceny klientów", "Ranking najlepiej sprzedających się produktów"]);
 
 const SKIPPED_TAGS = new Set(["script", "style"]);
 
@@ -31,7 +35,7 @@ const SKIPPED_TAGS = new Set(["script", "style"]);
 export class AmazonDetailsParser {
   getDetails(html: string) {
     const document = parseDocument(html);
-    const lines = SECTIONS.flatMap(([id, label]) => this.getSectionLine(document, id, label));
+    const lines = SECTIONS.flatMap(([id, label, kind]) => this.getSectionLine(document, id, label, kind));
 
     // #title wraps #productTitle on some pages, so both give the same line
     return this.join([...new Set(lines)]);
@@ -44,12 +48,10 @@ export class AmazonDetailsParser {
     const specification = parseDocument(features.voyagerNorthstarATFData_feature_div ?? "");
     const bullets = parseDocument(features.detailBullets_feature_div ?? "");
 
-    const bulletsText = this.getText(bullets);
-
     return this.join([
-      ...this.getSectionLine(facts, "productFactsDesktopExpander", "Przegląd"),
-      ...this.getSpecificationLine(specification),
-      ...(bulletsText ? [`Szczegóły: ${bulletsText}`] : []),
+      ...this.getSectionLine(facts, "productFactsDesktopExpander", "Przegląd", "facts"),
+      ...this.getLine(specification, "Specyfikacja", "facts"),
+      ...this.getLine(bullets, "Szczegóły", "facts"),
     ]);
   }
 
@@ -73,20 +75,41 @@ export class AmazonDetailsParser {
     return features;
   }
 
-  // The "Specyfikacja produktu" side sheet: one table row per attribute, repeated across its tabs
-  private getSpecificationLine(document: Document) {
-    const rows = findAll("th.prodDetSectionEntry", document).map((th) => {
-      const value = nextElementSibling(th);
-      return `${this.getText(th)}: ${value ? this.getText(value) : ""}`;
-    });
-
-    return rows.length ? [`Specyfikacja: ${[...new Set(rows)].join("; ")}`] : [];
+  private getSectionLine(document: Document, id: string, label: string, kind: SectionKind) {
+    const section = find(`#${id}`, document);
+    return section ? this.getLine(section, label, kind) : [];
   }
 
-  private getSectionLine(document: Document, id: string, label: string) {
-    const section = find(`#${id}`, document);
-    const text = section && this.getText(section);
-    return text ? [`${label}: ${text}`] : [];
+  private getLine(section: AnyNode, label: string, kind: SectionKind) {
+    const text = kind === "facts" ? this.getFacts(section) || this.getText(section) : this.getText(section);
+    const value = label === "Marka" ? text.replace(/^Marka:\s*/, "") : text;
+    return value ? [`${label}: ${value}`] : [];
+  }
+
+  // Table rows as "name: value", else the top-level list items; repeated facts once
+  private getFacts(section: AnyNode) {
+    const rows = findAll("tr", section).flatMap((row) => this.getRow(row));
+    const facts = rows.length ? rows : this.getItems(section);
+    const kept = facts.filter((fact) => !SKIPPED_FACTS.has(fact.slice(0, fact.indexOf(":"))));
+
+    return [...new Set(kept)].join("; ");
+  }
+
+  private getRow(row: Element) {
+    const cells = row.children.filter((cell): cell is Element => "name" in cell && /^t[hd]$/.test(cell.name));
+    if (cells.length !== 2) return [];
+
+    const [name, value] = cells.map((cell) => this.getText(cell));
+    return name && value ? [`${name}: ${value}`] : [];
+  }
+
+  private getItems(section: AnyNode) {
+    const nested = new Set(findAll("li li", section));
+
+    return findAll("li", section)
+      .filter((item) => !nested.has(item))
+      .map((item) => this.getText(item).replace(/^(.+?) : /, "$1: "))
+      .filter(Boolean);
   }
 
   private join(lines: string[]) {
