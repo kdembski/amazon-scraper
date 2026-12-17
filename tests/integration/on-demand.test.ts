@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { ON_DEMAND_MAX_ATTEMPTS } from "@/shared/on-demand/OnDemandRequestScraper";
 import { cronJobs } from "@@tests/support/cron";
 import { FakeSites } from "@@tests/support/fake/sites";
 import { captchaPage } from "@@tests/support/html";
@@ -125,7 +126,7 @@ describe("On-demand", () => {
     const post = await world.backend.waitFor("POST", "ceneo/search/batch");
 
     expect(post.body.results).toEqual([{ id: "r1", status: "failed", error: "turnstile" }]);
-    expect(sites.requests).toHaveLength(3);
+    expect(sites.requests).toHaveLength(ON_DEMAND_MAX_ATTEMPTS);
   });
 
   it("posts metrics with the site and the type", async () => {
