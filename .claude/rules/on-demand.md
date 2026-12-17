@@ -36,7 +36,7 @@ Result: `{ id, status: "ok", output }` or `{ id, status: "failed", error }`. Out
 
 1. Start: `OnDemandProxyPool.load()` (Webshare datacenter plans via `ProxyList`, weighted like `ProxyService`), hourly reload.
 2. `OnDemandScraper.scrape()` every 1 s: free slots = `ScraperConfig.batchSize` − `OnDemandRequestScraper.inFlight`; none → skip. Else `GET <path>/scrap?batchSize=<free>`; a failed batch load is logged.
-3. `OnDemandRequestScraper.execute(request)` per request, without awaiting: up to 3 attempts, each `runner.execute(input, new OnDemandClient(pool.pick()))` on another proxy; `parse_error` is not retried. The whole request has `timeoutMs` − 1 s (`ON_DEMAND_SEND_MARGIN_MS`, for `BatchSender` and the POST) (`timeout`), no limit without `timeoutMs`; the running attempt is not cancelled, but no further attempt starts.
+3. `OnDemandRequestScraper.execute(request)` per request, without awaiting: up to 6 attempts, each `runner.execute(input, new OnDemandClient(pool.pick()))` on another proxy; `parse_error` is not retried. The whole request has `timeoutMs` − 1 s (`ON_DEMAND_SEND_MARGIN_MS`, for `BatchSender` and the POST) (`timeout`), no limit without `timeoutMs`; the running attempt is not cancelled, but no further attempt starts.
 4. Result → `OnDemandResultSender.ok()` / `failed()` → `BatchSender("<path>/batch", maxSize 100, flush 200 ms)`.
 
 `batchSize` = most requests in flight; `concurrency` and `rps` limit the page fetches of `OnDemandClient` (`TokenBucketQueue`, see below).

@@ -60,12 +60,12 @@ describe("OnDemandRequestScraper", () => {
     expect(resultSender.ok).toHaveBeenCalledWith("r1", { details: "x" });
   });
 
-  it("fails with the last attempt's code after 3 attempts", async () => {
+  it("fails with the last attempt's code after 6 attempts", async () => {
     const { requestScraper, runner, resultSender } = setup(() => Promise.reject(new OnDemandError("turnstile")));
 
     await requestScraper.execute(request);
 
-    expect(runner.execute).toHaveBeenCalledTimes(3);
+    expect(runner.execute).toHaveBeenCalledTimes(6);
     expect(resultSender.failed).toHaveBeenCalledWith("r1", "turnstile");
   });
 
