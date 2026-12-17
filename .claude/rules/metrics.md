@@ -65,7 +65,7 @@ Without `country`: the site and type are in the report's `site` and `type`.
 | `request_ms` | – | Sum of their durations. |
 | `responses` | `outcome`: `data` / `no_data` / `captcha` / `blocked` / `turnstile` | Result of one search query or product page. `captcha` (Amazon), `blocked` and `turnstile` (Ceneo) fail the attempt; the request retries on another proxy. |
 | `unlocks` | `outcome`: `ok` / `failed` | A block page answered (Ceneo `/Generate/F`, Amazon `validateCaptcha`) and the page fetched again: `ok` when it is no longer blocked. |
-| `on_demand` | `outcome`: `ok` / `failed` | A whole on-demand request (up to 3 attempts within 25 s) posted to the backend. |
+| `on_demand` | `outcome`: `ok` / `failed` | A whole on-demand request (up to 3 attempts within the deadline) posted to the backend. |
 | `on_demand_ms` | – | Sum of their durations. Mean = `on_demand_ms / on_demand`. |
 | `on_demand_in_flight` | – (gauge) | On-demand requests being processed. |
 | `connections` / `bytes_in` / `bytes_out` | `outcome`: route (`proxy` / `direct4`) | As in shop traffic: sockets of `OnDemandHttp2Endpoint` (`ProxyService.track`), without `country`. |

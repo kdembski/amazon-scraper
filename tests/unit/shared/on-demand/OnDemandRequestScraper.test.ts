@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ON_DEMAND_DEADLINE_MS, OnDemandRequestScraper } from "@/shared/on-demand/OnDemandRequestScraper";
+import { ON_DEMAND_SEND_MARGIN_MS, OnDemandRequestScraper } from "@/shared/on-demand/OnDemandRequestScraper";
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
 import type { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
@@ -78,31 +78,37 @@ describe("OnDemandRequestScraper", () => {
     expect(resultSender.failed).toHaveBeenCalledWith("r1", "parse_error");
   });
 
-  it("fails with timeout at the deadline and frees its slot", async () => {
+  it("fails with timeout at the backend's timeoutMs less the send margin and frees its slot", async () => {
     const { requestScraper, resultSender } = setup(() => new Promise(() => {}));
 
-    void requestScraper.execute(request);
+    void requestScraper.execute({ ...request, timeoutMs: 10_000 });
     expect(requestScraper.inFlight).toBe(1);
-    await vi.advanceTimersByTimeAsync(ON_DEMAND_DEADLINE_MS - 1);
+    await vi.advanceTimersByTimeAsync(10_000 - ON_DEMAND_SEND_MARGIN_MS - 1);
     expect(resultSender.failed).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(1);
 
-    expect(ON_DEMAND_DEADLINE_MS).toBe(25_000);
     expect(resultSender.failed).toHaveBeenCalledWith("r1", "timeout");
     expect(requestScraper.inFlight).toBe(0);
   });
 
-  it("starts no further attempt once the deadline has passed", async () => {
-    const { requestScraper, runner, resultSender } = setup(
-      () =>
-        new Promise((_, reject) =>
-          setTimeout(() => reject(new OnDemandError("blocked")), ON_DEMAND_DEADLINE_MS + 1000)
-        )
-    );
+  it("has no deadline without timeoutMs", async () => {
+    const { requestScraper, resultSender } = setup(() => new Promise(() => {}));
 
     void requestScraper.execute(request);
-    await vi.advanceTimersByTimeAsync(ON_DEMAND_DEADLINE_MS + 5000);
+    await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+
+    expect(resultSender.failed).not.toHaveBeenCalled();
+    expect(requestScraper.inFlight).toBe(1);
+  });
+
+  it("starts no further attempt once the deadline has passed", async () => {
+    const { requestScraper, runner, resultSender } = setup(
+      () => new Promise((_, reject) => setTimeout(() => reject(new OnDemandError("blocked")), 11_000))
+    );
+
+    void requestScraper.execute({ ...request, timeoutMs: 10_000 });
+    await vi.advanceTimersByTimeAsync(15_000);
 
     expect(resultSender.failed).toHaveBeenCalledWith("r1", "timeout");
     expect(runner.execute).toHaveBeenCalledTimes(1);

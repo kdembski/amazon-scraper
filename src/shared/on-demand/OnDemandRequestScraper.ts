@@ -7,7 +7,7 @@ import type { OnDemandResultSender } from "@/shared/on-demand/OnDemandResultSend
 import { toOnDemandErrorCode } from "@/shared/on-demand/toOnDemandErrorCode";
 import type { OnDemandRequest } from "@/shared/on-demand/on-demand.types";
 
-export const ON_DEMAND_DEADLINE_MS = 25 * 1000;
+export const ON_DEMAND_SEND_MARGIN_MS = 1000;
 export const ON_DEMAND_MAX_ATTEMPTS = 3;
 
 type Deadline = { passed: boolean };
@@ -26,13 +26,13 @@ export class OnDemandRequestScraper {
     metricsService.gauge("on_demand_in_flight", () => this.inFlight);
   }
 
-  async execute({ id, input }: OnDemandRequest) {
+  async execute({ id, input, timeoutMs }: OnDemandRequest) {
     this.inFlight++;
     const startedAt = Date.now();
     const deadline: Deadline = { passed: false };
 
     try {
-      const output = await this.withDeadline(this.attempt(input, deadline), deadline);
+      const output = await this.withDeadline(this.attempt(input, deadline), deadline, timeoutMs);
       this.inFlight--;
       this.count("ok", startedAt);
       this.resultSender.ok(id, output);
@@ -54,13 +54,15 @@ export class OnDemandRequestScraper {
     }
   }
 
-  private withDeadline<T>(promise: Promise<T>, deadline: Deadline) {
+  private withDeadline<T>(promise: Promise<T>, deadline: Deadline, timeoutMs?: number) {
+    if (timeoutMs === undefined) return promise;
+
     let timer!: ReturnType<typeof setTimeout>;
     const expired = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         deadline.passed = true;
         reject(timedOut("On-demand deadline"));
-      }, ON_DEMAND_DEADLINE_MS);
+      }, timeoutMs - ON_DEMAND_SEND_MARGIN_MS);
     });
 
     return Promise.race([promise, expired]).finally(() => clearTimeout(timer));
