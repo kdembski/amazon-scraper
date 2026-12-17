@@ -28,7 +28,7 @@ Goal: fetch pages the backend's deal check asks for (Amazon product details, Cen
 
 Layers as in PDP: `OnDemandScraper` (≈ `AmazonPdpScraper`) → `OnDemandRequestScraper` (≈ `AmazonPdpAdScraper`) → runner / page scraper (≈ `AmazonPdpCountryScraper`) → `OnDemandClient` (≈ `ScrapingClient`) → `OnDemandHttp2Endpoint` (≈ `Http2Endpoint`) → `ShopConnector`; results via `OnDemandResultSender` (≈ `AmazonPdpResultSender`).
 
-Request: `{ id, input }`. Inputs: `details` `{ asin, tld }`, `search` `{ searches: [{ query, requiredWords: string[] }] }`.
+Request: `{ id, input, timeoutMs }` (`timeoutMs`: time left until the backend's 30 s timeout, counted from queueing, at handout). Inputs: `details` `{ asin, tld }`, `search` `{ searches: [{ query, requiredWords: string[] }] }`.
 Result: `{ id, status: "ok", output }` or `{ id, status: "failed", error }`. Outputs: `details` `{ details }`, `search` `{ offers: [{ name, price, offers? }] }`.
 `error`: `blocked`, `turnstile`, `captcha`, `timeout`, `network`, `http_<status>`, `parse_error`.
 
@@ -36,14 +36,14 @@ Result: `{ id, status: "ok", output }` or `{ id, status: "failed", error }`. Out
 
 1. Start: `OnDemandProxyPool.load()` (Webshare datacenter plans via `ProxyList`, weighted like `ProxyService`), hourly reload.
 2. `OnDemandScraper.scrape()` every 1 s: free slots = `ScraperConfig.batchSize` − `OnDemandRequestScraper.inFlight`; none → skip. Else `GET <path>/scrap?batchSize=<free>`; a failed batch load is logged.
-3. `OnDemandRequestScraper.execute(request)` per request, without awaiting: up to 3 attempts, each `runner.execute(input, new OnDemandClient(pool.pick()))` on another proxy; `parse_error` is not retried. The whole request has 25 s (`timeout`); the running attempt is not cancelled, but no further attempt starts.
+3. `OnDemandRequestScraper.execute(request)` per request, without awaiting: up to 3 attempts, each `runner.execute(input, new OnDemandClient(pool.pick()))` on another proxy; `parse_error` is not retried. The whole request has `timeoutMs` − 1 s (`ON_DEMAND_SEND_MARGIN_MS`, for `BatchSender` and the POST) (`timeout`), no limit without `timeoutMs`; the running attempt is not cancelled, but no further attempt starts.
 4. Result → `OnDemandResultSender.ok()` / `failed()` → `BatchSender("<path>/batch", maxSize 100, flush 200 ms)`.
 
 `batchSize` = most requests in flight; `concurrency` and `rps` limit the page fetches of `OnDemandClient` (`TokenBucketQueue`, see below).
 
 ## `OnDemandClient`
 
-One proxy IP (none for a runner with `direct`, `OnDemandProxyPool.getUrl(direct)`), one fingerprint and one cookie jar per attempt. Transport: `OnDemandHttp2Endpoint.request(host, path, …)`, HTTP/2 over `ShopConnector` (fingerprint TLS and SETTINGS, h2 only, certificates not verified), one session per host closed after 15 s idle, its socket tracked by `ProxyService.track` (`connections`, `bytes_in`, `bytes_out`); GET and POST; gzip/deflate/br/zstd decoded. Headers: the same `FingerprintGenerator` fingerprint as the TLS (Chrome on Windows) + `accept-language: pl-PL,pl;q=0.9`. Same-host redirects followed by hand (max 5, cookies of every hop kept). Statuses ≥ 400 are returned, not thrown. 20 s per HTTP request. Every `get` / `post` (redirect hops and body read included) takes one `TokenBucketQueue` slot; a fetch queued past the 25 s deadline still runs.
+One proxy IP (none for a runner with `direct`, `OnDemandProxyPool.getUrl(direct)`), one fingerprint and one cookie jar per attempt. Transport: `OnDemandHttp2Endpoint.request(host, path, …)`, HTTP/2 over `ShopConnector` (fingerprint TLS and SETTINGS, h2 only, certificates not verified), one session per host closed after 15 s idle, its socket tracked by `ProxyService.track` (`connections`, `bytes_in`, `bytes_out`); GET and POST; gzip/deflate/br/zstd decoded. Headers: the same `FingerprintGenerator` fingerprint as the TLS (Chrome on Windows) + `accept-language: pl-PL,pl;q=0.9`. Same-host redirects followed by hand (max 5, cookies of every hop kept). Statuses ≥ 400 are returned, not thrown. 20 s per HTTP request. Every `get` / `post` (redirect hops and body read included) takes one `TokenBucketQueue` slot; a fetch queued past the deadline still runs.
 
 ## Sites
 

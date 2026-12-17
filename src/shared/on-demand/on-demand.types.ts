@@ -7,7 +7,7 @@ export type OnDemandErrorCode =
   | "parse_error"
   | `http_${number}`;
 
-export type OnDemandRequest = { id: string; input: unknown };
+export type OnDemandRequest = { id: string; input: unknown; timeoutMs?: number };
 
 export type OnDemandResult =
   | { id: string; status: "ok"; output: unknown }
