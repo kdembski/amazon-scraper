@@ -1,66 +1,62 @@
 import type { AnyNode, Document, Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
+import _ from "lodash";
 import { detach, find, findAll } from "@/shared/utils/html";
+import type { AmazonDetailsFact, AmazonDetailsPage } from "@/sites/amazon/details/details.types";
 
-export const MAX_DETAILS_LENGTH = 4000;
-
-type SectionKind = "text" | "facts";
-
-// Section ids differ between Amazon domains and the desktop and mobile pages; each page has some of them
-const SECTIONS: [string, string, SectionKind][] = [
-  ["productTitle", "Tytuł", "text"],
-  ["title", "Tytuł", "text"],
-  ["bylineInfo", "Marka", "text"],
-  ["productOverview_feature_div", "Przegląd", "facts"],
-  ["productFactsDesktopExpander", "Przegląd", "facts"],
-  ["feature-bullets", "Cechy", "facts"],
-  ["detailBullets_feature_div", "Szczegóły", "facts"],
-  ["prodDetails", "Szczegóły", "facts"],
-  ["attribute_item_details_content", "Szczegóły", "facts"],
-  ["attribute_features_and_specs_content", "Specyfikacja", "facts"],
-  ["attribute_measurements_content", "Wymiary", "facts"],
-  ["attribute_style_content", "Styl", "facts"],
-  ["productDescription", "Opis", "text"],
+// Section ids differ between the desktop and mobile pages and the twister features; each page has some of them
+const FACT_SECTIONS = [
+  "productOverview_feature_div",
+  "productFactsDesktopExpander",
+  "voyagerNorthstarATFData_feature_div",
+  "prodDetails",
+  "detailBullets_feature_div",
+  "attribute_item_details_content",
+  "attribute_features_and_specs_content",
+  "attribute_measurements_content",
+  "attribute_style_content",
 ];
 
-// Lines that carry no product facts beyond the title
-const SUMMARY_LABELS = new Set(["Tytuł", "Marka", "Cechy"]);
+const TEXT_SECTIONS = ["feature-bullets", "productDescription"];
 
 // Rows about the listing, not the product
 const SKIPPED_FACTS = new Set(["ASIN", "Oceny klientów", "Ranking najlepiej sprzedających się produktów"]);
 
 const SKIPPED_TAGS = new Set(["script", "style"]);
 
-// The product facts of an Amazon product page as labelled lines
+// The product facts, texts, byline and offer condition of an Amazon product page or twister answer
 export class AmazonDetailsParser {
-  getDetails(html: string) {
-    const document = parseDocument(html);
-    const lines = SECTIONS.flatMap(([id, label, kind]) => this.getSectionLine(document, id, label, kind));
-
-    // #title wraps #productTitle on some pages, so both give the same line
-    return this.join([...new Set(lines)]);
+  getPage(html: string) {
+    return this.read(parseDocument(html));
   }
 
   // The twister answer: JSON parts separated by "&&&", the HTML of each feature in Value.content
-  getTwisterDetails(response: string) {
-    const features = this.getTwisterFeatures(response);
-    const facts = parseDocument(features.productFactsDesktop_feature_div ?? "");
-    const specification = parseDocument(features.voyagerNorthstarATFData_feature_div ?? "");
-    const bullets = parseDocument(features.detailBullets_feature_div ?? "");
-
-    return this.join([
-      ...this.getSectionLine(facts, "productFactsDesktopExpander", "Przegląd", "facts"),
-      ...this.getLine(specification, "Specyfikacja", "facts"),
-      ...this.getLine(bullets, "Szczegóły", "facts"),
-    ]);
+  getTwisterPage(response: string) {
+    const features = Object.entries(this.getTwisterFeatures(response));
+    return this.read(parseDocument(features.map(([id, html]) => `<div id="${id}">${html}</div>`).join("")));
   }
 
-  hasFacts(details: string) {
-    return details.split("\n").some((line) => line && !SUMMARY_LABELS.has(line.slice(0, line.indexOf(":"))));
+  hasFacts(page: AmazonDetailsPage) {
+    return page.facts.length > 0;
   }
 
   isProductPage(html: string) {
     return /id=["'](productTitle|title)["']/.test(html);
+  }
+
+  private read(document: Document): AmazonDetailsPage {
+    const facts = FACT_SECTIONS.flatMap((id) => findAll(`#${id}`, document)).flatMap((section) => this.getFacts(section));
+    const texts = TEXT_SECTIONS.flatMap((id) => findAll(`#${id}`, document)).flatMap((section) => this.getTexts(section));
+
+    return {
+      facts: _.uniqBy(
+        facts.filter((fact) => !SKIPPED_FACTS.has(fact.name)),
+        ({ name, value }) => `${name}\n${value}`
+      ),
+      texts: [...new Set(texts)],
+      byline: this.getByline(document),
+      used: this.isUsed(document),
+    };
   }
 
   private getTwisterFeatures(response: string) {
@@ -75,32 +71,46 @@ export class AmazonDetailsParser {
     return features;
   }
 
-  private getSectionLine(document: Document, id: string, label: string, kind: SectionKind) {
-    const section = find(`#${id}`, document);
-    return section ? this.getLine(section, label, kind) : [];
-  }
-
-  private getLine(section: AnyNode, label: string, kind: SectionKind) {
-    const text = kind === "facts" ? this.getFacts(section) || this.getText(section) : this.getText(section);
-    const value = label === "Marka" ? text.replace(/^Marka:\s*/, "") : text;
-    return value ? [`${label}: ${value}`] : [];
-  }
-
-  // Table rows as "name: value", else the top-level list items; repeated facts once
-  private getFacts(section: AnyNode) {
+  // Table rows, the product facts grid, else the top-level "name : value" list items
+  private getFacts(section: Element): AmazonDetailsFact[] {
     const rows = findAll("tr", section).flatMap((row) => this.getRow(row));
-    const facts = rows.length ? rows : this.getItems(section);
-    const kept = facts.filter((fact) => !SKIPPED_FACTS.has(fact.slice(0, fact.indexOf(":"))));
+    const grid = findAll(".product-facts-detail", section).flatMap((row) => this.getGridRow(row));
+    if (rows.length || grid.length) return [...rows, ...grid];
 
-    return [...new Set(kept)].join("; ");
+    return this.getItems(section).flatMap((item) => this.toFact(item));
   }
 
   private getRow(row: Element) {
     const cells = row.children.filter((cell): cell is Element => "name" in cell && /^t[hd]$/.test(cell.name));
     if (cells.length !== 2) return [];
 
-    const [name, value] = cells.map((cell) => this.getText(cell));
-    return name && value ? [`${name}: ${value}`] : [];
+    return this.toPair(this.getText(cells[0]), this.getText(cells[1]));
+  }
+
+  private getGridRow(row: Element) {
+    const name = find(".a-col-left", row);
+    const value = find(".a-col-right", row);
+    if (!name || !value) return [];
+
+    return this.toPair(this.getText(name), this.getText(value));
+  }
+
+  private toFact(item: string) {
+    const match = item.match(/^(.+?) : (.+)$/);
+    return match ? this.toPair(match[1], match[2]) : [];
+  }
+
+  private toPair(name: string, value: string) {
+    return name && value ? [{ name, value }] : [];
+  }
+
+  // The bullets as items, the description as one text
+  private getTexts(section: Element) {
+    const items = this.getItems(section);
+    if (items.length) return items;
+
+    const text = this.getText(section);
+    return text ? [text] : [];
   }
 
   private getItems(section: AnyNode) {
@@ -108,16 +118,28 @@ export class AmazonDetailsParser {
 
     return findAll("li", section)
       .filter((item) => !nested.has(item))
-      .map((item) => this.getText(item).replace(/^(.+?) : /, "$1: "))
+      .map((item) => this.getText(item))
       .filter(Boolean);
   }
 
-  private join(lines: string[]) {
-    return detach(lines.join("\n").slice(0, MAX_DETAILS_LENGTH)) ?? "";
+  // The brand of "Marka: X" or "Odwiedź sklep X"; books name their authors and edition there instead
+  private getByline(document: Document) {
+    const byline = find("#bylineInfo", document);
+    const text = byline ? this.getText(byline) : "";
+    return text.match(/^(?:Marka:|Odwiedź sklep)\s*(.+)$/)?.[1] ?? "";
+  }
+
+  // The only offer used, or the used row of the buybox accordion open
+  private isUsed(document: Document) {
+    if (find("#usedOnlyBuybox", document)) return true;
+
+    const active = find("#buyBoxAccordion .a-accordion-active", document);
+    return /^used/.test(active?.attribs.id ?? "");
   }
 
   private getText(section: AnyNode) {
-    return this.getWords(section).join(" ").replace(/[‎‏]/g, "").replace(/\s+/g, " ").trim();
+    const text = this.getWords(section).join(" ").replace(/[‎‏]/g, "").replace(/\s+/g, " ").trim();
+    return detach(text) ?? "";
   }
 
   // Text nodes one by one, so adjacent cells and list items stay separate words

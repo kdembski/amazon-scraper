@@ -8,7 +8,7 @@ import { toOnDemandErrorCode } from "@/shared/on-demand/toOnDemandErrorCode";
 import type { OnDemandRequest } from "@/shared/on-demand/on-demand.types";
 
 export const ON_DEMAND_SEND_MARGIN_MS = 1000;
-export const ON_DEMAND_MAX_ATTEMPTS = 3;
+export const ON_DEMAND_MAX_ATTEMPTS = 6;
 
 type Deadline = { passed: boolean };
 

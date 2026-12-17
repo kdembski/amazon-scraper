@@ -9,21 +9,25 @@ import { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
 import { find, findAll } from "@/shared/utils/html";
 import { AmazonCaptchaDetector } from "@/sites/amazon/AmazonCaptchaDetector";
+import { AmazonDetailsBuilder } from "@/sites/amazon/details/AmazonDetailsBuilder";
 import { AmazonDetailsParser } from "@/sites/amazon/details/AmazonDetailsParser";
-import type { AmazonDetailsInput, AmazonDetailsOutput } from "@/sites/amazon/details/details.types";
+import type { AmazonDetailsInput, AmazonDetailsOutput, AmazonDetailsPage } from "@/sites/amazon/details/details.types";
 
 export const MAX_PAGE_FETCHES = 6;
 
+const EMPTY_PAGE: AmazonDetailsPage = { facts: [], texts: [], byline: "", used: false };
+
 const TWISTER_PARAMS = "mType=full&json=1&isUDPFlag=1&dpxAjaxFlag=1&isFlushing=2&psc=1";
 
-// Twister first (only products with variants have it, the others answer 404), then the product page until its
-// details carry facts, each further fetch in a new client: a session that got the page without facts keeps
+// Twister first (only products with variants have it, the others answer 404), then the product page until it
+// carries facts, each further fetch in a new client: a session that got the page without facts keeps
 // getting it. A captcha form is answered once per page fetch. Direct: proxy IPs get the page without its details.
 export class AmazonDetailsPageScraper implements OnDemandRunner {
   readonly direct = true;
 
   constructor(
     private parser = new AmazonDetailsParser(),
+    private builder = new AmazonDetailsBuilder(),
     private captchaDetector = new AmazonCaptchaDetector(),
     private metricsService = MetricsService.getInstance(),
     private createClient = () => new OnDemandClient(OnDemandProxyPool.getInstance().getUrl(true))
@@ -33,42 +37,43 @@ export class AmazonDetailsPageScraper implements OnDemandRunner {
     const origin = `https://www.amazon.${tld}/`;
     const url = `${origin}gp/aw/d/${asin}`;
 
-    const twister = await this.getTwisterDetails(asin, url, origin, client);
-    if (twister) return this.read(twister);
+    const twister = await this.getTwisterPage(asin, url, origin, client);
+    if (twister && this.parser.hasFacts(twister)) return this.read(twister);
 
-    let details = "";
+    let details: AmazonDetailsPage | undefined;
     for (let fetch = 1; fetch <= MAX_PAGE_FETCHES; fetch++) {
-      let page: string;
+      let page: AmazonDetailsPage | undefined;
       try {
-        page = await this.getPageDetails(url, origin, fetch === 1 ? client : this.createClient());
+        page = await this.getProductPage(url, origin, fetch === 1 ? client : this.createClient());
       } catch (e) {
         if (!details) throw e;
         continue;
       }
-      if (!page) return this.read("");
+      if (!page) return this.read(EMPTY_PAGE);
+      if (this.parser.hasFacts(page)) return this.read(page);
 
-      details = page.length > details.length ? page : details;
-      if (this.parser.hasFacts(page)) break;
+      details = this.size(page) > this.size(details) ? page : details;
     }
 
-    return this.read(details);
+    return this.read(details ?? EMPTY_PAGE);
   }
 
-  private async getTwisterDetails(asin: string, url: string, origin: string, client: OnDemandClient) {
+  // undefined for a 404
+  private async getTwisterPage(asin: string, url: string, origin: string, client: OnDemandClient) {
     const query = `asinList=${asin}&id=${asin}&parentAsin=${asin}&${TWISTER_PARAMS}`;
     const { status, html } = await client.get(`${origin}gp/twister/ajaxv2?${query}`, { referer: url });
-    if (status === 404) return "";
+    if (status === 404) return;
     if (status >= 400) throw new HttpStatusError(status);
 
-    return this.parser.getTwisterDetails(html);
+    return this.parser.getTwisterPage(html);
   }
 
-  // "" for a 404
-  private async getPageDetails(url: string, origin: string, client: OnDemandClient) {
+  // undefined for a 404
+  private async getProductPage(url: string, origin: string, client: OnDemandClient) {
     const getPage = () => client.get(url, { referer: origin });
 
     let page = await getPage();
-    if (page.status === 404) return "";
+    if (page.status === 404) return;
     if (page.status >= 400) throw new HttpStatusError(page.status);
 
     if (this.captchaDetector.detect(page.html)) {
@@ -86,7 +91,7 @@ export class AmazonDetailsPageScraper implements OnDemandRunner {
     }
 
     if (!this.parser.isProductPage(page.html)) return this.fail("blocked");
-    return this.parser.getDetails(page.html);
+    return this.parser.getPage(page.html);
   }
 
   // GETs the form's action with its inputs, as the browser submits it
@@ -99,9 +104,15 @@ export class AmazonDetailsPageScraper implements OnDemandRunner {
     return answer.status < 400 ? answer : undefined;
   }
 
-  private read(details: string) {
-    this.count("responses", details ? "data" : "no_data");
-    return { details };
+  // A page without facts by the length of its texts
+  private size(page?: AmazonDetailsPage) {
+    return page ? page.byline.length + page.texts.join("").length : -1;
+  }
+
+  private read(page: AmazonDetailsPage) {
+    const output = this.builder.build(page);
+    this.count("responses", page.facts.length || page.texts.length || page.byline ? "data" : "no_data");
+    return output;
   }
 
   private fail(outcome: "blocked" | "captcha"): never {

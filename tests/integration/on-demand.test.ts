@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { ON_DEMAND_MAX_ATTEMPTS } from "@/shared/on-demand/OnDemandRequestScraper";
 import { cronJobs } from "@@tests/support/cron";
 import { FakeSites } from "@@tests/support/fake/sites";
 import { captchaPage } from "@@tests/support/html";
@@ -14,7 +15,8 @@ const skapiecResults = `<script type="application/ld+json">${JSON.stringify({
     { item: { "@type": "Product", name: "Lexar 128GB", offers: { lowPrice: 121, priceCurrency: "PLN", offerCount: 4 } } },
   ],
 })}</script>`;
-const amazonProduct = '<span id="productTitle">Transcend</span><div id="prodDetails"><td>MLC</td></div>';
+const amazonProduct =
+  '<span id="productTitle">Transcend</span><div id="prodDetails"><table><tr><th>Marka</th><td>Transcend</td></tr><tr><th>Typ</th><td>MLC</td></tr></table></div>';
 
 describe("On-demand", () => {
   let world: World;
@@ -91,7 +93,22 @@ describe("On-demand", () => {
     const post = await world.backend.waitFor("POST", "amazon/details/batch");
 
     expect(post.body.results).toEqual([
-      { id: "r1", status: "ok", output: { details: "Tytuł: Transcend\nSzczegóły: MLC" } },
+      {
+        id: "r1",
+        status: "ok",
+        output: {
+          brand: "Transcend",
+          model: null,
+          quantity: null,
+          used: false,
+          color: null,
+          size: null,
+          weight: null,
+          capacity: null,
+          gtin: null,
+          other: "Typ: MLC",
+        },
+      },
     ]);
     expect(sites.requests.map(({ url }) => url.split("?")[0])).toEqual([
       "/gp/twister/ajaxv2",
@@ -109,7 +126,7 @@ describe("On-demand", () => {
     const post = await world.backend.waitFor("POST", "ceneo/search/batch");
 
     expect(post.body.results).toEqual([{ id: "r1", status: "failed", error: "turnstile" }]);
-    expect(sites.requests).toHaveLength(3);
+    expect(sites.requests).toHaveLength(ON_DEMAND_MAX_ATTEMPTS);
   });
 
   it("posts metrics with the site and the type", async () => {
