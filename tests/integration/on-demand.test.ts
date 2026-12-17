@@ -14,7 +14,8 @@ const skapiecResults = `<script type="application/ld+json">${JSON.stringify({
     { item: { "@type": "Product", name: "Lexar 128GB", offers: { lowPrice: 121, priceCurrency: "PLN", offerCount: 4 } } },
   ],
 })}</script>`;
-const amazonProduct = '<span id="productTitle">Transcend</span><div id="prodDetails"><td>MLC</td></div>';
+const amazonProduct =
+  '<span id="productTitle">Transcend</span><div id="prodDetails"><table><tr><th>Marka</th><td>Transcend</td></tr><tr><th>Typ</th><td>MLC</td></tr></table></div>';
 
 describe("On-demand", () => {
   let world: World;
@@ -91,7 +92,22 @@ describe("On-demand", () => {
     const post = await world.backend.waitFor("POST", "amazon/details/batch");
 
     expect(post.body.results).toEqual([
-      { id: "r1", status: "ok", output: { details: "Tytuł: Transcend\nSzczegóły: MLC" } },
+      {
+        id: "r1",
+        status: "ok",
+        output: {
+          brand: "Transcend",
+          model: null,
+          quantity: null,
+          used: false,
+          color: null,
+          size: null,
+          weight: null,
+          capacity: null,
+          gtin: null,
+          other: "Typ: MLC",
+        },
+      },
     ]);
     expect(sites.requests.map(({ url }) => url.split("?")[0])).toEqual([
       "/gp/twister/ajaxv2",
