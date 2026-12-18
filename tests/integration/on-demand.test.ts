@@ -7,12 +7,16 @@ import { bootScraper, startWorld, stopWorld, World } from "@@tests/support/integ
 
 const ceneoBlockPage = '<form><input name="__RequestVerificationToken" value="tok"></form>';
 const ceneoResults =
-  '<div class="cat-prod-row" data-productminprice="313.41"><strong class="cat-prod-row__name">Transcend SDXC 128GB</strong></div>';
+  '<div class="cat-prod-row" data-productid="1" data-productminprice="313.41"><strong class="cat-prod-row__name">Transcend SDXC 128GB</strong></div>';
+const ceneoProduct =
+  '<li class="product-offers__list__item"><a class="store-logo"><img alt="allegro.pl"></a><div class="product-offer__product__price"><span class="price">320,50</span></div></li>';
+const skapiecProduct =
+  '<div class="product-offer"><div class="product-offer__logo_and_rating__logo"><img alt="Empik.com"></div><span class="product-offer__pricing-and-cta__price">125,00 zł</span></div>';
 const skapiecResults = `<script type="application/ld+json">${JSON.stringify({
   "@type": "ItemList",
   numberOfItems: 1,
   itemListElement: [
-    { item: { "@type": "Product", name: "Lexar 128GB", offers: { lowPrice: 121, priceCurrency: "PLN", offerCount: 4 } } },
+    { item: { "@type": "Product", name: "Lexar 128GB", url: "https://www.skapiec.pl/site/cat/1/comp/1", offers: { lowPrice: 121, priceCurrency: "PLN", offerCount: 4 } } },
   ],
 })}</script>`;
 const amazonProduct =
@@ -48,7 +52,8 @@ describe("On-demand", () => {
         unlocked = true;
         return { headers: { "Set-Cookie": "ceneo=ok" } };
       }
-      return unlocked ? ceneoResults : ceneoBlockPage;
+      if (!unlocked) return ceneoBlockPage;
+      return url === "/1" ? ceneoProduct : ceneoResults;
     });
     serve("ceneo/search", { searches: [{ query: "Transcend SDC500S", requiredWords: [] }] });
 
@@ -56,7 +61,13 @@ describe("On-demand", () => {
     const post = await world.backend.waitFor("POST", "ceneo/search/batch");
 
     expect(post.body).toEqual({
-      results: [{ id: "r1", status: "ok", output: { offers: [{ name: "Transcend SDXC 128GB", price: 313.41 }] } }],
+      results: [
+        {
+          id: "r1",
+          status: "ok",
+          output: { offers: [{ name: "Transcend SDXC 128GB", price: 320.5, marketplace: "allegro" }] },
+        },
+      ],
     });
     const [search, unlock, again] = sites.requests;
     expect(search.url).toBe("/;szukaj-Transcend+SDC500S");
@@ -65,14 +76,14 @@ describe("On-demand", () => {
   });
 
   it("serves a Skąpiec search", async () => {
-    sites.respond(() => skapiecResults);
+    sites.respond(({ url }) => (url.startsWith("/szukaj") ? skapiecResults : skapiecProduct));
     serve("skapiec/search", { searches: [{ query: "karta SD 128GB", requiredWords: [] }] });
 
     await run("skapiec", "search");
     const post = await world.backend.waitFor("POST", "skapiec/search/batch");
 
     expect(post.body.results).toEqual([
-      { id: "r1", status: "ok", output: { offers: [{ name: "Lexar 128GB", price: 121, offers: 4 }] } },
+      { id: "r1", status: "ok", output: { offers: [{ name: "Lexar 128GB", price: 125, marketplace: "empik", offers: 4 }] } },
     ]);
     expect(sites.requests[0]).toMatchObject({ host: "www.skapiec.pl", url: "/szukaj?query=karta+SD+128GB" });
   });
@@ -130,7 +141,7 @@ describe("On-demand", () => {
   });
 
   it("posts metrics with the site and the type", async () => {
-    sites.respond(() => skapiecResults);
+    sites.respond(({ url }) => (url.startsWith("/szukaj") ? skapiecResults : skapiecProduct));
     serve("skapiec/search", { searches: [{ query: "a", requiredWords: [] }] });
 
     await run("skapiec", "search");
@@ -142,7 +153,7 @@ describe("On-demand", () => {
     expect(post.body.metrics).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ metric: "on_demand", outcome: "ok", value: 1 }),
-        expect.objectContaining({ metric: "responses", outcome: "data", value: 1 }),
+        expect.objectContaining({ metric: "responses", outcome: "data", value: 2 }),
       ])
     );
   });

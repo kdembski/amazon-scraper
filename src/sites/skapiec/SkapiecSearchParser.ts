@@ -1,21 +1,22 @@
 import { textContent } from "domutils";
 import { parseDocument } from "htmlparser2";
 import { findAll, text } from "@/shared/utils/html";
-import type { SearchOffer } from "@/shared/on-demand/on-demand.types";
+import type { FoundProduct } from "@/shared/on-demand/on-demand.types";
 
 type JsonLdNode = {
   "@type"?: string;
   name?: string;
+  url?: string;
   numberOfItems?: unknown;
   offers?: { lowPrice?: unknown; offerCount?: number; priceCurrency?: string };
 };
 
 // Skąpiec lists its search results as JSON-LD products with an AggregateOffer each, nested in an ItemList
 export class SkapiecSearchParser {
-  getOffers(html: string): SearchOffer[] {
+  getProducts(html: string): FoundProduct[] {
     return this.getNodes(html)
       .filter((node) => node["@type"] === "Product")
-      .flatMap((node) => this.getOffer(node) ?? []);
+      .flatMap((node) => this.getProduct(node) ?? []);
   }
 
   // Also true without results (numberOfItems 0); a block page has no ItemList
@@ -44,11 +45,11 @@ export class SkapiecSearchParser {
     return nodes;
   }
 
-  private getOffer({ name, offers }: JsonLdNode): SearchOffer | undefined {
-    if (!name || offers?.priceCurrency !== "PLN" || typeof offers.lowPrice !== "number") return;
+  private getProduct({ name, url, offers }: JsonLdNode): FoundProduct | undefined {
+    if (!name || !url || offers?.priceCurrency !== "PLN" || typeof offers.lowPrice !== "number") return;
 
-    const offer: SearchOffer = { name: textContent(parseDocument(name)), price: offers.lowPrice };
-    if (offers.offerCount !== undefined) offer.offers = offers.offerCount;
-    return offer;
+    const product: FoundProduct = { name: textContent(parseDocument(name)), url };
+    if (offers.offerCount !== undefined) product.offers = offers.offerCount;
+    return product;
   }
 }
