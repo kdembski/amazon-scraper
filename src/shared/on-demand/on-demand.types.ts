@@ -15,8 +15,10 @@ export type OnDemandResult =
 
 export type PageResponse = { status: number; html: string };
 
-export type SearchOffer = { name: string; price: number; offers?: number };
-export type SearchQuery = { query: string; requiredWords: string[] };
+export type FoundProduct = { name: string; url: string; offers?: number };
+export type ProductOffer = { price: number; marketplace: string };
+export type SearchOffer = Omit<FoundProduct, "url"> & ProductOffer;
+export type SearchQuery = { query: string; requiredWords: string[]; excludedWords?: string[] };
 export type SearchInput = { searches: SearchQuery[] };
 export type SearchOutput = { offers: SearchOffer[] };
 

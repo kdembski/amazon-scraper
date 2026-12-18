@@ -7,6 +7,8 @@ import { OnDemandError } from "@/shared/on-demand/OnDemandError";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { toSearchQuery } from "@/shared/on-demand/toSearchQuery";
 import { CeneoSearchParser } from "@/sites/ceneo/CeneoSearchParser";
+import { pickOffer } from "@/sites/pickOffer";
+import { ShopOfferParser } from "@/sites/ShopOfferParser";
 
 const BASE_URL = "https://www.ceneo.pl/";
 const UNLOCK_URL = "https://www.ceneo.pl/Generate/F";
@@ -27,10 +29,15 @@ export class CeneoSearchPageScraper implements SearchPageScraper {
   constructor(
     private parser = new CeneoSearchParser(),
     private metricsService = MetricsService.getInstance(),
-    private randomHex = () => randomBytes(16).toString("hex")
+    private randomHex = () => randomBytes(16).toString("hex"),
+    private offerParser = new ShopOfferParser({
+      offer: ".product-offers__list__item",
+      shop: ".store-logo, .displayed-shop-name",
+      price: ".product-offer__product__price .price",
+    })
   ) {}
 
-  async execute(query: string, client: OnDemandClient) {
+  async search(query: string, client: OnDemandClient) {
     const url = `${BASE_URL};szukaj-${toSearchQuery(query)}`;
     const html = await this.getPage(url, client);
     if (!this.parser.isBlocked(html)) return this.read(html);
@@ -48,6 +55,14 @@ export class CeneoSearchPageScraper implements SearchPageScraper {
     return this.read(unlocked);
   }
 
+  async getOffer(url: string, client: OnDemandClient) {
+    const offers = this.offerParser.getOffers(await this.getPage(url, client));
+    if (!offers.length) return this.fail("blocked");
+
+    this.count("responses", "data");
+    return pickOffer(offers);
+  }
+
   private async getPage(url: string, client: OnDemandClient) {
     const { status, html } = await client.get(url, { referer: BASE_URL });
     if (status >= 400) throw new HttpStatusError(status);
@@ -63,10 +78,10 @@ export class CeneoSearchPageScraper implements SearchPageScraper {
   }
 
   private read(html: string) {
-    const offers = this.parser.getOffers(html);
-    this.count("responses", offers.length ? "data" : "no_data");
+    const products = this.parser.getProducts(html);
+    this.count("responses", products.length ? "data" : "no_data");
 
-    return offers;
+    return products;
   }
 
   private fail(outcome: "blocked" | "turnstile"): never {

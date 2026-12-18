@@ -1,7 +1,10 @@
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
-import type { SearchOffer } from "@/shared/on-demand/on-demand.types";
+import type { FoundProduct, ProductOffer } from "@/shared/on-demand/on-demand.types";
 
-// Offers of one query, possibly none; throws OnDemandError when the site blocks the client
+// Both throw OnDemandError when the site blocks the client
 export interface SearchPageScraper {
-  execute(query: string, client: OnDemandClient): Promise<SearchOffer[]>;
+  // Products of one query, possibly none
+  search(query: string, client: OnDemandClient): Promise<FoundProduct[]>;
+  // The offer to send from a product page; undefined when none is wanted
+  getOffer(url: string, client: OnDemandClient): Promise<ProductOffer | undefined>;
 }

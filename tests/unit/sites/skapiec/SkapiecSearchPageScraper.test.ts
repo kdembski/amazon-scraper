@@ -11,21 +11,24 @@ const results = (count: number, products: unknown[] = []) =>
     itemListElement: products.map((item) => ({ item })),
   })}</script>`;
 
+const shopOffer = (shop: string, price: string) =>
+  `<div class="product-offer"><div class="product-offer__logo_and_rating__logo">${shop}</div><div><span class="product-offer__pricing-and-cta__price">${price}</span></div></div>`;
+
 const page = (html: string, status = 200): PageResponse => ({ status, html });
 
 const setup = (...gets: PageResponse[]) => {
   const client = { get: vi.fn(async () => gets.shift() ?? page(results(0))) };
   const metrics = { increment: vi.fn() };
   const search = new SkapiecSearchPageScraper(undefined, metrics as unknown as MetricsService);
-  return { client, metrics, run: (query = "karta SD 128GB") => search.execute(query, client as unknown as OnDemandClient) };
+  return { client, metrics, run: (query = "karta SD 128GB") => search.search(query, client as unknown as OnDemandClient), getOffer: () => search.getOffer("https://www.skapiec.pl/site/cat/1/comp/1", client as unknown as OnDemandClient) };
 };
 
 describe("SkapiecSearchPageScraper", () => {
   it("gets the search page of the query", async () => {
-    const offer = { "@type": "Product", name: "Lexar", offers: { lowPrice: 121, priceCurrency: "PLN" } };
+    const offer = { "@type": "Product", name: "Lexar", url: "https://www.skapiec.pl/site/cat/1/comp/1", offers: { lowPrice: 121, priceCurrency: "PLN" } };
     const { client, metrics, run } = setup(page(results(1, [offer])));
 
-    expect(await run()).toEqual([{ name: "Lexar", price: 121 }]);
+    expect(await run()).toEqual([{ name: "Lexar", url: "https://www.skapiec.pl/site/cat/1/comp/1" }]);
     expect(client.get).toHaveBeenCalledWith("https://www.skapiec.pl/szukaj?query=karta+SD+128GB", {
       referer: "https://www.skapiec.pl/",
     });
@@ -44,6 +47,24 @@ describe("SkapiecSearchPageScraper", () => {
 
     await expect(run()).rejects.toMatchObject({ code: "blocked" });
     expect(metrics.increment).toHaveBeenCalledWith("responses", { outcome: "blocked" });
+  });
+
+  it("picks the offer from the product page", async () => {
+    const amazon = shopOffer('<img alt="Amazon.pl">', "456<!-- -->,72 zł");
+    const { client, getOffer } = setup(
+      page(amazon + shopOffer("aspekto.pl", "149,90 zł") + shopOffer('<img alt="Allegro">', "1 039,10 zł")),
+      page(amazon + shopOffer("aspekto.pl", "499,90 zł")),
+      page(amazon)
+    );
+
+    expect(await getOffer()).toEqual({ price: 1039.1, marketplace: "allegro" });
+    expect(await getOffer()).toEqual({ price: 499.9, marketplace: "other" });
+    expect(await getOffer()).toBeUndefined();
+    expect(client.get).toHaveBeenCalledWith("https://www.skapiec.pl/site/cat/1/comp/1", { referer: "https://www.skapiec.pl/" });
+  });
+
+  it("throws blocked for a product page without offers", async () => {
+    await expect(setup(page("<html></html>")).getOffer()).rejects.toMatchObject({ code: "blocked" });
   });
 
   it("throws http_<status> for a non-2xx page", async () => {
