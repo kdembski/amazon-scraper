@@ -34,6 +34,7 @@ export class CeneoSearchPageScraper implements SearchPageScraper {
       offer: ".product-offers__list__item",
       shop: ".store-logo, .displayed-shop-name",
       price: ".product-offer__product__price .price",
+      link: "a.go-to-shop",
     })
   ) {}
 
@@ -56,7 +57,7 @@ export class CeneoSearchPageScraper implements SearchPageScraper {
   }
 
   async getOffer(url: string, client: OnDemandClient) {
-    const offers = this.offerParser.getOffers(await this.getPage(url, client));
+    const offers = this.offerParser.getOffers(await this.getPage(url, client), url);
     if (!offers.length) return this.fail("blocked");
 
     this.count("responses", "data");

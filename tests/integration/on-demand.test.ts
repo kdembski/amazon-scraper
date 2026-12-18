@@ -9,9 +9,9 @@ const ceneoBlockPage = '<form><input name="__RequestVerificationToken" value="to
 const ceneoResults =
   '<div class="cat-prod-row" data-productid="1" data-productminprice="313.41"><strong class="cat-prod-row__name">Transcend SDXC 128GB</strong></div>';
 const ceneoProduct =
-  '<li class="product-offers__list__item"><a class="store-logo"><img alt="allegro.pl"></a><div class="product-offer__product__price"><span class="price">320,50</span></div></li>';
+  '<li class="product-offers__list__item"><a class="store-logo go-to-shop" href="/Click/Offer/?e=x"><img alt="allegro.pl"></a><div class="product-offer__product__price"><span class="price">320,50</span></div></li>';
 const skapiecProduct =
-  '<div class="product-offer"><div class="product-offer__logo_and_rating__logo"><img alt="Empik.com"></div><span class="product-offer__pricing-and-cta__price">125,00 zł</span></div>';
+  '<div class="product-offer"><a class="product-offer__link" href="https://www.skapiec.pl/site/red/1/1/1"></a><div class="product-offer__logo_and_rating__logo"><img alt="Empik.com"></div><span class="product-offer__pricing-and-cta__price">125,00 zł</span></div>';
 const skapiecResults = `<script type="application/ld+json">${JSON.stringify({
   "@type": "ItemList",
   numberOfItems: 1,
@@ -65,7 +65,7 @@ describe("On-demand", () => {
         {
           id: "r1",
           status: "ok",
-          output: { offers: [{ name: "Transcend SDXC 128GB", price: 320.5, marketplace: "allegro" }] },
+          output: { offers: [{ name: "Transcend SDXC 128GB", price: 320.5, marketplace: "allegro", url: "https://www.ceneo.pl/Click/Offer/?e=x" }] },
         },
       ],
     });
@@ -83,7 +83,7 @@ describe("On-demand", () => {
     const post = await world.backend.waitFor("POST", "skapiec/search/batch");
 
     expect(post.body.results).toEqual([
-      { id: "r1", status: "ok", output: { offers: [{ name: "Lexar 128GB", price: 125, marketplace: "empik", offers: 4 }] } },
+      { id: "r1", status: "ok", output: { offers: [{ name: "Lexar 128GB", price: 125, marketplace: "empik", url: "https://www.skapiec.pl/site/red/1/1/1", offers: 4 }] } },
     ]);
     expect(sites.requests[0]).toMatchObject({ host: "www.skapiec.pl", url: "/szukaj?query=karta+SD+128GB" });
   });

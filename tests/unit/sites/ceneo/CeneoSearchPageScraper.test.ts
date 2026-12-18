@@ -11,7 +11,7 @@ const turnstile = '<script src="https://challenges.cloudflare.com/turnstile/v0/a
 
 const shopOffer = (shop: string, value: string, penny: string) =>
   `<li class="product-offers__list__item"><div class="product-offer__logo">${shop}</div><div class="product-offer__product__price"><span class="price"><span class="value">${value}</span><span class="penny">${penny}</span></span></div></li>`;
-const logo = (name: string) => `<a class="store-logo"><img alt="${name}"></a>`;
+const logo = (name: string) => `<a class="store-logo go-to-shop" href="/Click/Offer/?e=${name}"><img alt="${name}"></a>`;
 
 const page = (html: string, status = 200): PageResponse => ({ status, html });
 
@@ -96,8 +96,8 @@ describe("CeneoSearchPageScraper", () => {
       page(amazon)
     );
 
-    expect(await getOffer()).toEqual({ price: 1163.72, marketplace: "allegro" });
-    expect(await getOffer()).toEqual({ price: 99, marketplace: "other" });
+    expect(await getOffer()).toEqual({ price: 1163.72, marketplace: "allegro", url: "https://www.ceneo.pl/Click/Offer/?e=allegro.pl" });
+    expect(await getOffer()).toEqual({ price: 99, marketplace: "other", url: "https://www.ceneo.pl/1" });
     expect(await getOffer()).toBeUndefined();
     expect(client.get).toHaveBeenCalledWith("https://www.ceneo.pl/1", { referer: "https://www.ceneo.pl/" });
     expect(metrics.increment).toHaveBeenCalledWith("responses", { outcome: "data" });

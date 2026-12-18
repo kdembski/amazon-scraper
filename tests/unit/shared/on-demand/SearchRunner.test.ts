@@ -7,7 +7,7 @@ import type { FoundProduct, ProductOffer } from "@/shared/on-demand/on-demand.ty
 
 const client = {} as OnDemandClient;
 const product = (name: string): FoundProduct => ({ name, url: `/${name}` });
-const shopOffer = { price: 10, marketplace: "empik" };
+const shopOffer = { price: 10, marketplace: "empik", url: "/shop" };
 const offer = (name: string) => ({ name, ...shopOffer });
 const input = (...queries: string[]) => ({ searches: queries.map((query) => ({ query, requiredWords: [] })) });
 
