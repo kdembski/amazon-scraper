@@ -12,7 +12,7 @@ const results = (count: number, products: unknown[] = []) =>
   })}</script>`;
 
 const shopOffer = (shop: string, price: string) =>
-  `<div class="product-offer"><div class="product-offer__logo_and_rating__logo">${shop}</div><div><span class="product-offer__pricing-and-cta__price">${price}</span></div></div>`;
+  `<div class="product-offer"><a class="product-offer__link" href="https://www.skapiec.pl/site/red/1/1/1?rc=1&amp;badge=1"></a><div class="product-offer__logo_and_rating__logo">${shop}</div><div><span class="product-offer__pricing-and-cta__price">${price}</span></div></div>`;
 
 const page = (html: string, status = 200): PageResponse => ({ status, html });
 
@@ -57,8 +57,8 @@ describe("SkapiecSearchPageScraper", () => {
       page(amazon)
     );
 
-    expect(await getOffer()).toEqual({ price: 1039.1, marketplace: "allegro" });
-    expect(await getOffer()).toEqual({ price: 499.9, marketplace: "other" });
+    expect(await getOffer()).toEqual({ price: 1039.1, marketplace: "allegro", url: "https://www.skapiec.pl/site/red/1/1/1?rc=1&badge=1" });
+    expect(await getOffer()).toEqual({ price: 499.9, marketplace: "other", url: "https://www.skapiec.pl/site/red/1/1/1?rc=1&badge=1" });
     expect(await getOffer()).toBeUndefined();
     expect(client.get).toHaveBeenCalledWith("https://www.skapiec.pl/site/cat/1/comp/1", { referer: "https://www.skapiec.pl/" });
   });

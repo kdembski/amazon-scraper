@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pickOffer } from "@/sites/pickOffer";
 
-const offer = (marketplace: string, price: number) => ({ marketplace, price });
+const offer = (marketplace: string, price: number) => ({ marketplace, price, url: `/${marketplace}/${price}` });
 
 describe("pickOffer", () => {
   it("picks the cheapest Allegro offer over cheaper other shops", () => {

@@ -3,13 +3,13 @@ import { find, findAll, text } from "@/shared/utils/html";
 import type { ProductOffer } from "@/shared/on-demand/on-demand.types";
 import { toMarketplace } from "@/sites/toMarketplace";
 
-type Selectors = { offer: string; shop: string; price: string };
+type Selectors = { offer: string; shop: string; price: string; link: string };
 
 // Shop offers of a price comparison's product page; a shop is a logo with its name as alt, or the name alone
 export class ShopOfferParser {
   constructor(private selectors: Selectors) {}
 
-  getOffers(html: string) {
+  getOffers(html: string, pageUrl: string) {
     const offers: ProductOffer[] = [];
     for (const offer of findAll(this.selectors.offer, parseDocument(html))) {
       const price = this.toPrice(text(find(this.selectors.price, offer)) ?? "");
@@ -17,7 +17,8 @@ export class ShopOfferParser {
 
       const shop = find(this.selectors.shop, offer);
       const name = (shop && find("img", shop)?.attribs.alt) || text(shop) || "";
-      offers.push({ price, marketplace: toMarketplace(name) });
+      const link = find(this.selectors.link, offer)?.attribs.href ?? "";
+      offers.push({ price, marketplace: toMarketplace(name), url: new URL(link, pageUrl).href });
     }
 
     return offers;
