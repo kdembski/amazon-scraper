@@ -9,8 +9,8 @@ type LaunchOptions = {
   headless: "virtual";
   geoip: true;
   locale: string;
+  persistent_context: true;
   user_data_dir: string;
-  executable_path: string;
   config: Record<string, string>;
   proxy?: string;
 };
@@ -20,8 +20,8 @@ export const DEVICE_CHECK_MS = 15_000;
 const HOME_URL = "https://allegro.pl/";
 const PAGE_TIMEOUT_MS = 30_000;
 
-// camoufox-js is an optional dependency, present only in the browser image
-const launchCamoufox: Launch = async (options) => (await import("camoufox-js")).Camoufox(options);
+// camoucat is an optional dependency, present only in the browser image, whose build installs the browser it pins
+const launchCamoucat: Launch = async (options) => (await import("camoucat")).Camoucat(options);
 
 // One long-lived Camoufox profile in one tab, pages read one at a time. DataDome passes this browser only with the
 // User-Agent of the current Firefox release; a slider captcha means the profile is burnt, a fresh one passes.
@@ -31,7 +31,7 @@ export class AllegroBrowser {
   private last: Promise<unknown> = Promise.resolve();
 
   constructor(
-    private launch: Launch = launchCamoufox,
+    private launch: Launch = launchCamoucat,
     private parser = new AllegroSearchParser(),
     private removeProfile = (dir: string) => rm(dir, { recursive: true, force: true }),
     private env: Record<string, string | undefined> = process.env,
@@ -114,8 +114,8 @@ export class AllegroBrowser {
       headless: "virtual",
       geoip: true,
       locale: "pl-PL",
+      persistent_context: true,
       user_data_dir: this.getProfileDir(),
-      executable_path: this.env.ALLEGRO_BROWSER_PATH ?? "/opt/camoucat/camoucat",
       config: {
         "navigator.userAgent": userAgent,
         "headers.User-Agent": userAgent,

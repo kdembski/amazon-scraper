@@ -131,8 +131,8 @@ describe("AllegroBrowser", () => {
       headless: "virtual",
       geoip: true,
       locale: "pl-PL",
+      persistent_context: true,
       user_data_dir: "/data/allegro-profile",
-      executable_path: "/opt/camoucat/camoucat",
       config: {
         "navigator.userAgent": ua,
         "headers.User-Agent": ua,
@@ -141,11 +141,10 @@ describe("AllegroBrowser", () => {
     });
   });
 
-  it("takes the version, paths and proxy from the environment", async () => {
+  it("takes the version, profile and proxy from the environment", async () => {
     const { browser, launch, removeProfile } = setup([LISTING, SLIDER], {
       ALLEGRO_FIREFOX_VERSION: "163.0",
       ALLEGRO_PROFILE_DIR: "/tmp/p",
-      ALLEGRO_BROWSER_PATH: "/tmp/b",
       ALLEGRO_PROXY: "http://u:p@proxy:1",
     });
 
@@ -154,7 +153,6 @@ describe("AllegroBrowser", () => {
     expect(launch).toHaveBeenCalledWith(
       expect.objectContaining({
         user_data_dir: "/tmp/p",
-        executable_path: "/tmp/b",
         proxy: "http://u:p@proxy:1",
         config: expect.objectContaining({ "headers.User-Agent": expect.stringContaining("rv:163.0) Gecko/20100101 Firefox/163.0") }),
       })
