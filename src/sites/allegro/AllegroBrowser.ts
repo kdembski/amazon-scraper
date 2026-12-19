@@ -12,7 +12,6 @@ type LaunchOptions = {
   persistent_context: true;
   user_data_dir: string;
   config: Record<string, string>;
-  proxy?: string;
 };
 type Launch = (options: LaunchOptions) => Promise<BrowserContext>;
 
@@ -125,7 +124,7 @@ export class AllegroBrowser {
   private getOptions(): LaunchOptions {
     const version = this.env.ALLEGRO_FIREFOX_VERSION ?? "162.0";
     const userAgent = `Mozilla/5.0 (X11; Linux x86_64; rv:${version}) Gecko/20100101 Firefox/${version}`;
-    const options: LaunchOptions = {
+    return {
       os: "linux",
       headless: "virtual",
       geoip: true,
@@ -138,9 +137,6 @@ export class AllegroBrowser {
         "headers.Accept-Language": "pl,en-US;q=0.9,en;q=0.8",
       },
     };
-    if (this.env.ALLEGRO_PROXY) options.proxy = this.env.ALLEGRO_PROXY;
-
-    return options;
   }
 
   // A subdirectory, because the profile volume's mount point itself cannot be removed
