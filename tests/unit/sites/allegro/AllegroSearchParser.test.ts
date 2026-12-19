@@ -27,8 +27,11 @@ describe("AllegroSearchParser", () => {
     ]);
   });
 
-  it("keeps sponsored offers and lists an offerId once", () => {
-    const html = box([offer("1", "A", "10.00", true)]) + box([offer("1", "A", "10.00")]) + box([offer("2", "B", "20.00")]);
+  it("skips sponsored offers and lists an offerId once", () => {
+    const html =
+      box([offer("1", "A", "10.00", true), offer("3", "C", "5.00", true)]) +
+      box([offer("1", "A", "10.00")]) +
+      box([offer("2", "B", "20.00"), offer("2", "B", "20.00")]);
 
     expect(parser.getProducts(html).map(({ url }) => url)).toEqual([
       "https://allegro.pl/oferta/1",

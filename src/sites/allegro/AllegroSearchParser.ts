@@ -4,6 +4,7 @@ import type { FoundProduct } from "@/shared/on-demand/on-demand.types";
 
 type OfferNode = {
   offerId?: unknown;
+  isSponsored?: unknown;
   title?: { text?: unknown };
   price?: { mainPrice?: { amount?: unknown; currency?: unknown } };
 };
@@ -54,7 +55,9 @@ export class AllegroSearchParser {
     return nodes;
   }
 
-  private getProduct({ offerId, title, price }: OfferNode): FoundProduct | undefined {
+  // Sponsored offers are ads, often loosely matching the query; an offer listed also organically is kept
+  private getProduct({ offerId, isSponsored, title, price }: OfferNode): FoundProduct | undefined {
+    if (isSponsored === true) return;
     const amount = Number(price?.mainPrice?.amount);
     const name = title?.text;
     if (typeof offerId !== "string" || typeof name !== "string" || price?.mainPrice?.currency !== "PLN") return;
