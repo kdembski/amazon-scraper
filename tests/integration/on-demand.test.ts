@@ -55,7 +55,7 @@ describe("On-demand", () => {
       if (!unlocked) return ceneoBlockPage;
       return url === "/1" ? ceneoProduct : ceneoResults;
     });
-    serve("ceneo/search", { searches: [{ query: "Transcend SDC500S", requiredWords: [] }] });
+    serve("ceneo/search", { query: "Transcend SDC500S" });
 
     await run("ceneo", "search");
     const post = await world.backend.waitFor("POST", "ceneo/search/batch");
@@ -77,7 +77,7 @@ describe("On-demand", () => {
 
   it("serves a Skąpiec search", async () => {
     sites.respond(({ url }) => (url.startsWith("/szukaj") ? skapiecResults : skapiecProduct));
-    serve("skapiec/search", { searches: [{ query: "karta SD 128GB", requiredWords: [] }] });
+    serve("skapiec/search", { query: "karta SD 128GB" });
 
     await run("skapiec", "search");
     const post = await world.backend.waitFor("POST", "skapiec/search/batch");
@@ -131,7 +131,7 @@ describe("On-demand", () => {
 
   it("fails a request blocked on every proxy", async () => {
     sites.respond(() => '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>');
-    serve("ceneo/search", { searches: [{ query: "a", requiredWords: [] }] });
+    serve("ceneo/search", { query: "a" });
 
     await run("ceneo", "search");
     const post = await world.backend.waitFor("POST", "ceneo/search/batch");
@@ -142,7 +142,7 @@ describe("On-demand", () => {
 
   it("posts metrics with the site and the type", async () => {
     sites.respond(({ url }) => (url.startsWith("/szukaj") ? skapiecResults : skapiecProduct));
-    serve("skapiec/search", { searches: [{ query: "a", requiredWords: [] }] });
+    serve("skapiec/search", { query: "a" });
 
     await run("skapiec", "search");
     await world.backend.waitFor("POST", "skapiec/search/batch");
