@@ -33,6 +33,12 @@ describe("SearchRunner", () => {
     expect(getOffer).not.toHaveBeenCalled();
   });
 
+  it("sends the image of the product with its offer", async () => {
+    const { runner } = setup([{ ...product("a"), image: "https://img/a.jpg" }]);
+
+    expect(await runner.execute(input("a"), client)).toEqual({ offers: [{ ...offer("a"), image: "https://img/a.jpg" }] });
+  });
+
   it("passes its maxAttempts on", () => {
     const { pageScraper, runner } = setup();
 

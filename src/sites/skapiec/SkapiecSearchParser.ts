@@ -7,6 +7,7 @@ type JsonLdNode = {
   "@type"?: string;
   name?: string;
   url?: string;
+  image?: unknown;
   numberOfItems?: unknown;
   offers?: { lowPrice?: unknown; offerCount?: number; priceCurrency?: string };
 };
@@ -45,10 +46,11 @@ export class SkapiecSearchParser {
     return nodes;
   }
 
-  private getProduct({ name, url, offers }: JsonLdNode): FoundProduct | undefined {
+  private getProduct({ name, url, image, offers }: JsonLdNode): FoundProduct | undefined {
     if (!name || !url || offers?.priceCurrency !== "PLN" || typeof offers.lowPrice !== "number") return;
 
     const product: FoundProduct = { name: textContent(parseDocument(name)), url };
+    if (typeof image === "string") product.image = image;
     if (offers.offerCount !== undefined) product.offers = offers.offerCount;
     return product;
   }

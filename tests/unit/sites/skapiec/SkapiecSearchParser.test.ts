@@ -28,6 +28,13 @@ describe("SkapiecSearchParser", () => {
     expect(parser.getProducts(html)).toEqual([{ name: "Lexar", url }]);
   });
 
+  it("reads the image of a product", () => {
+    const image = "https://ocdn.eu/photo-offers-prod/offers/1.webp";
+    const html = itemList(1, [{ ...product("Lexar", { lowPrice: 121, priceCurrency: "PLN" }), image }]);
+
+    expect(parser.getProducts(html)).toEqual([{ name: "Lexar", url, image }]);
+  });
+
   it("skips non-PLN products, products without a price or a url and broken JSON", () => {
     const html =
       itemList(2, [product("Euro", { lowPrice: 10, priceCurrency: "EUR" }), product("Free", { priceCurrency: "PLN" }), { ...product("No url", { lowPrice: 1, priceCurrency: "PLN" }), url: undefined }]) +

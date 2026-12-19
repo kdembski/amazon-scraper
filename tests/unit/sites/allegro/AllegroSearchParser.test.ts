@@ -27,6 +27,18 @@ describe("AllegroSearchParser", () => {
     ]);
   });
 
+  it("reads the main thumbnail of an offer in size s360", () => {
+    const html = box([
+      { ...offer("1", "A", "10.00"), mainThumbnail: "https://a.allegroimg.com/original/11bdc6/6b10/A" },
+      { ...offer("2", "B", "10.00"), mainThumbnail: "https://a.allegroimg.com/s128/11bdc6/6b10/B" },
+    ]);
+
+    expect(parser.getProducts(html).map(({ image }) => image)).toEqual([
+      "https://a.allegroimg.com/s360/11bdc6/6b10/A",
+      "https://a.allegroimg.com/s360/11bdc6/6b10/B",
+    ]);
+  });
+
   it("skips sponsored offers and lists an offerId once", () => {
     const html =
       box([offer("1", "A", "10.00", true), offer("3", "C", "5.00", true)]) +

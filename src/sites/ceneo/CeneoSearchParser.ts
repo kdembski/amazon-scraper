@@ -11,7 +11,12 @@ export class CeneoSearchParser {
       const id = card.attribs["data-productid"];
       const price = Number(card.attribs["data-productminprice"]);
       const name = text(find(".cat-prod-row__name", card))?.replace(/\s+/g, " ").trim();
-      if (id && name && price > 0 && !name.startsWith("Oferta specjalna")) products.push({ name, url: `${BASE_URL}${id}` });
+      if (!id || !name || !(price > 0) || name.startsWith("Oferta specjalna")) continue;
+
+      const product: FoundProduct = { name, url: `${BASE_URL}${id}` };
+      const image = find(".cat-prod-row__foto img", card)?.attribs.src;
+      if (image) product.image = new URL(image, BASE_URL).href;
+      products.push(product);
     }
 
     return products;
