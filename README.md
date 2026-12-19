@@ -34,7 +34,7 @@ Copy `.env.example` to `.env` and fill it in:
 | `AMAZON_PDP_COUNT`, `AMAZON_PLP_COUNT`, `AMAZON_DETAILS_COUNT`, `CENEO_SEARCH_COUNT`, `SKAPIEC_SEARCH_COUNT`, `ALLEGRO_SEARCH_COUNT` | replicas per Docker Compose service (default 0; `ALLEGRO_SEARCH_COUNT` at most 1 per egress IP) |
 | `ALLEGRO_FIREFOX_VERSION` | Firefox version in the Allegro browser's User-Agent, keep it at the current release (default `162.0`) |
 | `ALLEGRO_PROXY` | optional: sticky residential Polish proxy for Allegro (`http://user:pass@host:port`); unset = the host's IP, which must be residential |
-| `ALLEGRO_PROFILE_DIR` | optional: browser profile directory (default `/data/allegro-profile`, a volume in `docker-compose.yml`) |
+| `ALLEGRO_PROFILE_DIR` | optional: directory holding the browser profile in `profile/` (default `/data/allegro-profile`, a volume in `docker-compose.yml`) |
 | `AMAZON_PDP_HEAP_MB`, `AMAZON_PLP_HEAP_MB` | optional: `--max-old-space-size` per replica in MB (default 2048 / 4096) |
 
 Locally:
