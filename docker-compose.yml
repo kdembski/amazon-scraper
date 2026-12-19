@@ -46,6 +46,7 @@ services:
       NAME: skapiec-search
   allegro-search:
     <<: *amazon-scraper
+    profiles: ["allegro"]
     image: amazon-scraper-browser
     build:
       context: .
