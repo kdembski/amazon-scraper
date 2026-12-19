@@ -15,8 +15,9 @@ export type OnDemandResult =
 
 export type PageResponse = { status: number; html: string };
 
-export type FoundProduct = { name: string; url: string; offers?: number };
 export type ProductOffer = { price: number; marketplace: string; url: string };
+// offer: already known from the search page, so the product page is not fetched
+export type FoundProduct = { name: string; url: string; offers?: number; offer?: ProductOffer };
 export type SearchOffer = Omit<FoundProduct, "url"> & ProductOffer;
 export type SearchQuery = { query: string; requiredWords: string[]; excludedWords?: string[] };
 export type SearchInput = { searches: SearchQuery[] };

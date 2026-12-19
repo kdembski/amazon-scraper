@@ -1,0 +1,66 @@
+import { parseDocument } from "htmlparser2";
+import { findAll, text } from "@/shared/utils/html";
+import type { FoundProduct } from "@/shared/on-demand/on-demand.types";
+
+type OfferNode = {
+  offerId?: unknown;
+  title?: { text?: unknown };
+  price?: { mainPrice?: { amount?: unknown; currency?: unknown } };
+};
+
+const BOX_SELECTOR = 'script[type="application/json"][data-serialize-box-id]';
+const OFFER_URL = "https://allegro.pl/oferta/";
+
+// Allegro embeds the listing as JSON in serialize boxes; DataDome answers with a device check
+// (redirects by itself) or a slider captcha, both served from captcha-delivery.com
+export class AllegroSearchParser {
+  getProducts(html: string): FoundProduct[] {
+    const products = new Map<string, FoundProduct>();
+    for (const node of this.getNodes(html)) {
+      const product = this.getProduct(node);
+      if (product && !products.has(product.url)) products.set(product.url, product);
+    }
+    return [...products.values()];
+  }
+
+  isListing(html: string) {
+    return findAll(BOX_SELECTOR, parseDocument(html)).length > 0;
+  }
+
+  isCaptcha(html: string) {
+    return html.includes('title="DataDome CAPTCHA"') || html.includes("'rt':'c'");
+  }
+
+  isDeviceCheck(html: string) {
+    return html.includes("captcha-delivery.com") && !this.isCaptcha(html);
+  }
+
+  private getNodes(html: string) {
+    const nodes: OfferNode[] = [];
+    const collect = (value: unknown) => {
+      if (typeof value !== "object" || value === null) return;
+
+      nodes.push(value as OfferNode);
+      Object.values(value).forEach(collect);
+    };
+
+    for (const script of findAll(BOX_SELECTOR, parseDocument(html))) {
+      try {
+        collect(JSON.parse(text(script) ?? ""));
+      } catch {
+        continue;
+      }
+    }
+    return nodes;
+  }
+
+  private getProduct({ offerId, title, price }: OfferNode): FoundProduct | undefined {
+    const amount = Number(price?.mainPrice?.amount);
+    const name = title?.text;
+    if (typeof offerId !== "string" || typeof name !== "string" || price?.mainPrice?.currency !== "PLN") return;
+    if (!(amount > 0)) return;
+
+    const url = `${OFFER_URL}${offerId}`;
+    return { name, url, offer: { price: amount, marketplace: "allegro", url } };
+  }
+}
