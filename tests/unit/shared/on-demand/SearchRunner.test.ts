@@ -25,6 +25,21 @@ const setup = (...results: (FoundProduct[] | Error)[]) => {
 };
 
 describe("SearchRunner", () => {
+  it("uses the product's own offer without fetching its page", async () => {
+    const own = { price: 99, marketplace: "allegro", url: "https://allegro.pl/oferta/1" };
+    const { getOffer, runner } = setup([{ name: "Bosch", url: own.url, offer: own }]);
+
+    expect(await runner.execute(input("a"), client)).toEqual({ offers: [{ name: "Bosch", ...own }] });
+    expect(getOffer).not.toHaveBeenCalled();
+  });
+
+  it("passes its maxAttempts on", () => {
+    const { pageScraper, runner } = setup();
+
+    expect(runner.maxAttempts).toBeUndefined();
+    expect(new SearchRunner(pageScraper, true, 1).maxAttempts).toBe(1);
+  });
+
   it("runs through a proxy unless direct", () => {
     const { pageScraper, runner } = setup();
 

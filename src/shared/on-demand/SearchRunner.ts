@@ -13,7 +13,8 @@ const PRODUCT_TIMEOUT_MS = 5 * 1000;
 export class SearchRunner implements OnDemandRunner {
   constructor(
     private pageScraper: SearchPageScraper,
-    readonly direct = false
+    readonly direct = false,
+    readonly maxAttempts?: number
   ) {}
 
   async execute({ searches }: SearchInput, client: OnDemandClient): Promise<SearchOutput> {
@@ -47,7 +48,9 @@ export class SearchRunner implements OnDemandRunner {
     return { offers };
   }
 
-  private async getOffer({ url, ...product }: FoundProduct, client: OnDemandClient): Promise<SearchOffer | undefined> {
+  private async getOffer({ url, offer: own, ...product }: FoundProduct, client: OnDemandClient): Promise<SearchOffer | undefined> {
+    if (own) return { ...product, ...own };
+
     const signal = AbortSignal.timeout(PRODUCT_TIMEOUT_MS);
     const offer = await raceAbort(this.pageScraper.getOffer(url, client), signal);
 

@@ -4,6 +4,8 @@ import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 export interface OnDemandRunner {
   // Clients without a proxy, over the server's own IP
   direct?: boolean;
+  // Attempts per request; default ON_DEMAND_MAX_ATTEMPTS
+  maxAttempts?: number;
 
   execute(input: unknown, client: OnDemandClient): Promise<unknown>;
 }

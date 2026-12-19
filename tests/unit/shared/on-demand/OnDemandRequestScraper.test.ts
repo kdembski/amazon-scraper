@@ -9,9 +9,9 @@ import type { MetricsService } from "@/shared/metrics/MetricsService";
 
 const request = { id: "r1", input: { queries: ["a"] } };
 
-const setup = (execute: OnDemandRunner["execute"], direct?: boolean) => {
+const setup = (execute: OnDemandRunner["execute"], direct?: boolean, maxAttempts?: number) => {
   let picks = 0;
-  const runner = { execute: vi.fn(execute), direct };
+  const runner = { execute: vi.fn(execute), direct, maxAttempts };
   const pool = { getUrl: vi.fn((direct?: boolean) => (direct ? undefined : `http://proxy${++picks}`)) };
   const resultSender = { ok: vi.fn(), failed: vi.fn() };
   const metrics = { increment: vi.fn(), gauge: vi.fn() };
@@ -67,6 +67,15 @@ describe("OnDemandRequestScraper", () => {
 
     expect(runner.execute).toHaveBeenCalledTimes(6);
     expect(resultSender.failed).toHaveBeenCalledWith("r1", "turnstile");
+  });
+
+  it("stops after the runner's maxAttempts", async () => {
+    const { requestScraper, runner, resultSender } = setup(blocked, true, 1);
+
+    await requestScraper.execute(request);
+
+    expect(runner.execute).toHaveBeenCalledTimes(1);
+    expect(resultSender.failed).toHaveBeenCalledWith("r1", "blocked");
   });
 
   it("does not retry a parse_error", async () => {

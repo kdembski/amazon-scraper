@@ -48,7 +48,7 @@ export class OnDemandRequestScraper {
       try {
         return await this.runner.execute(input, this.createClient(this.pool.getUrl(this.runner.direct)));
       } catch (e) {
-        const isLast = attempt === ON_DEMAND_MAX_ATTEMPTS || deadline.passed;
+        const isLast = attempt === (this.runner.maxAttempts ?? ON_DEMAND_MAX_ATTEMPTS) || deadline.passed;
         if (isLast || toOnDemandErrorCode(e) === "parse_error") throw e;
       }
     }
