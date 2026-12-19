@@ -8,7 +8,7 @@ Node.js/TypeScript (ESM) worker scraping Amazon through rotating proxies. Statel
 npm start -- [-s amazon|ceneo|skapiec] [-t pdp|plp|details|search]
 npx tsc --noEmit
 npm run test:unit | test:integration | test:e2e | test:e2e:docker | test:live
-docker compose up -d --build --remove-orphans
+docker compose up -d --build --remove-orphans  # COMPOSE_PROFILES=allegro adds allegro-search
 ```
 
 Tests: `src/a/X.ts` → `tests/unit/a/X.test.ts`, one file per source file. Builder tests use minimal HTML fragments (`tests/support/html.ts`); a selector change needs a new test case. Integration/e2e use fakes in `tests/support/fake/` (`FakeBackend`, `FakeAmazon`).

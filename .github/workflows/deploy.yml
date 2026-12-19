@@ -31,4 +31,5 @@ jobs:
             set -e
             cd ${{ matrix.server.path }}
             git pull --ff-only
+            if grep -Eqs '^ALLEGRO_SEARCH_COUNT=[1-9]' .env; then export COMPOSE_PROFILES=allegro; fi
             docker compose up -d --build --remove-orphans

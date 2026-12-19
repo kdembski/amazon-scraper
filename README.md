@@ -31,7 +31,7 @@ Copy `.env.example` to `.env` and fill it in:
 | `PROXY_API_KEY`, `PROXY_API_KEY2` | Webshare API keys |
 | `PROXY_LIST_URL` | optional: own proxy list instead of Webshare |
 | `NAME`, `NAME_PREFIX` | scraper name (local runs; Docker Compose sets it per service) |
-| `AMAZON_PDP_COUNT`, `AMAZON_PLP_COUNT`, `AMAZON_DETAILS_COUNT`, `CENEO_SEARCH_COUNT`, `SKAPIEC_SEARCH_COUNT`, `ALLEGRO_SEARCH_COUNT` | replicas per Docker Compose service (default 0; `ALLEGRO_SEARCH_COUNT` at most 1 per egress IP) |
+| `AMAZON_PDP_COUNT`, `AMAZON_PLP_COUNT`, `AMAZON_DETAILS_COUNT`, `CENEO_SEARCH_COUNT`, `SKAPIEC_SEARCH_COUNT`, `ALLEGRO_SEARCH_COUNT` | replicas per Docker Compose service (default 0; `ALLEGRO_SEARCH_COUNT` at most 1 per egress IP, and the deploy builds and starts `allegro-search` only where it is at least 1) |
 | `ALLEGRO_FIREFOX_VERSION` | Firefox version in the Allegro browser's User-Agent, keep it at the current release (default `162.0`) |
 | `ALLEGRO_PROFILE_DIR` | optional: directory holding the browser profile in `profile/` (default `/data/allegro-profile`, a volume in `docker-compose.yml`) |
 | `AMAZON_PDP_HEAP_MB`, `AMAZON_PLP_HEAP_MB` | optional: `--max-old-space-size` per replica in MB (default 2048 / 4096) |
@@ -49,6 +49,7 @@ Docker:
 
 ```bash
 docker compose up -d --build --remove-orphans
+COMPOSE_PROFILES=allegro docker compose up -d --build --remove-orphans  # with allegro-search
 ```
 
 Type check and tests:
