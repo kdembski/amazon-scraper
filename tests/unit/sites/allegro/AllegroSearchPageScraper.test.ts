@@ -25,7 +25,7 @@ describe("AllegroSearchPageScraper", () => {
         offer: { price: 245.13, marketplace: "allegro", url: "https://allegro.pl/oferta/7" },
       },
     ]);
-    expect(browser.getPage).toHaveBeenCalledWith("https://allegro.pl/listing?string=bosch+wiertarka");
+    expect(browser.getPage).toHaveBeenCalledWith("https://allegro.pl/listing?string=bosch+wiertarka&stan=nowe");
     expect(metrics.increment).toHaveBeenCalledWith("responses", { outcome: "data" });
   });
 

@@ -53,18 +53,28 @@ export class AllegroBrowser {
   }
 
   async reset() {
-    const context = this.context;
-    this.context = undefined;
-    await context?.then((value) => value.close()).catch(() => undefined);
+    await this.close();
     await this.removeProfile(this.getProfileDir());
   }
 
-  private async read(url: string) {
-    const fresh = !this.context;
-    const page = await this.getContextPage();
-    if (fresh) await this.open(page, HOME_URL);
+  private async close() {
+    const context = this.context;
+    this.context = undefined;
+    await context?.then((value) => value.close()).catch(() => undefined);
+  }
 
-    return this.open(page, url);
+  private async read(url: string) {
+    try {
+      const fresh = !this.context;
+      const page = await this.getContextPage();
+      if (fresh) await this.open(page, HOME_URL);
+
+      return await this.open(page, url);
+    } catch (e) {
+      // A crashed or hung tab keeps the context open, so only a relaunch recovers it
+      if (!(e instanceof OnDemandError)) await this.close();
+      throw e;
+    }
   }
 
   private async getContextPage(): Promise<Page> {
@@ -92,8 +102,14 @@ export class AllegroBrowser {
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS, referer: HOME_URL });
 
     let html = await page.content();
-    for (let waited = 0; this.parser.isDeviceCheck(html) && waited < DEVICE_CHECK_MS; waited += 1000) {
+    let waited = 0;
+    for (; this.parser.isDeviceCheck(html) && waited < DEVICE_CHECK_MS; waited += 1000) {
       await this.wait(1000);
+      // content() throws while the device check redirects
+      html = await page.content().catch(() => html);
+    }
+    if (waited && !this.parser.isDeviceCheck(html)) {
+      await page.waitForLoadState("domcontentloaded");
       html = await page.content();
     }
 
@@ -127,7 +143,8 @@ export class AllegroBrowser {
     return options;
   }
 
+  // A subdirectory, because the profile volume's mount point itself cannot be removed
   private getProfileDir() {
-    return this.env.ALLEGRO_PROFILE_DIR ?? "/data/allegro-profile";
+    return `${this.env.ALLEGRO_PROFILE_DIR ?? "/data/allegro-profile"}/profile`;
   }
 }

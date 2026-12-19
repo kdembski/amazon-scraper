@@ -17,7 +17,8 @@ export class AllegroSearchPageScraper implements SearchPageScraper {
   ) {}
 
   async search(query: string) {
-    const html = await this.getPage(`${LISTING_URL}${toSearchQuery(query)}`);
+    // New items only, like the shops on Ceneo and Skąpiec
+    const html = await this.getPage(`${LISTING_URL}${toSearchQuery(query)}&stan=nowe`);
     if (!this.parser.isListing(html)) {
       this.count("blocked");
       throw new OnDemandError("blocked");

@@ -10,6 +10,7 @@ const fakeContext = (contents: string[]) => {
   const page = {
     goto: vi.fn(async () => null),
     content: vi.fn(async () => contents.shift() ?? LISTING),
+    waitForLoadState: vi.fn(async () => undefined),
   };
   const context = {
     pages: () => [page],
@@ -51,10 +52,26 @@ describe("AllegroBrowser", () => {
   });
 
   it("waits for the device check to redirect", async () => {
-    const { browser, wait } = setup([LISTING, DEVICE_CHECK, DEVICE_CHECK, "<p>ok</p>" + LISTING]);
+    const { browser, wait } = setup([LISTING, DEVICE_CHECK, DEVICE_CHECK, "<p>loading</p>", "<p>ok</p>" + LISTING]);
 
     expect(await browser.getPage("https://allegro.pl/listing?string=a")).toBe("<p>ok</p>" + LISTING);
     expect(wait).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads the page only after the redirect from the device check has loaded", async () => {
+    const { browser, page } = setup([LISTING, DEVICE_CHECK]);
+    page.content
+      .mockResolvedValueOnce(LISTING)
+      .mockResolvedValueOnce(DEVICE_CHECK)
+      .mockRejectedValueOnce(new Error("Unable to retrieve content because the page is navigating"))
+      .mockResolvedValueOnce("<p>half</p>")
+      .mockResolvedValueOnce(LISTING);
+    page.waitForLoadState.mockImplementation(async () => {
+      page.content.mockReset().mockResolvedValue(LISTING);
+    });
+
+    await expect(browser.getPage("https://allegro.pl/listing?string=a")).resolves.toBe(LISTING);
+    expect(page.waitForLoadState).toHaveBeenCalledWith("domcontentloaded");
   });
 
   it("throws blocked when the device check never redirects", async () => {
@@ -70,7 +87,7 @@ describe("AllegroBrowser", () => {
 
     await expect(browser.getPage("https://allegro.pl/listing?string=a")).rejects.toMatchObject({ code: "captcha" });
     expect(context.close).toHaveBeenCalled();
-    expect(removeProfile).toHaveBeenCalledWith("/data/allegro-profile");
+    expect(removeProfile).toHaveBeenCalledWith("/data/allegro-profile/profile");
 
     await browser.getPage("https://allegro.pl/listing?string=b");
     expect(launch).toHaveBeenCalledTimes(2);
@@ -112,12 +129,17 @@ describe("AllegroBrowser", () => {
     expect(urls(page).at(-1)).toBe("https://allegro.pl/listing?string=b");
   });
 
-  it("keeps serving after a failed page", async () => {
-    const { browser, page } = setup();
+  it("closes the browser after a failed page and launches it again with the same profile", async () => {
+    const { browser, page, context, launch, removeProfile } = setup();
     page.goto.mockImplementationOnce(async () => null).mockRejectedValueOnce(new Error("timeout"));
 
     await expect(browser.getPage("https://allegro.pl/listing?string=a")).rejects.toThrow("timeout");
+    expect(context.close).toHaveBeenCalled();
+    expect(removeProfile).not.toHaveBeenCalled();
+
     await expect(browser.getPage("https://allegro.pl/listing?string=b")).resolves.toBe(LISTING);
+    expect(launch).toHaveBeenCalledTimes(2);
+    expect(urls(page).at(-2)).toBe("https://allegro.pl/");
   });
 
   it("launches with the proven configuration", async () => {
@@ -132,7 +154,7 @@ describe("AllegroBrowser", () => {
       geoip: true,
       locale: "pl-PL",
       persistent_context: true,
-      user_data_dir: "/data/allegro-profile",
+      user_data_dir: "/data/allegro-profile/profile",
       config: {
         "navigator.userAgent": ua,
         "headers.User-Agent": ua,
@@ -152,11 +174,11 @@ describe("AllegroBrowser", () => {
 
     expect(launch).toHaveBeenCalledWith(
       expect.objectContaining({
-        user_data_dir: "/tmp/p",
+        user_data_dir: "/tmp/p/profile",
         proxy: "http://u:p@proxy:1",
         config: expect.objectContaining({ "headers.User-Agent": expect.stringContaining("rv:163.0) Gecko/20100101 Firefox/163.0") }),
       })
     );
-    expect(removeProfile).toHaveBeenCalledWith("/tmp/p");
+    expect(removeProfile).toHaveBeenCalledWith("/tmp/p/profile");
   });
 });
