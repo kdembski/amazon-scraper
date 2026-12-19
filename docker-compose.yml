@@ -44,6 +44,23 @@ services:
     command: ["-s", "skapiec", "-t", "search"]
     environment:
       NAME: skapiec-search
+  allegro-search:
+    <<: *amazon-scraper
+    image: amazon-scraper-browser
+    build:
+      context: .
+      dockerfile: Dockerfile.browser
+    deploy:
+      replicas: ${ALLEGRO_SEARCH_COUNT:-0}
+    command: ["-s", "allegro", "-t", "search"]
+    shm_size: 2gb
+    volumes:
+      - allegro-profile:/data/allegro-profile
+    environment:
+      NAME: allegro-search
+
+volumes:
+  allegro-profile:
 
 networks:
   default:
