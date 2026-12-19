@@ -145,10 +145,10 @@ describe("SearchRunner", () => {
   });
 
   it("drops products without a wanted offer or with a failed page", async () => {
-    const { getOffer, runner } = setup([{ ...product("Amazon only"), offers: 1 }, product("Failed"), { ...product("Lexar"), offers: 4 }]);
+    const { getOffer, runner } = setup([product("Amazon only"), product("Failed"), product("Lexar")]);
     getOffer.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new OnDemandError("blocked"));
 
-    expect(await runner.execute(input("a"), client)).toEqual({ offers: [{ ...offer("Lexar"), offers: 4 }] });
+    expect(await runner.execute(input("a"), client)).toEqual({ offers: [offer("Lexar")] });
   });
 
   it("returns no offers when no product has a wanted one", async () => {

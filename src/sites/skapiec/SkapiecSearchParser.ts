@@ -9,7 +9,7 @@ type JsonLdNode = {
   url?: string;
   image?: unknown;
   numberOfItems?: unknown;
-  offers?: { lowPrice?: unknown; offerCount?: number; priceCurrency?: string };
+  offers?: { lowPrice?: unknown; priceCurrency?: string };
 };
 
 // Skąpiec lists its search results as JSON-LD products with an AggregateOffer each, nested in an ItemList
@@ -51,7 +51,6 @@ export class SkapiecSearchParser {
 
     const product: FoundProduct = { name: textContent(parseDocument(name)), url };
     if (typeof image === "string") product.image = image;
-    if (offers.offerCount !== undefined) product.offers = offers.offerCount;
     return product;
   }
 }

@@ -31,7 +31,7 @@ Goal: fetch pages the backend's deal check asks for (Amazon product details, Cen
 Layers as in PDP: `OnDemandScraper` (≈ `AmazonPdpScraper`) → `OnDemandRequestScraper` (≈ `AmazonPdpAdScraper`) → runner / page scraper (≈ `AmazonPdpCountryScraper`) → `OnDemandClient` (≈ `ScrapingClient`) → `OnDemandHttp2Endpoint` (≈ `Http2Endpoint`) → `ShopConnector`; results via `OnDemandResultSender` (≈ `AmazonPdpResultSender`).
 
 Request: `{ id, input, timeoutMs }` (`timeoutMs`: time left until the backend's 30 s timeout, counted from queueing, at handout). Inputs: `details` `{ asin, tld }`, `search` `{ searches: [{ query, requiredWords: string[], excludedWords?: string[] }] }`.
-Result: `{ id, status: "ok", output }` or `{ id, status: "failed", error }`. Outputs: `details` `{ brand, model, quantity, used, color, size, weight, capacity, gtin, other }` (see Amazon details), `search` `{ offers: [{ name, price, marketplace, url, image?, offers? }] }`.
+Result: `{ id, status: "ok", output }` or `{ id, status: "failed", error }`. Outputs: `details` `{ brand, model, quantity, used, color, size, weight, capacity, gtin, other }` (see Amazon details), `search` `{ offers: [{ name, price, marketplace, url, image? }] }`.
 `error`: `blocked`, `turnstile`, `captcha`, `timeout`, `network`, `http_<status>`, `parse_error`.
 
 ## Flow

@@ -83,7 +83,7 @@ describe("On-demand", () => {
     const post = await world.backend.waitFor("POST", "skapiec/search/batch");
 
     expect(post.body.results).toEqual([
-      { id: "r1", status: "ok", output: { offers: [{ name: "Lexar 128GB", price: 125, marketplace: "empik", url: "https://www.skapiec.pl/site/red/1/1/1", offers: 4 }] } },
+      { id: "r1", status: "ok", output: { offers: [{ name: "Lexar 128GB", price: 125, marketplace: "empik", url: "https://www.skapiec.pl/site/red/1/1/1" }] } },
     ]);
     expect(sites.requests[0]).toMatchObject({ host: "www.skapiec.pl", url: "/szukaj?query=karta+SD+128GB" });
   });
