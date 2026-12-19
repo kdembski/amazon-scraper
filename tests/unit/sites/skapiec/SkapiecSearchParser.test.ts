@@ -19,13 +19,14 @@ describe("SkapiecSearchParser", () => {
   it("reads PLN products nested in the item list", () => {
     const html = itemList(376, [product("SanDisk &amp; Co", { lowPrice: 171.99, priceCurrency: "PLN", offerCount: 12 })]);
 
-    expect(parser.getProducts(html)).toEqual([{ name: "SanDisk & Co", url, offers: 12 }]);
+    expect(parser.getProducts(html)).toEqual([{ name: "SanDisk & Co", url }]);
   });
 
-  it("leaves out the offer count when there is none", () => {
-    const html = itemList(1, [product("Lexar", { lowPrice: 121, priceCurrency: "PLN" })]);
+  it("reads the image of a product", () => {
+    const image = "https://ocdn.eu/photo-offers-prod/offers/1.webp";
+    const html = itemList(1, [{ ...product("Lexar", { lowPrice: 121, priceCurrency: "PLN" }), image }]);
 
-    expect(parser.getProducts(html)).toEqual([{ name: "Lexar", url }]);
+    expect(parser.getProducts(html)).toEqual([{ name: "Lexar", url, image }]);
   });
 
   it("skips non-PLN products, products without a price or a url and broken JSON", () => {

@@ -6,11 +6,13 @@ type OfferNode = {
   offerId?: unknown;
   isSponsored?: unknown;
   title?: { text?: unknown };
+  mainThumbnail?: unknown;
   price?: { mainPrice?: { amount?: unknown; currency?: unknown } };
 };
 
 const BOX_SELECTOR = 'script[type="application/json"][data-serialize-box-id]';
 const OFFER_URL = "https://allegro.pl/oferta/";
+const IMAGE_SIZE = "s360";
 
 // Allegro embeds the listing as JSON in serialize boxes; DataDome answers with a device check
 // (redirects by itself) or a slider captcha, both served from captcha-delivery.com
@@ -56,7 +58,7 @@ export class AllegroSearchParser {
   }
 
   // Sponsored offers are ads, often loosely matching the query; an offer listed also organically is kept
-  private getProduct({ offerId, isSponsored, title, price }: OfferNode): FoundProduct | undefined {
+  private getProduct({ offerId, isSponsored, title, mainThumbnail, price }: OfferNode): FoundProduct | undefined {
     if (isSponsored === true) return;
     const amount = Number(price?.mainPrice?.amount);
     const name = title?.text;
@@ -64,6 +66,8 @@ export class AllegroSearchParser {
     if (!(amount > 0)) return;
 
     const url = `${OFFER_URL}${offerId}`;
-    return { name, url, offer: { price: amount, marketplace: "allegro", url } };
+    const product: FoundProduct = { name, url, offer: { price: amount, marketplace: "allegro", url } };
+    if (typeof mainThumbnail === "string") product.image = mainThumbnail.replace(/\/(original|s\d+)\//, `/${IMAGE_SIZE}/`);
+    return product;
   }
 }

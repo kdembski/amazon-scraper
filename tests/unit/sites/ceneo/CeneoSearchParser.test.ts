@@ -16,6 +16,17 @@ describe("CeneoSearchParser", () => {
     ]);
   });
 
+  it("reads the photo of a row as an absolute url", () => {
+    const html = row("Lexar", "121").replace(
+      '<div class="cat-prod-row__body">',
+      '<div class="cat-prod-row__body"><div class="cat-prod-row__foto"><a href="/1"><img src="//image.ceneostatic.pl/data/products/1/f-lexar.jpg" /></a></div>'
+    );
+
+    expect(parser.getProducts(html)).toEqual([
+      { name: "Lexar", url: "https://www.ceneo.pl/1", image: "https://image.ceneostatic.pl/data/products/1/f-lexar.jpg" },
+    ]);
+  });
+
   it("skips rows without a name, an id or a numeric price", () => {
     const html = `${row("", "10")}${row("Bad", "abc")}${row("No id", "10", "")}<div class="cat-prod-row"><strong class="cat-prod-row__name">No price</strong></div>`;
 
