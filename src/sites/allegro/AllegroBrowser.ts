@@ -1,0 +1,133 @@
+import { rm } from "node:fs/promises";
+import type { BrowserContext, Page } from "playwright-core";
+import { OnDemandError } from "@/shared/on-demand/OnDemandError";
+import { sleep } from "@/shared/utils/sleep";
+import { AllegroSearchParser } from "@/sites/allegro/AllegroSearchParser";
+
+type LaunchOptions = {
+  os: "linux";
+  headless: "virtual";
+  geoip: true;
+  locale: string;
+  user_data_dir: string;
+  executable_path: string;
+  config: Record<string, string>;
+  proxy?: string;
+};
+type Launch = (options: LaunchOptions) => Promise<BrowserContext>;
+
+export const DEVICE_CHECK_MS = 15_000;
+const HOME_URL = "https://allegro.pl/";
+const PAGE_TIMEOUT_MS = 30_000;
+
+// camoufox-js is an optional dependency, present only in the browser image
+const launchCamoufox: Launch = async (options) => (await import("camoufox-js")).Camoufox(options);
+
+// One long-lived Camoufox profile in one tab, pages read one at a time. DataDome passes this browser only with the
+// User-Agent of the current Firefox release; a slider captcha means the profile is burnt, a fresh one passes.
+export class AllegroBrowser {
+  private static instance: AllegroBrowser;
+  private context?: Promise<BrowserContext>;
+  private last: Promise<unknown> = Promise.resolve();
+
+  constructor(
+    private launch: Launch = launchCamoufox,
+    private parser = new AllegroSearchParser(),
+    private removeProfile = (dir: string) => rm(dir, { recursive: true, force: true }),
+    private env: Record<string, string | undefined> = process.env,
+    private wait = sleep
+  ) {}
+
+  public static getInstance(): AllegroBrowser {
+    if (!AllegroBrowser.instance) {
+      AllegroBrowser.instance = new AllegroBrowser();
+    }
+
+    return AllegroBrowser.instance;
+  }
+
+  getPage(url: string): Promise<string> {
+    const run = this.last.then(() => this.read(url));
+    this.last = run.catch(() => undefined);
+    return run;
+  }
+
+  async reset() {
+    const context = this.context;
+    this.context = undefined;
+    await context?.then((value) => value.close()).catch(() => undefined);
+    await this.removeProfile(this.getProfileDir());
+  }
+
+  private async read(url: string) {
+    const fresh = !this.context;
+    const page = await this.getContextPage();
+    if (fresh) await this.open(page, HOME_URL);
+
+    return this.open(page, url);
+  }
+
+  private async getContextPage(): Promise<Page> {
+    this.context ??= this.start();
+    const context = await this.context;
+
+    return context.pages()[0] ?? (await context.newPage());
+  }
+
+  private start() {
+    const started = this.launch(this.getOptions()).then((context) => {
+      context.on("close", () => {
+        if (this.context === started) this.context = undefined;
+      });
+      return context;
+    });
+    started.catch(() => {
+      if (this.context === started) this.context = undefined;
+    });
+
+    return started;
+  }
+
+  private async open(page: Page, url: string) {
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS, referer: HOME_URL });
+
+    let html = await page.content();
+    for (let waited = 0; this.parser.isDeviceCheck(html) && waited < DEVICE_CHECK_MS; waited += 1000) {
+      await this.wait(1000);
+      html = await page.content();
+    }
+
+    if (this.parser.isCaptcha(html)) {
+      await this.reset();
+      throw new OnDemandError("captcha");
+    }
+    if (this.parser.isDeviceCheck(html)) throw new OnDemandError("blocked");
+
+    return html;
+  }
+
+  private getOptions(): LaunchOptions {
+    const version = this.env.ALLEGRO_FIREFOX_VERSION ?? "162.0";
+    const userAgent = `Mozilla/5.0 (X11; Linux x86_64; rv:${version}) Gecko/20100101 Firefox/${version}`;
+    const options: LaunchOptions = {
+      os: "linux",
+      headless: "virtual",
+      geoip: true,
+      locale: "pl-PL",
+      user_data_dir: this.getProfileDir(),
+      executable_path: this.env.ALLEGRO_BROWSER_PATH ?? "/opt/camoucat/camoucat",
+      config: {
+        "navigator.userAgent": userAgent,
+        "headers.User-Agent": userAgent,
+        "headers.Accept-Language": "pl,en-US;q=0.9,en;q=0.8",
+      },
+    };
+    if (this.env.ALLEGRO_PROXY) options.proxy = this.env.ALLEGRO_PROXY;
+
+    return options;
+  }
+
+  private getProfileDir() {
+    return this.env.ALLEGRO_PROFILE_DIR ?? "/data/allegro-profile";
+  }
+}
