@@ -10,6 +10,7 @@ import { SiteScraper } from "@/shared/interfaces/SiteScraper";
 import { AmazonDetailsScraper } from "@/sites/amazon/details/AmazonDetailsScraper";
 import { CeneoSearchScraper } from "@/sites/ceneo/CeneoSearchScraper";
 import { SkapiecSearchScraper } from "@/sites/skapiec/SkapiecSearchScraper";
+import { AllegroSearchScraper } from "@/sites/allegro/AllegroSearchScraper";
 
 const sites: Record<Site, Partial<Record<Type, () => SiteScraper>>> = {
   amazon: {
@@ -19,6 +20,7 @@ const sites: Record<Site, Partial<Record<Type, () => SiteScraper>>> = {
   },
   ceneo: { search: () => new CeneoSearchScraper() },
   skapiec: { search: () => new SkapiecSearchScraper() },
+  allegro: { search: () => new AllegroSearchScraper() },
 };
 
 export async function createScraper(): Promise<SiteScraper> {

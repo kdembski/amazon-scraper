@@ -1,0 +1,25 @@
+import { describe, expect, it, vi } from "vitest";
+import { ApiService } from "@/shared/backend/ApiService";
+import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
+import type { OnDemandRunner } from "@/shared/interfaces/OnDemandRunner";
+import { AllegroSearchScraper } from "@/sites/allegro/AllegroSearchScraper";
+
+describe("AllegroSearchScraper", () => {
+  it("polls allegro/search as allegro", async () => {
+    vi.spyOn(ScraperConfigService.getInstance(), "get").mockReturnValue({ concurrency: 1, rps: 0, batchSize: 1 });
+    const get = vi.spyOn(ApiService.getInstance(), "get").mockResolvedValue([]);
+    const scraper = new AllegroSearchScraper({} as OnDemandRunner);
+
+    await scraper.scrape();
+
+    expect(scraper.site).toBe("allegro");
+    expect(get).toHaveBeenCalledWith("allegro/search/scrap?batchSize=1");
+  });
+
+  it("searches direct in one attempt", () => {
+    const scraper = new AllegroSearchScraper() as unknown as { requestScraper: { runner: OnDemandRunner } };
+
+    expect(scraper.requestScraper.runner.direct).toBe(true);
+    expect(scraper.requestScraper.runner.maxAttempts).toBe(1);
+  });
+});

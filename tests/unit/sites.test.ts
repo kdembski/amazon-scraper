@@ -97,6 +97,7 @@ describe("createScraper", () => {
   it.each([
     ["ceneo", "search", "ceneo/search"],
     ["skapiec", "search", "skapiec/search"],
+    ["allegro", "search", "allegro/search"],
     ["amazon", "details", "amazon/details"],
   ] as const)("returns the on-demand scraper of %s %s", async (site, type, path) => {
     setup(type, site);

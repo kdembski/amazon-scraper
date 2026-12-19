@@ -45,8 +45,8 @@ describe("ArgsService", () => {
     });
 
     it("throws on an unknown site", () => {
-      setArgs("-s", "allegro");
-      expect(() => args.getSiteFlag()).toThrow("Unknown site: allegro");
+      setArgs("-s", "olx");
+      expect(() => args.getSiteFlag()).toThrow("Unknown site: olx");
     });
   });
 
