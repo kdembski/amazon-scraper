@@ -29,6 +29,13 @@ describe("SkapiecSearchParser", () => {
     expect(parser.getProducts(html)).toEqual([{ name: "Lexar", url, image }]);
   });
 
+  it("reads an http image over https", () => {
+    const image = "http://ocdn.eu/skapiec-products/images/1.jpg";
+    const html = itemList(1, [{ ...product("Lexar", { lowPrice: 121, priceCurrency: "PLN" }), image }]);
+
+    expect(parser.getProducts(html)[0].image).toBe("https://ocdn.eu/skapiec-products/images/1.jpg");
+  });
+
   it("skips non-PLN products, products without a price or a url and broken JSON", () => {
     const html =
       itemList(2, [product("Euro", { lowPrice: 10, priceCurrency: "EUR" }), product("Free", { priceCurrency: "PLN" }), { ...product("No url", { lowPrice: 1, priceCurrency: "PLN" }), url: undefined }]) +

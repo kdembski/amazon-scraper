@@ -57,6 +57,12 @@ describe("AllegroSearchParser", () => {
     expect(parser.getProducts(box([euro, offer("2", "B", "abc")]))).toEqual([]);
   });
 
+  it("returns no products when Allegro shows only similar offers", () => {
+    const html = `<h4 class="mp4t_0">Znaleźliśmy podobne oferty</h4>${box([offer("1", "A", "10.00")])}`;
+
+    expect(parser.getProducts(html)).toEqual([]);
+  });
+
   it("ignores a box that is not JSON", () => {
     expect(parser.getProducts(box("{"))).toEqual([]);
   });
