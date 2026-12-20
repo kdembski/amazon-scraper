@@ -50,7 +50,7 @@ export class SkapiecSearchParser {
     if (!name || !url || offers?.priceCurrency !== "PLN" || typeof offers.lowPrice !== "number") return;
 
     const product: FoundProduct = { name: textContent(parseDocument(name)), url };
-    if (typeof image === "string") product.image = image;
+    if (typeof image === "string") product.image = image.replace(/^http:/, "https:");
     return product;
   }
 }
