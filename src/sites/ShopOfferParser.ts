@@ -3,7 +3,7 @@ import { find, findAll, text } from "@/shared/utils/html";
 import type { ProductOffer } from "@/shared/on-demand/on-demand.types";
 import { toMarketplace } from "@/sites/toMarketplace";
 
-type Selectors = { offer: string; shop: string; price: string; link: string };
+type Selectors = { offer: string; shop: string; price: string };
 
 // Shop offers of a price comparison's product page; a shop is a logo with its name as alt, or the name alone
 export class ShopOfferParser {
@@ -17,8 +17,7 @@ export class ShopOfferParser {
 
       const shop = find(this.selectors.shop, offer);
       const name = (shop && find("img", shop)?.attribs.alt) || text(shop) || "";
-      const link = find(this.selectors.link, offer)?.attribs.href ?? "";
-      offers.push({ price, marketplace: toMarketplace(name), url: new URL(link, pageUrl).href });
+      offers.push({ price, marketplace: toMarketplace(name), url: pageUrl });
     }
 
     return offers;

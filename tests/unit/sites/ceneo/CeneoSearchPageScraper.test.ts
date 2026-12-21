@@ -96,7 +96,7 @@ describe("CeneoSearchPageScraper", () => {
       page(amazon)
     );
 
-    expect(await getOffer()).toEqual({ price: 1163.72, marketplace: "allegro", url: "https://www.ceneo.pl/Click/Offer/?e=allegro.pl" });
+    expect(await getOffer()).toEqual({ price: 1163.72, marketplace: "allegro", url: "https://www.ceneo.pl/1" });
     expect(await getOffer()).toEqual({ price: 99, marketplace: "other", url: "https://www.ceneo.pl/1" });
     expect(await getOffer()).toBeUndefined();
     expect(client.get).toHaveBeenCalledWith("https://www.ceneo.pl/1", { referer: "https://www.ceneo.pl/" });

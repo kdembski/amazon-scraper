@@ -34,7 +34,6 @@ export class CeneoSearchPageScraper implements SearchPageScraper {
       offer: ".product-offers__list__item",
       shop: ".store-logo, .displayed-shop-name",
       price: ".product-offer__product__price .price",
-      link: "a.go-to-shop",
     })
   ) {}
 

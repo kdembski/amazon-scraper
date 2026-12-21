@@ -19,7 +19,6 @@ export class SkapiecSearchPageScraper implements SearchPageScraper {
       offer: ".product-offer",
       shop: ".product-offer__logo_and_rating__logo",
       price: ".product-offer__pricing-and-cta__price",
-      link: "a.product-offer__link",
     })
   ) {}
 
