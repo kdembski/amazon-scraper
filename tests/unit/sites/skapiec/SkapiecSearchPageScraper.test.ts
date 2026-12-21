@@ -57,8 +57,8 @@ describe("SkapiecSearchPageScraper", () => {
       page(amazon)
     );
 
-    expect(await getOffer()).toEqual({ price: 1039.1, marketplace: "allegro", url: "https://www.skapiec.pl/site/red/1/1/1?rc=1&badge=1" });
-    expect(await getOffer()).toEqual({ price: 499.9, marketplace: "other", url: "https://www.skapiec.pl/site/red/1/1/1?rc=1&badge=1" });
+    expect(await getOffer()).toEqual({ price: 1039.1, marketplace: "allegro", url: "https://www.skapiec.pl/site/cat/1/comp/1" });
+    expect(await getOffer()).toEqual({ price: 499.9, marketplace: "other", url: "https://www.skapiec.pl/site/cat/1/comp/1" });
     expect(await getOffer()).toBeUndefined();
     expect(client.get).toHaveBeenCalledWith("https://www.skapiec.pl/site/cat/1/comp/1", { referer: "https://www.skapiec.pl/" });
   });
