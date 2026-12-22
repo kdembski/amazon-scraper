@@ -27,6 +27,32 @@ describe("CeneoSearchParser", () => {
     ]);
   });
 
+  it("reads the rating, recent purchases, shop count and parameters of a row", () => {
+    const html = row("Sony WH-1000XM5", "1047")
+      .replace('data-productminprice="1047"', 'data-productminprice="1047" data-productrecentlypurchased="20"')
+      .replace(
+        "</strong>",
+        `</strong><div class="prod-review"><span class="product-score"> 4,9 <span class="screen-reader-text"> / <span>5</span></span></span>
+        <span class="prod-review__qo"><a href="/1">11 opinii</a></span></div>
+        <ul class="prod-params cat-prod-row__params"><li> Rodzaj: <a href="/x">Wokółuszne</a> </li><li> Czas pracy: <strong>30 h</strong> </li></ul>
+        <span class="shop-numb">w 7 sklepach</span>`
+      );
+
+    expect(parser.getProducts(html)).toEqual([
+      {
+        name: "Sony WH-1000XM5",
+        url: "https://www.ceneo.pl/1",
+        rating: { average: 4.9, count: 11 },
+        recentlyBought: 20,
+        offerCount: 7,
+        parameters: [
+          { name: "Rodzaj", values: ["Wokółuszne"] },
+          { name: "Czas pracy", values: ["30 h"] },
+        ],
+      },
+    ]);
+  });
+
   it("skips rows without a name, an id or a numeric price", () => {
     const html = `${row("", "10")}${row("Bad", "abc")}${row("No id", "10", "")}<div class="cat-prod-row"><strong class="cat-prod-row__name">No price</strong></div>`;
 

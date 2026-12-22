@@ -1,3 +1,4 @@
+import _ from "lodash";
 import { describe, expect, it } from "vitest";
 import { AllegroSearchParser } from "@/sites/allegro/AllegroSearchParser";
 
@@ -37,6 +38,50 @@ describe("AllegroSearchParser", () => {
       "https://a.allegroimg.com/s360/11bdc6/6b10/A",
       "https://a.allegroimg.com/s360/11bdc6/6b10/B",
     ]);
+  });
+
+  it("reads two additional photos, rating, popularity, offer count and parameters", () => {
+    const photo = (id: string) => ({ small: `https://a.allegroimg.com/s64/${id}/A`, medium: `https://a.allegroimg.com/s360/${id}/A` });
+    const html = box([
+      {
+        ...offer("1", "A", "10.00"),
+        photos: [photo("p0"), photo("p1"), photo("p2"), photo("p3")],
+        productReview: { rating: { average: "4.50", count: 14 } },
+        productPopularity: { label: "62 osoby kupiły ostatnio" },
+        productOffersCount: 3,
+        parameters: [
+          { name: "Płeć", values: ["chłopcy", "dziewczynki"], highlight: false },
+          { name: "Długość", values: ["45 cm"], highlight: false },
+        ],
+      },
+    ]);
+
+    expect(_.omit(parser.getProducts(html)[0], "offer")).toEqual({
+      name: "A",
+      url: "https://allegro.pl/oferta/1",
+      additionalImages: ["https://a.allegroimg.com/s360/p1/A", "https://a.allegroimg.com/s360/p2/A"],
+      rating: { average: 4.5, count: 14 },
+      recentlyBought: 62,
+      offerCount: 3,
+      parameters: [
+        { name: "Płeć", values: ["chłopcy", "dziewczynki"] },
+        { name: "Długość", values: ["45 cm"] },
+      ],
+    });
+  });
+
+  it("leaves out a single photo, an empty rating and empty parameters", () => {
+    const html = box([
+      {
+        ...offer("1", "A", "10.00"),
+        photos: [{ medium: "https://a.allegroimg.com/s360/p0/A" }],
+        productReview: { rating: { average: "0", count: 0 } },
+        productOffersCount: 0,
+        parameters: [],
+      },
+    ]);
+
+    expect(Object.keys(parser.getProducts(html)[0])).toEqual(["name", "url", "offer"]);
   });
 
   it("skips sponsored offers and lists an offerId once", () => {

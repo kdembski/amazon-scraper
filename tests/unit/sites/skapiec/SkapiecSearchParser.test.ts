@@ -19,7 +19,14 @@ describe("SkapiecSearchParser", () => {
   it("reads PLN products nested in the item list", () => {
     const html = itemList(376, [product("SanDisk &amp; Co", { lowPrice: 171.99, priceCurrency: "PLN", offerCount: 12 })]);
 
-    expect(parser.getProducts(html)).toEqual([{ name: "SanDisk & Co", url }]);
+    expect(parser.getProducts(html)).toEqual([{ name: "SanDisk & Co", url, offerCount: 12 }]);
+  });
+
+  it("reads the rating of a product", () => {
+    const aggregateRating = { "@type": "AggregateRating", ratingValue: 4.5, ratingCount: 6, reviewCount: 6 };
+    const html = itemList(1, [{ ...product("Lexar", { lowPrice: 121, priceCurrency: "PLN" }), aggregateRating }]);
+
+    expect(parser.getProducts(html)).toEqual([{ name: "Lexar", url, rating: { average: 4.5, count: 6 } }]);
   });
 
   it("reads the image of a product", () => {
