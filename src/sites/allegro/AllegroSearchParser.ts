@@ -17,7 +17,6 @@ type OfferNode = {
 };
 
 const BOX_SELECTOR = 'script[type="application/json"][data-serialize-box-id]';
-const SIMILAR_OFFERS_BANNER = ">Znaleźliśmy podobne oferty<";
 const OFFER_URL = "https://allegro.pl/oferta/";
 const IMAGE_SIZE = "s360";
 const ADDITIONAL_IMAGES = 2;
@@ -26,8 +25,6 @@ const ADDITIONAL_IMAGES = 2;
 // (redirects by itself) or a slider captcha, both served from captcha-delivery.com
 export class AllegroSearchParser {
   getProducts(html: string): FoundProduct[] {
-    if (html.includes(SIMILAR_OFFERS_BANNER)) return [];
-
     const products = new Map<string, FoundProduct>();
     for (const node of this.getNodes(html)) {
       const product = this.getProduct(node);
