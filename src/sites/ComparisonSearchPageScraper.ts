@@ -5,7 +5,7 @@ import type { OnDemandResponseOutcome } from "@/shared/metrics/metrics.types";
 import type { FoundProduct } from "@/shared/on-demand/on-demand.types";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
-import { pickOffer } from "@/sites/pickOffer";
+import { pickOffer } from "@/sites/utils/pickOffer";
 import type { ShopOfferParser } from "@/sites/ShopOfferParser";
 
 // Price comparison site; each site's page scraper extends it with its search
