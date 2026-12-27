@@ -1,4 +1,4 @@
-import { sleep } from "@/shared/utils/sleep";
+import { sleep } from "@/shared/helpers/sleep";
 
 // Default failed attempts after which a unit of work is given up
 export const MAX_FAILED_ATTEMPTS = 6;

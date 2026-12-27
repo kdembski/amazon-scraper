@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import type { SearchOffer } from "@/shared/on-demand/on-demand.types";
+import type { SearchOffer } from "@/shared/on-demand/dtos/SearchDtos";
 import { Process, spawnScraper } from "@@tests/support/e2e";
 
 const image = "amazon-scraper-browser:live";

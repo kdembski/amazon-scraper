@@ -1,6 +1,6 @@
 import type { Readable } from "node:stream";
 import _ from "lodash";
-import type { StopAt } from "@/shared/http/http.types";
+import type { StopAt } from "@/shared/http/types/http.types";
 
 export class StopAtReader {
   // Text of the stream up to the chunk that completes the markers in order

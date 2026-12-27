@@ -1,8 +1,8 @@
 import type { Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
-import { find, findAll, text } from "@/shared/utils/html";
-import type { FoundProduct } from "@/shared/on-demand/on-demand.types";
-import { toProductDetails } from "@/sites/utils/toProductDetails";
+import { find, findAll, text } from "@/shared/helpers/html";
+import type { FoundProduct } from "@/shared/on-demand/types/on-demand.types";
+import { toProductDetails } from "@/sites/helpers/to-product-details";
 
 const BASE_URL = "https://www.ceneo.pl/";
 

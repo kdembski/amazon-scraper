@@ -1,8 +1,8 @@
 import http2 from "node:http2";
 import { pipeline, type Readable } from "node:stream";
 import type tls from "node:tls";
-import { raceAbort, streamClosed, timedOut } from "@/shared/http/abort";
-import type { Fingerprint, ShopResponse } from "@/shared/http/http.types";
+import { raceAbort, streamClosed, timedOut } from "@/shared/http/helpers/abort";
+import type { Fingerprint, ShopResponse } from "@/shared/http/types/http.types";
 import { ACCEPT_ENCODING, DECODERS, LOCAL_WINDOW_SIZE, SESSION_IDLE_MS } from "@/shared/http/proxy/http2.constants";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import { ShopConnector } from "@/shared/http/proxy/ShopConnector";

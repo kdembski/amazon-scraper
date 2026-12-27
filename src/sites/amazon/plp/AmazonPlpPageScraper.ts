@@ -4,7 +4,7 @@ import { AmazonPlpCrawl } from "@/sites/amazon/plp/AmazonPlpCrawl";
 import { AmazonPlpPageFetcher } from "@/sites/amazon/plp/AmazonPlpPageFetcher";
 import { AmazonPriceRange } from "@/sites/amazon/plp/AmazonPriceRange";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import type { ItemOutcome } from "@/shared/metrics/metrics.types";
+import type { ItemOutcome } from "@/shared/metrics/types/metrics.types";
 
 // Amazon shows at most this many pages of a search, a range with as many is cut off
 const MAX_PAGES = 400;
@@ -90,12 +90,12 @@ export class AmazonPlpPageScraper {
     const url = `pl/s?i=${crawl.category}&rh=${range.toFilter()}&s=date-desc-rank${page}`;
     const referer = `pl/b?node=${Math.floor(Math.random() * 100000000000)}`;
 
-    const result = await this.fetcher.fetch(
+    const result = await this.fetcher.fetch({
       url,
       referer,
-      (document) => this.builder.build(document, crawl.category),
-      this.builder.stopAt
-    );
+      build: (document) => this.builder.build(document, crawl.category),
+      stopAt: this.builder.stopAt,
+    });
     if (!result.page) {
       this.countItem("given_up", result.failed);
       return;

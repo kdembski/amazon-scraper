@@ -1,6 +1,6 @@
 import { existsSync } from "fs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import type { SearchOutput } from "@/shared/on-demand/on-demand.types";
+import type { SearchOutputDto } from "@/shared/on-demand/dtos/SearchDtos";
 import { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
 import { OnDemandRequestScraper } from "@/shared/on-demand/OnDemandRequestScraper";
 import type { OnDemandResultSender } from "@/shared/on-demand/OnDemandResultSender";
@@ -37,7 +37,7 @@ describe("live comparison search", () => {
     await scraper.execute({ id: "r1", input: { query: "bosch wiertarka" } });
 
     expect(sender.failed).not.toHaveBeenCalled();
-    const { offers } = sender.ok.mock.calls[0][1] as SearchOutput;
+    const { offers } = sender.ok.mock.calls[0][1] as SearchOutputDto;
     console.info(`${site}: ${offers.length} offers, ${offers.filter(({ image }) => image).length} with an image`);
 
     expect(offers.length).toBeGreaterThanOrEqual(5);

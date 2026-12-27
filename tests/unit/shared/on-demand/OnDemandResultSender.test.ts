@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { OnDemandResultSender } from "@/shared/on-demand/OnDemandResultSender";
 import type { BatchSender } from "@/shared/backend/BatchSender";
-import type { OnDemandResult } from "@/shared/on-demand/on-demand.types";
+import type { OnDemandResultDto } from "@/shared/on-demand/dtos/OnDemandDtos";
 
 const setup = () => {
   const sender = { add: vi.fn() };
-  return { sender, resultSender: new OnDemandResultSender("ceneo/search", sender as unknown as BatchSender<OnDemandResult>) };
+  return { sender, resultSender: new OnDemandResultSender("ceneo/search", sender as unknown as BatchSender<OnDemandResultDto>) };
 };
 
 describe("OnDemandResultSender", () => {

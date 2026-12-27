@@ -1,5 +1,5 @@
 import _ from "lodash";
-import type { Fingerprint } from "@/shared/http/http.types";
+import type { Fingerprint } from "@/shared/http/types/http.types";
 
 const CHROME_VERSIONS = [138, 139, 140, 141];
 

@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OnDemandScraper } from "@/shared/on-demand/OnDemandScraper";
 import type { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
 import type { OnDemandRequestScraper } from "@/shared/on-demand/OnDemandRequestScraper";
-import type { OnDemandRunner } from "@/shared/interfaces/OnDemandRunner";
-import type { OnDemandRequest } from "@/shared/on-demand/on-demand.types";
+import type { OnDemandRunnerI } from "@/shared/interfaces/OnDemandRunnerI";
+import type { OnDemandRequestDto } from "@/shared/on-demand/dtos/OnDemandDtos";
 import type { ApiService } from "@/shared/backend/ApiService";
 import type { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 
-const request = (id: string): OnDemandRequest => ({ id, input: { queries: ["a"] } });
+const request = (id: string): OnDemandRequestDto => ({ id, input: { queries: ["a"] } });
 
 const setup = (batchSize = 3) => {
   const requestScraper = {
@@ -18,12 +18,12 @@ const setup = (batchSize = 3) => {
     }),
   };
   const pool = { load: vi.fn(), start: vi.fn() };
-  const api = { get: vi.fn<(path: string) => Promise<OnDemandRequest[]>>(async () => []) };
+  const api = { get: vi.fn<(path: string) => Promise<OnDemandRequestDto[]>>(async () => []) };
   const config = { get: vi.fn(() => ({ concurrency: 10, rps: 0, batchSize })) };
   const scraper = new OnDemandScraper(
     "ceneo",
     "search",
-    {} as OnDemandRunner,
+    {} as OnDemandRunnerI,
     requestScraper as unknown as OnDemandRequestScraper,
     pool as unknown as OnDemandProxyPool,
     api as unknown as ApiService,

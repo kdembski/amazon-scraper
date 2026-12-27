@@ -4,9 +4,11 @@ import { AmazonAodAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAodAdBuild
 import { AmazonAwdAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAwdAdBuilder";
 import { AmazonTwisterAdBuilder } from "@/sites/amazon/pdp/builders/AmazonTwisterAdBuilder";
 import type { AmazonCountryPrice } from "@/sites/amazon/pdp/AmazonCountryPrice";
-import type { AmazonAd, AmazonAdBuilder, AmazonCountryOutcome } from "@/sites/amazon/amazon.types";
+import type { AmazonAdDto } from "@/sites/amazon/dtos/AmazonAdDtos";
+import type { AmazonCountryOutcome } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdBuilderI } from "@/sites/amazon/interfaces/AmazonAdBuilderI";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import type { ItemOutcome } from "@/shared/metrics/metrics.types";
+import type { ItemOutcome } from "@/shared/metrics/types/metrics.types";
 
 type FetchResult =
   | { ok: true; data: string }
@@ -15,7 +17,7 @@ type FetchResult =
 export class AmazonPdpCountryScraper {
   constructor(
     private amazonService = AmazonService.getInstance(),
-    private builders: Record<string, AmazonAdBuilder> = {
+    private builders: Record<string, AmazonAdBuilderI> = {
       aod: new AmazonAodAdBuilder(),
       twister: new AmazonTwisterAdBuilder(),
       awd: new AmazonAwdAdBuilder(),
@@ -26,7 +28,7 @@ export class AmazonPdpCountryScraper {
 
   async execute(
     price: AmazonCountryPrice,
-    ad: AmazonAd,
+    ad: AmazonAdDto,
     isCancelled: () => boolean
   ): Promise<AmazonCountryOutcome | undefined> {
     const builder = this.builders[price.route!.pdpSource] ?? this.builders.aod;
@@ -54,8 +56,8 @@ export class AmazonPdpCountryScraper {
   }
 
   private async fetch(
-    builder: AmazonAdBuilder,
-    ad: AmazonAd,
+    builder: AmazonAdBuilderI,
+    ad: AmazonAdDto,
     price: AmazonCountryPrice,
     isCancelled: () => boolean
   ): Promise<FetchResult> {
@@ -76,7 +78,7 @@ export class AmazonPdpCountryScraper {
   private toOutcome(
     result: FetchResult,
     price: AmazonCountryPrice,
-    builder: AmazonAdBuilder
+    builder: AmazonAdBuilderI
   ): ItemOutcome | undefined {
     if (!result.ok) {
       if (result.status !== 404) return;

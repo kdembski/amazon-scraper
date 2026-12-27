@@ -19,14 +19,13 @@ Tests: `src/a/X.ts` → `tests/unit/a/X.test.ts`, one file per source file. Buil
 - Flags and backend config (`ScraperConfig`: `concurrency`, `rps`, `batchSize`) apply to every mode and site; site-specific behaviour goes in site code.
 - `ScrapingClient.get()` is the only path to shops, except on-demand mode (`src/shared/on-demand`), which fetches through `OnDemandClient` (HTTP/2 over `ShopConnector`, datacenter proxies); `TokenBucketQueue` only for shop requests. Backend results go through `BatchSender`.
 - Shop requests outside on-demand mode go over HTTP/2 only (`Http2SessionPool` → `Http2Endpoint` → `ShopConnector`). Bottleneck is open connections (NAT, conntrack): never shorten the 15 s session idle timeout; proxy sessions carry 1 stream (one request per proxy IP at a time).
-- HTML parsing uses `htmlparser2` + `find`/`findAll`/`text` (`@/shared/utils/html`), no full DOM. Selectors break silently. `AmazonPriceParser` reads a separator followed by 1-2 final digits as decimal, any other as thousands.
+- HTML parsing uses `htmlparser2` + `find`/`findAll`/`text` (`@/shared/helpers/html`), no full DOM. Selectors break silently. `AmazonPriceParser` reads a separator followed by 1-2 final digits as decimal, any other as thousands.
 - When a change alters how a server is set up (host packages, Tailscale, per-server `.env` values, compose start command, `deploy.yml`), update `.claude/skills/server-setup/SKILL.md` in the same change.
 
 ## Conventions
 
 - Imports via `@/` (`src/`), in tests `@@tests/`.
 - One class per file; plain functions only for small helpers. Method names do not repeat the class name.
-- A class file holds only types used in it alone, not exported; a type imported elsewhere goes to `<area>.types.ts` next to it (e.g. `src/shared/http/http.types.ts`).
 - Shared services are singletons (`getInstance()`); others take defaulted constructor params as parameter properties, no `readonly`.
 - 2 spaces, double quotes, semicolons, `lodash` as `_`. Comments in English.
 - Brace-less arrows only when the function fits on one line.

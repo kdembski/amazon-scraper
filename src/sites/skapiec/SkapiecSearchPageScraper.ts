@@ -1,6 +1,6 @@
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
-import { toSearchQuery } from "@/shared/on-demand/toSearchQuery";
+import { toSearchQuery } from "@/shared/on-demand/helpers/to-search-query";
 import { ComparisonSearchPageScraper } from "@/sites/ComparisonSearchPageScraper";
 import { ShopOfferParser } from "@/sites/ShopOfferParser";
 import { SkapiecSearchParser } from "@/sites/skapiec/SkapiecSearchParser";
@@ -22,8 +22,8 @@ export class SkapiecSearchPageScraper extends ComparisonSearchPageScraper {
 
   async search(query: string, client: OnDemandClient) {
     const html = await this.getPage(`${BASE_URL}szukaj?query=${toSearchQuery(query)}`, client);
-    if (!this.parser.isResultsPage(html)) return this.fail("blocked");
+    if (!this.parser.isResultsPage(html)) return this.reporter.fail("blocked");
 
-    return this.countProducts(this.parser.getProducts(html));
+    return this.reporter.countProducts(this.parser.getProducts(html));
   }
 }

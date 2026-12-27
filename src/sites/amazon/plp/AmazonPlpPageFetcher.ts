@@ -1,13 +1,22 @@
 import type { Document } from "domhandler";
 import { AmazonPageReader } from "@/sites/amazon/AmazonPageReader";
 import { AmazonService } from "@/sites/amazon/AmazonService";
-import type { AmazonPlpAd } from "@/sites/amazon/amazon.types";
+import type { AmazonPlpAdDto } from "@/sites/amazon/dtos/AmazonAdDtos";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { RetryBackoff } from "@/shared/utils/RetryBackoff";
-import { sleep } from "@/shared/utils/sleep";
+import { sleep } from "@/shared/helpers/sleep";
 
-type PlpBuildResult = { isValid: boolean; ads: AmazonPlpAd[] };
+type PlpBuildResult = { isValid: boolean; ads: AmazonPlpAdDto[] };
+
+type PageRequest<T> = {
+  url: string;
+  referer: string;
+  build: (document: Document) => T;
+  stopAt?: string[];
+};
+
+type PageResult<T> = { page?: T; failed: number };
 
 const BATCH_FULL_DELAY_MS = 1000;
 
@@ -25,39 +34,29 @@ export class AmazonPlpPageFetcher {
     private pageReader = new AmazonPageReader("plp", "invalid", metricsService)
   ) {}
 
-  async fetch<T extends PlpBuildResult>(
-    url: string,
-    referer: string,
-    build: (document: Document) => T,
-    stopAt?: string[]
-  ): Promise<{ page?: T; failed: number }> {
+  async fetch<T extends PlpBuildResult>(request: PageRequest<T>): Promise<PageResult<T>> {
     while (this.inFlight >= this.configService.get().batchSize) {
       await sleep(BATCH_FULL_DELAY_MS);
     }
 
     this.inFlight++;
     try {
-      return await this.fetchPage(url, referer, build, stopAt);
+      return await this.fetchPage(request);
     } finally {
       this.inFlight--;
     }
   }
 
-  private async fetchPage<T extends PlpBuildResult>(
-    url: string,
-    referer: string,
-    build: (document: Document) => T,
-    stopAt?: string[]
-  ): Promise<{ page?: T; failed: number }> {
+  private async fetchPage<T extends PlpBuildResult>(request: PageRequest<T>): Promise<PageResult<T>> {
     const retry = new RetryBackoff(PLP_MAX_FAILED_ATTEMPTS);
 
     while (!retry.isExhausted) {
-      const html = await this.get(url, referer, stopAt);
+      const html = await this.get(request);
       const page =
         html !== undefined &&
         this.pageReader.read(html, {
           country: "pl",
-          build,
+          build: request.build,
           hasData: (result) => result.ads.length > 0,
         });
       if (page) return { page, failed: retry.failed };
@@ -69,7 +68,7 @@ export class AmazonPlpPageFetcher {
     return { failed: retry.failed };
   }
 
-  private get(url: string, referer: string, stopAt?: string[]) {
+  private get({ url, referer, stopAt }: Omit<PageRequest<unknown>, "build">) {
     return this.amazonService
       .get(url, referer, { stopAt, proxyType: PLP_PROXY_TYPE })
       .catch(() => undefined);

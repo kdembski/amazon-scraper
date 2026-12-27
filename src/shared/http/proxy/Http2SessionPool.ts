@@ -1,11 +1,10 @@
-import type net from "node:net";
 import _ from "lodash";
 import { DirectBlockList } from "@/shared/http/proxy/DirectBlockList";
 import { FreeProxyTracker } from "@/shared/http/proxy/FreeProxyTracker";
 import { Http2Endpoint } from "@/shared/http/proxy/Http2Endpoint";
 import { ShopConnector } from "@/shared/http/proxy/ShopConnector";
-import type { Route } from "@/shared/http/http.types";
-import type { DirectBlockOutcome } from "@/shared/metrics/metrics.types";
+import type { IpFamily, OnConnect, Route } from "@/shared/http/types/http.types";
+import type { DirectBlockOutcome } from "@/shared/metrics/types/metrics.types";
 
 const PROXY_MAX_STREAMS = 1;
 const PROXY_WINDOWS = { status: 64, body: 16 * 1024 };
@@ -32,7 +31,7 @@ export class Http2SessionPool {
   private directs = new Map<Route, Http2Endpoint>();
 
   constructor(
-    onConnect: (socket: net.Socket, host: string, route: Route) => void,
+    onConnect: OnConnect,
     private blockList = new DirectBlockList(BLOCK_RULE),
     private throttleList = new DirectBlockList(THROTTLE_RULE),
     private freeProxies = new FreeProxyTracker(),
@@ -56,7 +55,7 @@ export class Http2SessionPool {
     return endpoint;
   }
 
-  getDirect(family: 4 | 6) {
+  getDirect(family: IpFamily) {
     const key = this.getDirectKey(family);
     const existing = this.directs.get(key);
     if (existing) return existing;
@@ -75,7 +74,7 @@ export class Http2SessionPool {
     return endpoint;
   }
 
-  isDirectBlocked(family: 4 | 6, host: string) {
+  isDirectBlocked(family: IpFamily, host: string) {
     return this.isBlocked(this.getDirectKey(family), host);
   }
 
@@ -122,7 +121,7 @@ export class Http2SessionPool {
     return this.blockList.isBlocked(route, host) || this.throttleList.isBlocked(route, host);
   }
 
-  private getDirectKey(family: 4 | 6) {
+  private getDirectKey(family: IpFamily) {
     return `direct${family}` as const;
   }
 }

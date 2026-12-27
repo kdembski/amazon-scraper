@@ -9,8 +9,9 @@ import { AmazonPlpBuilder } from "@/sites/amazon/plp/AmazonPlpBuilder";
 import { AmazonService } from "@/sites/amazon/AmazonService";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
-import type { StopAt } from "@/shared/http/http.types";
-import type { AmazonAdBuilder, AmazonAdBuildResult } from "@/sites/amazon/amazon.types";
+import type { StopAt } from "@/shared/http/types/http.types";
+import type { AmazonAdBuildResult } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdBuilderI } from "@/sites/amazon/interfaces/AmazonAdBuilderI";
 import { buildAd, buildAmazonCountry } from "@@tests/support/factories";
 
 // Real Amazon through the real webshare proxies (PROXY_LIST_TOKEN from .env).
@@ -83,7 +84,7 @@ const scrape = async (
   return { blocked };
 };
 
-const scrapeAll = (builder: AmazonAdBuilder, codes: string[], retryInvalid = false) =>
+const scrapeAll = (builder: AmazonAdBuilderI, codes: string[], retryInvalid = false) =>
   Promise.all(
     asins.flatMap((asin) =>
       codes.map(async (code): Promise<Result> => {
@@ -124,7 +125,7 @@ describe("live Amazon", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    await ProxyService.getInstance().loadProxies();
+    await ProxyService.getInstance().load();
     amazon = AmazonService.getInstance();
     TokenBucketQueue.getInstance().concurrency = 4;
   });

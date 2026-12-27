@@ -1,10 +1,10 @@
 import { ApiService } from "@/shared/backend/ApiService";
-import type { AmazonCountry } from "@/sites/amazon/amazon.types";
+import type { AmazonCountryDto } from "@/sites/amazon/dtos/AmazonCountryDtos";
 import { CronJob } from "cron";
 
 export class AmazonCountryService {
   private static instance: AmazonCountryService;
-  private countries: AmazonCountry[] = [];
+  private countries: AmazonCountryDto[] = [];
 
   private constructor(private apiService = ApiService.getInstance()) {}
 
@@ -17,18 +17,18 @@ export class AmazonCountryService {
   }
 
   start() {
-    new CronJob("0 * * * * *", () => this.loadCountries()).start();
+    new CronJob("0 * * * * *", () => this.load()).start();
   }
 
-  async getCountries() {
+  async get() {
     if (!this.countries.length) {
-      await this.loadCountries();
+      await this.load();
     }
 
     return this.countries;
   }
 
-  async loadCountries() {
-    this.countries = await this.apiService.get<AmazonCountry[]>("amazon/countries/scrap");
+  async load() {
+    this.countries = await this.apiService.get<AmazonCountryDto[]>("amazon/countries/scrap");
   }
 }

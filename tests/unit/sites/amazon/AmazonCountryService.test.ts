@@ -32,16 +32,16 @@ describe("AmazonCountryService", () => {
     const { api, service } = setup();
     api.get.mockResolvedValue(countries);
 
-    await expect(service.getCountries()).resolves.toEqual(countries);
+    await expect(service.get()).resolves.toEqual(countries);
     expect(api.get).toHaveBeenCalledWith("amazon/countries/scrap");
   });
 
   it("serves loaded countries from the cache", async () => {
     const { api, service } = setup();
     api.get.mockResolvedValue(countries);
-    await service.loadCountries();
+    await service.load();
 
-    await expect(service.getCountries()).resolves.toEqual(countries);
+    await expect(service.get()).resolves.toEqual(countries);
     expect(api.get).toHaveBeenCalledTimes(1);
   });
 
@@ -67,12 +67,12 @@ describe("AmazonCountryService", () => {
   it("keeps the loaded countries when a reload fails", async () => {
     const { api, service } = setup();
     api.get.mockResolvedValueOnce(countries).mockRejectedValueOnce(new Error("down"));
-    await service.loadCountries();
+    await service.load();
     service.start();
 
     await expect(cronJobs[0].onTick()).rejects.toThrow("down");
 
-    await expect(service.getCountries()).resolves.toEqual(countries);
+    await expect(service.get()).resolves.toEqual(countries);
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
@@ -80,7 +80,7 @@ describe("AmazonCountryService", () => {
     const { api, service } = setup();
     api.get.mockResolvedValueOnce([]).mockResolvedValueOnce(countries);
 
-    await expect(service.getCountries()).resolves.toEqual([]);
-    await expect(service.getCountries()).resolves.toEqual(countries);
+    await expect(service.get()).resolves.toEqual([]);
+    await expect(service.get()).resolves.toEqual(countries);
   });
 });

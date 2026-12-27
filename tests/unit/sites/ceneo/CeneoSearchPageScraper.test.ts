@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { CeneoSearchPageScraper } from "@/sites/ceneo/CeneoSearchPageScraper";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
-import type { PageResponse } from "@/shared/on-demand/on-demand.types";
+import type { PageResponse } from "@/shared/on-demand/types/on-demand.types";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
 
 const results = '<div class="cat-prod-row" data-productid="1" data-productminprice="313.41"><strong class="cat-prod-row__name">Transcend</strong></div>';

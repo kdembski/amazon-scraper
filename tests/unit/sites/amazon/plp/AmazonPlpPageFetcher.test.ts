@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Document } from "domhandler";
 import { AmazonPlpPageFetcher, PLP_MAX_FAILED_ATTEMPTS } from "@/sites/amazon/plp/AmazonPlpPageFetcher";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
-import { find } from "@/shared/utils/html";
+import { find } from "@/shared/helpers/html";
 import { fakeAmazonService, fakeScraperConfigService } from "@@tests/support/fakes";
 import { botWallPage, captchaPage, interstitialPage } from "@@tests/support/html";
 
@@ -43,7 +43,7 @@ describe("AmazonPlpPageFetcher", () => {
     const { amazon, fetcher, increment } = setup();
     const build = vi.fn((document: Document) => ({ ...valid, id: find("#x", document)?.attribs.id }));
 
-    const result = fetcher.fetch("pl/s?i=toys", "pl/b?node=1", build);
+    const result = fetcher.fetch({ url: "pl/s?i=toys", referer: "pl/b?node=1", build });
     await vi.advanceTimersByTimeAsync(0);
     amazon.respond(0, `<div id="x"></div>`);
 
@@ -55,7 +55,7 @@ describe("AmazonPlpPageFetcher", () => {
   it("passes the stop markers and the mixed proxy type to the request", async () => {
     const { amazon, fetcher } = setup();
 
-    fetcher.fetch("url", "ref", () => valid, ["a", "b"]);
+    fetcher.fetch({ url: "url", referer: "ref", build: () => valid, stopAt: ["a", "b"] });
     await vi.advanceTimersByTimeAsync(0);
 
     expect(amazon.get).toHaveBeenCalledWith("url", "ref", { stopAt: ["a", "b"], proxyType: "mixed1/2" });
@@ -65,7 +65,7 @@ describe("AmazonPlpPageFetcher", () => {
     const { amazon, fetcher, increment } = setup();
     const build = vi.fn(() => valid);
 
-    const result = fetcher.fetch("url", "ref", build);
+    const result = fetcher.fetch({ url: "url", referer: "ref", build });
     await vi.advanceTimersByTimeAsync(0);
     amazon.respond(0, page);
     await vi.advanceTimersByTimeAsync(2000);
@@ -79,7 +79,7 @@ describe("AmazonPlpPageFetcher", () => {
   it("counts a valid page without ads as no_data", async () => {
     const { amazon, fetcher, increment } = setup();
 
-    const result = fetcher.fetch("url", "ref", () => ({ isValid: true, ads: [] }));
+    const result = fetcher.fetch({ url: "url", referer: "ref", build: () => ({ isValid: true, ads: [] }) });
     await vi.advanceTimersByTimeAsync(0);
     amazon.respond(0, "<html></html>");
 
@@ -98,7 +98,7 @@ describe("AmazonPlpPageFetcher", () => {
       })
       .mockReturnValue(valid);
 
-    const result = fetcher.fetch("url", "ref", build);
+    const result = fetcher.fetch({ url: "url", referer: "ref", build });
     await vi.advanceTimersByTimeAsync(0);
     amazon.respond(0, "");
     await vi.advanceTimersByTimeAsync(60 * 1000);
@@ -118,7 +118,7 @@ describe("AmazonPlpPageFetcher", () => {
   it("gives up after PLP_MAX_FAILED_ATTEMPTS", async () => {
     const { amazon, fetcher } = setup();
 
-    const result = fetcher.fetch("url", "ref", () => valid);
+    const result = fetcher.fetch({ url: "url", referer: "ref", build: () => valid });
     for (let index = 0; index < PLP_MAX_FAILED_ATTEMPTS; index++) {
       await vi.advanceTimersByTimeAsync(60 * 1000);
       amazon.fail(index);
@@ -132,9 +132,9 @@ describe("AmazonPlpPageFetcher", () => {
   it("waits while batchSize pages are in flight, retries included", async () => {
     const { amazon, fetcher } = setup({ batchSize: 2 });
 
-    const first = fetcher.fetch("url1", "ref", () => valid);
-    fetcher.fetch("url2", "ref", () => valid);
-    fetcher.fetch("url3", "ref", () => valid);
+    const first = fetcher.fetch({ url: "url1", referer: "ref", build: () => valid });
+    fetcher.fetch({ url: "url2", referer: "ref", build: () => valid });
+    fetcher.fetch({ url: "url3", referer: "ref", build: () => valid });
     await vi.advanceTimersByTimeAsync(0);
     amazon.fail(0);
     await vi.advanceTimersByTimeAsync(3000);

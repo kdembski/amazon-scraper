@@ -1,8 +1,8 @@
 import { randomUUID } from "crypto";
 import { ApiService } from "@/shared/backend/ApiService";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import type { RequestOutcome } from "@/shared/metrics/metrics.types";
-import { toRequestOutcome } from "@/shared/metrics/toRequestOutcome";
+import type { RequestOutcome } from "@/shared/metrics/types/metrics.types";
+import { toRequestOutcome } from "@/shared/metrics/helpers/to-request-outcome";
 import { RetryBackoff } from "@/shared/utils/RetryBackoff";
 
 // Buffers items for one backend path and posts them together

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MetricsReporter } from "@/shared/metrics/MetricsReporter";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import type { ProxyService } from "@/shared/http/proxy/ProxyService";
-import type { Traffic } from "@/shared/http/http.types";
+import type { Traffic } from "@/shared/http/types/http.types";
 import { cronJobs } from "@@tests/support/cron";
 import { fakeApiService } from "@@tests/support/fakes";
 import { resetSingleton } from "@@tests/support/singleton";

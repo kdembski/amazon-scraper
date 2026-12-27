@@ -1,8 +1,8 @@
 import type { AnyNode, Document, Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
 import _ from "lodash";
-import { detach, find, findAll } from "@/shared/utils/html";
-import type { AmazonDetailsFact, AmazonDetailsPage } from "@/sites/amazon/details/details.types";
+import { detach, find, findAll } from "@/shared/helpers/html";
+import type { AmazonDetailsFact, AmazonDetailsPage } from "@/sites/amazon/details/types/details.types";
 
 // Section ids differ between the desktop and mobile pages and the twister features; each page has some of them
 const FACT_SECTIONS = [

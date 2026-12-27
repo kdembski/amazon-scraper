@@ -1,12 +1,12 @@
 import { text } from "node:stream/consumers";
-import type { Fingerprint, ShopResponse } from "@/shared/http/http.types";
+import type { Fingerprint, ShopResponse } from "@/shared/http/types/http.types";
 import { FingerprintGenerator } from "@/shared/http/FingerprintGenerator";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
-import { toRedirectUrl } from "@/shared/http/toRedirectUrl";
+import { toRedirectUrl } from "@/shared/http/helpers/to-redirect-url";
 import { OnDemandHttp2Endpoint } from "@/shared/http/proxy/OnDemandHttp2Endpoint";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import { toRequestOutcome } from "@/shared/metrics/toRequestOutcome";
-import type { PageResponse } from "@/shared/on-demand/on-demand.types";
+import { toRequestOutcome } from "@/shared/metrics/helpers/to-request-outcome";
+import type { PageResponse } from "@/shared/on-demand/types/on-demand.types";
 
 const TIMEOUT_MS = 20 * 1000;
 const LANGUAGE = "pl-PL,pl;q=0.9";

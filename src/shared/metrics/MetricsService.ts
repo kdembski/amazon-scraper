@@ -1,4 +1,4 @@
-import type { MetricLabels, MetricRow } from "@/shared/metrics/metrics.types";
+import type { MetricLabels, MetricRow } from "@/shared/metrics/types/metrics.types";
 
 export class MetricsService {
   private static instance: MetricsService;

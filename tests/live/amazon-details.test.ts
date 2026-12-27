@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { AmazonDetailsPageScraper } from "@/sites/amazon/details/AmazonDetailsPageScraper";
-import type { AmazonDetailsOutput } from "@/sites/amazon/details/details.types";
+import type { AmazonDetailsOutputDto } from "@/sites/amazon/details/dtos/AmazonDetailsDtos";
 
 // Real amazon.pl product pages over the machine's own IP, as the details runner fetches them on the server.
 // Catches section ids that changed silently: it checks that the attributes are still found, not exact values.
@@ -24,7 +24,7 @@ const asins = list(process.env.LIVE_DETAILS_ASINS, [
   "1073051579",
 ]);
 
-type Result = { asin: string; output?: AmazonDetailsOutput; error?: string };
+type Result = { asin: string; output?: AmazonDetailsOutputDto; error?: string };
 
 describe("live Amazon details", () => {
   const runner = new AmazonDetailsPageScraper();

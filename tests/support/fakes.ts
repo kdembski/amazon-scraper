@@ -5,9 +5,10 @@ import type { AmazonPlpAdSender } from "@/sites/amazon/plp/AmazonPlpAdSender";
 import type { ApiService } from "@/shared/backend/ApiService";
 import type { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import type { AmazonCountryService } from "@/sites/amazon/AmazonCountryService";
-import type { StopAt } from "@/shared/http/http.types";
+import type { StopAt } from "@/shared/http/types/http.types";
 import type { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
-import type { AmazonAdBuilder, AmazonAdBuildResult } from "@/sites/amazon/amazon.types";
+import type { AmazonAdBuildResult } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdBuilderI } from "@/sites/amazon/interfaces/AmazonAdBuilderI";
 
 export function fakeApiService() {
   const get = vi.fn();
@@ -30,10 +31,10 @@ export function fakeAmazonPlpAdSender() {
 }
 
 export function fakeAmazonCountryService() {
-  const getCountries = vi.fn().mockResolvedValue([]);
+  const get = vi.fn().mockResolvedValue([]);
   const start = vi.fn();
-  const service = { getCountries, start } as unknown as AmazonCountryService;
-  return { service, getCountries, start };
+  const service = { get, start } as unknown as AmazonCountryService;
+  return { service, get, start };
 }
 
 type FakeRequest = {
@@ -85,6 +86,6 @@ export function fakeAdBuilder(result: AmazonAdBuildResult = {}) {
     referer: `${country.tld}/ref`,
   }));
   const trimHtml = vi.fn((html: string) => html);
-  const builder: AmazonAdBuilder = { trimHtml, build, buildUrl };
+  const builder: AmazonAdBuilderI = { trimHtml, build, buildUrl };
   return { builder, trimHtml, build, buildUrl };
 }

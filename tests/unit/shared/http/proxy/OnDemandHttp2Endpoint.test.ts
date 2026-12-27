@@ -1,7 +1,7 @@
 import http2 from "node:http2";
 import zlib from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Fingerprint } from "@/shared/http/http.types";
+import type { Fingerprint } from "@/shared/http/types/http.types";
 import { OnDemandHttp2Endpoint } from "@/shared/http/proxy/OnDemandHttp2Endpoint";
 import type { ShopConnector } from "@/shared/http/proxy/ShopConnector";
 import { type H2Handler, readBody, respond, startH2Server } from "@@tests/support/h2Server";

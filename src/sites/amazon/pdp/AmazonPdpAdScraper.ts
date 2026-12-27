@@ -1,10 +1,12 @@
 import { AmazonAdPrices } from "@/sites/amazon/pdp/AmazonAdPrices";
 import { AmazonCountryPrice } from "@/sites/amazon/pdp/AmazonCountryPrice";
 import { AmazonPdpCountryScraper } from "@/sites/amazon/pdp/AmazonPdpCountryScraper";
-import type { AmazonAd, AmazonCountry, AmazonCountryOutcome } from "@/sites/amazon/amazon.types";
+import type { AmazonAdDto } from "@/sites/amazon/dtos/AmazonAdDtos";
+import type { AmazonCountryDto } from "@/sites/amazon/dtos/AmazonCountryDtos";
+import type { AmazonCountryOutcome } from "@/sites/amazon/types/amazon.types";
 import { AmazonPdpResultSender } from "@/sites/amazon/pdp/AmazonPdpResultSender";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import type { AdOutcome } from "@/shared/metrics/metrics.types";
+import type { AdOutcome } from "@/shared/metrics/types/metrics.types";
 
 export class AmazonPdpAdScraper {
   inFlight = 0;
@@ -17,7 +19,7 @@ export class AmazonPdpAdScraper {
     metricsService.gauge("ads_in_flight", () => this.inFlight);
   }
 
-  execute(ad: AmazonAd, countries: AmazonCountry[]) {
+  execute(ad: AmazonAdDto, countries: AmazonCountryDto[]) {
     const prices = new AmazonAdPrices(
       countries
         .map((country) => new AmazonCountryPrice(country, ad.skipRouteIds))
@@ -68,7 +70,7 @@ export class AmazonPdpAdScraper {
     price: AmazonCountryPrice,
     outcome: AmazonCountryOutcome,
     prices: AmazonAdPrices,
-    ad: AmazonAd
+    ad: AmazonAdDto
   ): AdOutcome | undefined {
     if (outcome === "fallback") {
       this.metricsService.increment("route_fallback", { country: price.country.tld });

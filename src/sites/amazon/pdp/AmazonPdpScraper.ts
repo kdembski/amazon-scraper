@@ -1,18 +1,18 @@
-import type { SiteScraper } from "@/shared/interfaces/SiteScraper";
+import type { SiteScraperI } from "@/shared/interfaces/SiteScraperI";
 import { AmazonPdpAdScraper } from "@/sites/amazon/pdp/AmazonPdpAdScraper";
 import { AmazonCountryService } from "@/sites/amazon/AmazonCountryService";
-import type { AmazonAd } from "@/sites/amazon/amazon.types";
+import type { AmazonAdDto } from "@/sites/amazon/dtos/AmazonAdDtos";
 import { ApiService } from "@/shared/backend/ApiService";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import { sleep } from "@/shared/utils/sleep";
+import { sleep } from "@/shared/helpers/sleep";
 
 const POLL_INTERVAL_MS = 1000;
 const QUEUE_SECONDS = 5;
 const MIN_LOAD_SHARE = 4;
 
-export class AmazonPdpScraper implements SiteScraper {
+export class AmazonPdpScraper implements SiteScraperI {
   readonly site = "amazon";
 
   constructor(
@@ -42,8 +42,8 @@ export class AmazonPdpScraper implements SiteScraper {
     if (missing < Math.max(batchSize / MIN_LOAD_SHARE, 1)) return;
 
     try {
-      const countries = await this.countryService.getCountries();
-      const ads = await this.apiService.get<AmazonAd[]>(
+      const countries = await this.countryService.get();
+      const ads = await this.apiService.get<AmazonAdDto[]>(
         `amazon/ads/scrap?batchSize=${missing}`
       );
       this.metricsService.increment("batch_load", { outcome: ads.length ? "ok" : "empty" });

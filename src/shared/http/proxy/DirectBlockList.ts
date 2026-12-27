@@ -1,4 +1,4 @@
-import type { Route } from "@/shared/http/http.types";
+import type { Route } from "@/shared/http/types/http.types";
 
 type BlockRule = {
   // Share of blocked responses that blocks a pair
@@ -27,7 +27,7 @@ export class DirectBlockList {
     if (this.isBlocked(route, host)) return false;
 
     const { share, window, span, minResponses, blockTime } = this.rule;
-    const key = `${route} ${host}`;
+    const key = this.getKey(route, host);
     const now = Date.now();
     const responses = this.responses.get(key) ?? { all: [], blocked: [] };
     responses.all.push(now);
@@ -45,13 +45,17 @@ export class DirectBlockList {
   }
 
   isBlocked(route: Route, host: string) {
-    const key = `${route} ${host}`;
+    const key = this.getKey(route, host);
     const until = this.blocked.get(key);
     if (!until) return false;
     if (until > Date.now()) return true;
 
     this.blocked.delete(key);
     return false;
+  }
+
+  private getKey(route: Route, host: string) {
+    return `${route} ${host}`;
   }
 
   private drop({ all, blocked }: Responses, before: number) {

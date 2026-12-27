@@ -90,11 +90,11 @@ describe("ProxyService", () => {
     expect(list.load).toHaveBeenCalledTimes(1);
   });
 
-  describe("loadProxies", () => {
+  describe("load", () => {
     it("keeps only the agents of the proxies of all loaded plans", async () => {
       const { service, pool } = setup();
 
-      await service.loadProxies();
+      await service.load();
 
       expect(pool.retain).toHaveBeenCalledWith([...urls, ...otherUrls]);
     });
@@ -102,9 +102,9 @@ describe("ProxyService", () => {
     it("logs the number of proxies, the share of every plan and the direct IP families", async () => {
       const { service, pingIpv6 } = setup();
 
-      await service.loadProxies();
+      await service.load();
       pingIpv6.mockResolvedValue(12);
-      await service.loadProxies();
+      await service.load();
 
       expect(console.log).toHaveBeenCalledWith("Proxies: datacenter 3 (2 75%, 1 25%), direct IPv4");
       expect(console.log).toHaveBeenCalledWith("Proxies: datacenter 3 (2 75%, 1 25%), direct IPv4+IPv6");
@@ -117,8 +117,8 @@ describe("ProxyService", () => {
 
       const first = vi.fn();
       const second = vi.fn();
-      service.loadProxies().then(first);
-      service.loadProxies().then(second);
+      service.load().then(first);
+      service.load().then(second);
 
       respond(plans);
       await vi.advanceTimersByTimeAsync(0);
@@ -130,8 +130,8 @@ describe("ProxyService", () => {
     it("loads the list again once the previous load has finished", async () => {
       const { service, list } = setup();
 
-      await service.loadProxies();
-      await service.loadProxies();
+      await service.load();
+      await service.load();
 
       expect(list.load).toHaveBeenCalledTimes(2);
     });
@@ -140,7 +140,7 @@ describe("ProxyService", () => {
   describe("getEndpoint", () => {
     it("returns the pool agent of a random proxy of a plan picked by weight without idle connections", async () => {
       const { service, pool } = setup();
-      await service.loadProxies();
+      await service.load();
 
       vi.spyOn(Math, "random").mockReturnValue(0);
       expect(service.getEndpoint("www.amazon.de")).toEqual({ url: urls[0] });
@@ -156,7 +156,7 @@ describe("ProxyService", () => {
     it("never picks a plan with no bandwidth left", async () => {
       const { service, list } = setup();
       list.load.mockResolvedValueOnce([{ urls, weight: 0 }, { urls: otherUrls, weight: 1 }]);
-      await service.loadProxies();
+      await service.load();
 
       vi.spyOn(Math, "random").mockReturnValue(0);
       expect(service.getEndpoint("www.amazon.de")).toEqual({ url: otherUrls[0] });
@@ -165,7 +165,7 @@ describe("ProxyService", () => {
     it("picks any plan when none has bandwidth left", async () => {
       const { service, list } = setup();
       list.load.mockResolvedValueOnce([{ urls, weight: 0 }, { urls: otherUrls, weight: 0 }]);
-      await service.loadProxies();
+      await service.load();
 
       vi.spyOn(Math, "random").mockReturnValue(0.99);
       expect(service.getEndpoint("www.amazon.de")).toEqual({ url: otherUrls[0] });
@@ -174,7 +174,7 @@ describe("ProxyService", () => {
     it("skips a plan without proxies", async () => {
       const { service, list, pool } = setup();
       list.load.mockResolvedValueOnce([{ urls: [], weight: 9 }, { urls, weight: 1 }]);
-      await service.loadProxies();
+      await service.load();
 
       vi.spyOn(Math, "random").mockReturnValue(0);
       expect(service.getEndpoint("www.amazon.de")).toEqual({ url: urls[0] });
@@ -184,7 +184,7 @@ describe("ProxyService", () => {
     it("throws ERR_NO_PROXY without a plan with proxies", async () => {
       const { service, list, pool } = setup();
       list.load.mockResolvedValueOnce([{ urls: [], weight: 9 }]);
-      await service.loadProxies();
+      await service.load();
 
       expect(() => service.getEndpoint("www.amazon.de")).toThrow(
         expect.objectContaining({ code: "ERR_NO_PROXY" })
@@ -202,7 +202,7 @@ describe("ProxyService", () => {
 
     it("returns the proxy whose idle connection to the host was freed last", async () => {
       const { service, pool } = setup();
-      await service.loadProxies();
+      await service.load();
       pool.takeLastFree.mockReturnValue(urls[1]);
 
       vi.spyOn(Math, "random").mockReturnValue(0);
@@ -212,7 +212,7 @@ describe("ProxyService", () => {
 
     it("accepts only idle proxies of the loaded plans", async () => {
       const { service, pool } = setup();
-      await service.loadProxies();
+      await service.load();
 
       service.getEndpoint("www.amazon.de");
       const accept = pool.takeLastFree.mock.calls[0][1];
@@ -225,7 +225,7 @@ describe("ProxyService", () => {
     describe("direct", () => {
       it("connects over IPv4 when the server has no IPv6", async () => {
         const { service, pool } = setup();
-        await service.loadProxies();
+        await service.load();
 
         expect(service.getEndpoint("www.amazon.pl", "direct")).toEqual({ direct: 4 });
         expect(service.getEndpoint("www.amazon.pl", "direct")).toEqual({ direct: 4 });
@@ -236,7 +236,7 @@ describe("ProxyService", () => {
       it("connects over IPv4 and IPv6 in turn when the server has IPv6", async () => {
         const { service, pingIpv6 } = setup();
         pingIpv6.mockResolvedValue(12);
-        await service.loadProxies();
+        await service.load();
 
         const agents = [1, 2, 3].map(() => service.getEndpoint("www.amazon.pl", "direct"));
 
@@ -246,7 +246,7 @@ describe("ProxyService", () => {
       it("skips the IP family blocked by the host", async () => {
         const { service, pool, pingIpv6 } = setup();
         pingIpv6.mockResolvedValue(12);
-        await service.loadProxies();
+        await service.load();
         pool.isDirectBlocked.mockImplementation((family, host) => family === 6 && host === "www.amazon.pl");
 
         expect(service.getEndpoint("www.amazon.pl", "direct")).toEqual({ direct: 4 });
@@ -255,7 +255,7 @@ describe("ProxyService", () => {
 
       it("falls back to datacenter proxies while the host blocks every IP family", async () => {
         const { service, pool } = setup();
-        await service.loadProxies();
+        await service.load();
         pool.isDirectBlocked.mockReturnValue(true);
 
         vi.spyOn(Math, "random").mockReturnValue(0);
@@ -268,7 +268,7 @@ describe("ProxyService", () => {
 
       it("connects directly in every other N-minute window, through datacenter proxies in between", async () => {
         const { service } = setup();
-        await service.loadProxies();
+        await service.load();
         vi.spyOn(Math, "random").mockReturnValue(0);
 
         vi.setSystemTime(0);
@@ -283,7 +283,7 @@ describe("ProxyService", () => {
 
       it("connects directly for N minutes and through datacenter proxies for the next M with mixedN/M", async () => {
         const { service } = setup();
-        await service.loadProxies();
+        await service.load();
         vi.spyOn(Math, "random").mockReturnValue(0);
 
         const agents = [0, 1, 2, 3, 4].map((m) => {
@@ -302,7 +302,7 @@ describe("ProxyService", () => {
 
       it("accepts only idle datacenter proxies between the direct windows", async () => {
         const { service, pool } = setup();
-        await service.loadProxies();
+        await service.load();
         vi.setSystemTime(minute);
 
         service.getEndpoint("www.amazon.pl", "mixed1");
@@ -314,7 +314,7 @@ describe("ProxyService", () => {
 
       it("falls back to datacenter proxies while the host blocks direct connections", async () => {
         const { service, pool } = setup();
-        await service.loadProxies();
+        await service.load();
         pool.isDirectBlocked.mockReturnValue(true);
         vi.setSystemTime(0);
 
@@ -331,7 +331,7 @@ describe("ProxyService", () => {
       ["a malformed mixed", "mixed1/"],
     ])("uses datacenter proxies for %s proxy type", async (_name, proxyType) => {
       const { service } = setup();
-      await service.loadProxies();
+      await service.load();
 
       vi.spyOn(Math, "random").mockReturnValue(0);
       expect(service.getEndpoint("www.amazon.de", proxyType)).toEqual({ url: urls[0] });

@@ -1,6 +1,6 @@
 import { monitorEventLoopDelay } from "node:perf_hooks";
-import type { MetricRow } from "@/shared/metrics/metrics.types";
-import { tcpPing } from "@/shared/utils/tcpPing";
+import type { MetricRow } from "@/shared/metrics/types/metrics.types";
+import { tcpPing } from "@/shared/helpers/tcp-ping";
 
 const EVENT_LOOP_RESOLUTION_MS = 10;
 const PING_HOST = "1.1.1.1";

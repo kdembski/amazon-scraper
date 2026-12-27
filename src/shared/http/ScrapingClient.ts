@@ -5,12 +5,12 @@ import type { Http2Endpoint } from "@/shared/http/proxy/Http2Endpoint";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import { StopAtReader } from "@/shared/http/StopAtReader";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
-import { toRedirectUrl } from "@/shared/http/toRedirectUrl";
+import { toRedirectUrl } from "@/shared/http/helpers/to-redirect-url";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import { toNetworkError } from "@/shared/metrics/toNetworkError";
-import { toRequestOutcome } from "@/shared/metrics/toRequestOutcome";
-import type { Route, ScrapingRequest } from "@/shared/http/http.types";
-import type { DirectBlockOutcome, MetricLabels, RequestOutcome } from "@/shared/metrics/metrics.types";
+import { toNetworkError } from "@/shared/metrics/helpers/to-network-error";
+import { toRequestOutcome } from "@/shared/metrics/helpers/to-request-outcome";
+import type { Route, ScrapingRequest, ShopResponse, StopAt } from "@/shared/http/types/http.types";
+import type { DirectBlockOutcome, MetricLabels, RequestOutcome } from "@/shared/metrics/types/metrics.types";
 
 const BLOCK_STATUSES: Record<number, DirectBlockOutcome> = {
   403: "blocked",
@@ -90,32 +90,25 @@ export class ScrapingClient {
   private async fetch(
     endpoint: Http2Endpoint,
     url: string,
-    request: ScrapingRequest,
-    signal: AbortSignal,
-    hops = 0
-  ): Promise<string> {
-    const target = new URL(url);
-    const headers: [string, string][] = request.referer ? [["referer", request.referer]] : [];
-    const response = await endpoint.request(
-      target.hostname,
-      target.pathname + target.search,
-      headers,
-      signal
-    );
-    const { status, body } = response;
+    { referer, stopAt }: ScrapingRequest,
+    signal: AbortSignal
+  ) {
+    const headers: [string, string][] = referer ? [["referer", referer]] : [];
 
-    if (status >= 300 && status < 400) {
-      body.destroy();
-      return this.fetch(endpoint, toRedirectUrl(response, target, hops).href, request, signal, hops + 1);
+    for (let hops = 0, target = new URL(url); ; hops++) {
+      const response = await endpoint.request(target.hostname, target.pathname + target.search, headers, signal);
+      if (response.status < 300 || response.status >= 400) return this.read(response, stopAt);
+
+      response.body.destroy();
+      target = toRedirectUrl(response, target, hops);
     }
+  }
 
-    if (status >= 400) {
-      body.destroy();
-      throw new HttpStatusError(status);
-    }
-
+  private async read({ status, body }: ShopResponse, stopAt?: StopAt) {
     try {
-      return request.stopAt ? await this.stopAtReader.read(body, request.stopAt) : await text(body);
+      if (status >= 400) throw new HttpStatusError(status);
+
+      return stopAt ? await this.stopAtReader.read(body, stopAt) : await text(body);
     } catch (e) {
       body.destroy();
       throw e;

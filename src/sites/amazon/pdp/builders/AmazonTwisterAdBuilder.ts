@@ -1,14 +1,12 @@
 import type { Document } from "domhandler";
-import type {
-  AmazonAd,
-  AmazonAdBuilder,
-  AmazonAdBuildResult,
-  AmazonCountry,
-} from "@/sites/amazon/amazon.types";
-import { toTwisterPath } from "@/sites/amazon/toTwisterPath";
+import type { AmazonAdDto } from "@/sites/amazon/dtos/AmazonAdDtos";
+import type { AmazonCountryDto } from "@/sites/amazon/dtos/AmazonCountryDtos";
+import type { AmazonAdBuildResult } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdBuilderI } from "@/sites/amazon/interfaces/AmazonAdBuilderI";
+import { toTwisterPath } from "@/sites/amazon/helpers/to-twister-path";
 import { AmazonBuyboxParser } from "@/sites/amazon/pdp/builders/AmazonBuyboxParser";
-import type { StopAt } from "@/shared/http/http.types";
-import { find } from "@/shared/utils/html";
+import type { StopAt } from "@/shared/http/types/http.types";
+import { find } from "@/shared/helpers/html";
 
 const BUYBOX_PART = '"FeatureName" : "desktop_buybox"';
 const BUYBOX_VALUE = /"desktop_buybox"\s*:\s*"/;
@@ -16,7 +14,7 @@ const BUYBOX_VALUE = /"desktop_buybox"\s*:\s*"/;
 // attribute value (not the "-collapsed" one of the accordion header)
 const AFTER_SHIPPER = 'desktop-return-info\\"';
 
-export class AmazonTwisterAdBuilder implements AmazonAdBuilder {
+export class AmazonTwisterAdBuilder implements AmazonAdBuilderI {
   stopAt: StopAt = [BUYBOX_PART, [AFTER_SHIPPER, "&&&"]];
   notFoundIsNoData = true;
 
@@ -40,7 +38,7 @@ export class AmazonTwisterAdBuilder implements AmazonAdBuilder {
     return this.buyboxParser.parse(find("#desktop_buybox", document));
   }
 
-  buildUrl(country: AmazonCountry, ad: AmazonAd) {
+  buildUrl(country: AmazonCountryDto, ad: AmazonAdDto) {
     return {
       url: `${country.tld}/${toTwisterPath(ad.asin)}`,
       referer: `${country.tld}/dp/${ad.asin}`,

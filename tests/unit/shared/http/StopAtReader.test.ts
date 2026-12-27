@@ -1,6 +1,6 @@
 import { Readable } from "node:stream";
 import { describe, expect, it } from "vitest";
-import type { StopAt } from "@/shared/http/http.types";
+import type { StopAt } from "@/shared/http/types/http.types";
 import { StopAtReader } from "@/shared/http/StopAtReader";
 
 const stopAt = ["<b>", "&&&"];

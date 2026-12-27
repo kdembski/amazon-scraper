@@ -1,7 +1,8 @@
+import type { IpFamily } from "@/shared/http/types/http.types";
 import type { Http2SessionPool } from "@/shared/http/proxy/Http2SessionPool";
 
 export class ProxyRouteSelector {
-  directFamilies: (4 | 6)[] = [4];
+  directFamilies: IpFamily[] = [4];
   private nextDirect = 0;
 
   constructor(private pool: Http2SessionPool) {}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AmazonDetailsBuilder, MAX_OTHER_LENGTH } from "@/sites/amazon/details/AmazonDetailsBuilder";
-import type { AmazonDetailsPage } from "@/sites/amazon/details/details.types";
+import type { AmazonDetailsPage } from "@/sites/amazon/details/types/details.types";
 
 const page = (facts: [string, string][], rest: Partial<AmazonDetailsPage> = {}): AmazonDetailsPage => ({
   facts: facts.map(([name, value]) => ({ name, value })),

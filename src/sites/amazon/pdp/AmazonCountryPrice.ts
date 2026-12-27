@@ -1,6 +1,7 @@
 import _ from "lodash";
-import type { AmazonCountry, AmazonCountryRoute, AmazonPdpPrice } from "@/sites/amazon/amazon.types";
-import type { ItemOutcome } from "@/shared/metrics/metrics.types";
+import type { AmazonCountryDto, AmazonCountryRoute } from "@/sites/amazon/dtos/AmazonCountryDtos";
+import type { AmazonPdpPrice } from "@/sites/amazon/dtos/AmazonPdpResultDtos";
+import type { ItemOutcome } from "@/shared/metrics/types/metrics.types";
 import { RetryBackoff } from "@/shared/utils/RetryBackoff";
 
 export const NOT_FOUND_TO_DELETE = 2;
@@ -19,7 +20,7 @@ export class AmazonCountryPrice {
   retry: RetryBackoff;
   private routes: AmazonCountryRoute[];
 
-  constructor(public country: AmazonCountry, skipRouteIds: number[] = []) {
+  constructor(public country: AmazonCountryDto, skipRouteIds: number[] = []) {
     this.routes = _.orderBy(
       country.routes.filter((route) => !skipRouteIds.includes(route.id)),
       (route) => route.priority,

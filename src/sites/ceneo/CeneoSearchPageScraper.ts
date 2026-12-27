@@ -1,8 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import type { UnlockOutcome } from "@/shared/metrics/metrics.types";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
-import { toSearchQuery } from "@/shared/on-demand/toSearchQuery";
+import { toSearchQuery } from "@/shared/on-demand/helpers/to-search-query";
 import { CeneoSearchParser } from "@/sites/ceneo/CeneoSearchParser";
 import { ComparisonSearchPageScraper } from "@/sites/ComparisonSearchPageScraper";
 import { ShopOfferParser } from "@/sites/ShopOfferParser";
@@ -39,19 +38,19 @@ export class CeneoSearchPageScraper extends ComparisonSearchPageScraper {
   async search(query: string, client: OnDemandClient) {
     const url = `${BASE_URL};szukaj-${toSearchQuery(query)}`;
     const html = await this.getPage(url, client);
-    if (!this.parser.isBlocked(html)) return this.countProducts(this.parser.getProducts(html));
+    if (!this.parser.isBlocked(html)) return this.reporter.countProducts(this.parser.getProducts(html));
 
     const token = this.parser.getToken(html);
-    if (!token) return this.fail("turnstile");
+    if (!token) return this.reporter.fail("turnstile");
 
     const unlocked = (await this.unlock(token, client)) ? await this.getPage(url, client) : html;
     if (this.parser.isBlocked(unlocked)) {
-      this.countUnlock("failed");
-      return this.fail("blocked");
+      this.reporter.countUnlock("failed");
+      return this.reporter.fail("blocked");
     }
 
-    this.countUnlock("ok");
-    return this.countProducts(this.parser.getProducts(unlocked));
+    this.reporter.countUnlock("ok");
+    return this.reporter.countProducts(this.parser.getProducts(unlocked));
   }
 
   private async unlock(token: string, client: OnDemandClient) {
@@ -59,9 +58,5 @@ export class CeneoSearchPageScraper extends ComparisonSearchPageScraper {
     const { status } = await client.post(UNLOCK_URL, form, UNLOCK_HEADERS);
 
     return status < 400;
-  }
-
-  private countUnlock(outcome: UnlockOutcome) {
-    this.metricsService.increment("unlocks", { outcome });
   }
 }

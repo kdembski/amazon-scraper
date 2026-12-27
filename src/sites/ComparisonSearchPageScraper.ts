@@ -1,28 +1,28 @@
 import { HttpStatusError } from "@/shared/http/HttpStatusError";
-import type { SearchPageScraper } from "@/shared/interfaces/SearchPageScraper";
+import type { SearchPageScraperI } from "@/shared/interfaces/SearchPageScraperI";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
-import type { OnDemandResponseOutcome } from "@/shared/metrics/metrics.types";
-import type { FoundProduct } from "@/shared/on-demand/on-demand.types";
+import type { FoundProduct } from "@/shared/on-demand/types/on-demand.types";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
-import { OnDemandError } from "@/shared/on-demand/OnDemandError";
-import { pickOffer } from "@/sites/utils/pickOffer";
+import { OnDemandPageReporter } from "@/shared/on-demand/OnDemandPageReporter";
+import { pickOffer } from "@/sites/helpers/pick-offer";
 import type { ShopOfferParser } from "@/sites/ShopOfferParser";
 
 // Price comparison site; each site's page scraper extends it with its search
-export abstract class ComparisonSearchPageScraper implements SearchPageScraper {
+export abstract class ComparisonSearchPageScraper implements SearchPageScraperI {
   constructor(
     private baseUrl: string,
     private offerParser: ShopOfferParser,
-    protected metricsService: MetricsService
+    metricsService: MetricsService,
+    protected reporter = new OnDemandPageReporter(metricsService)
   ) {}
 
   abstract search(query: string, client: OnDemandClient): Promise<FoundProduct[]>;
 
   async getOffer(url: string, client: OnDemandClient) {
     const offers = this.offerParser.getOffers(await this.getPage(url, client), url);
-    if (!offers.length) return this.fail("blocked");
+    if (!offers.length) return this.reporter.fail("blocked");
 
-    this.countResponse("data");
+    this.reporter.countResponse("data");
     return pickOffer(offers);
   }
 
@@ -31,19 +31,5 @@ export abstract class ComparisonSearchPageScraper implements SearchPageScraper {
     if (status >= 400) throw new HttpStatusError(status);
 
     return html;
-  }
-
-  protected countProducts(products: FoundProduct[]) {
-    this.countResponse(products.length ? "data" : "no_data");
-    return products;
-  }
-
-  protected fail(outcome: "blocked" | "turnstile"): never {
-    this.countResponse(outcome);
-    throw new OnDemandError(outcome);
-  }
-
-  protected countResponse(outcome: OnDemandResponseOutcome) {
-    this.metricsService.increment("responses", { outcome });
   }
 }

@@ -31,7 +31,7 @@ vi.mock("@/shared/backend/BatchSender", async (importOriginal) => {
 
 // Sleeps, like the PDP loop, wait on a fake interval, so a test advances them
 // like the queue stats and they stop for good once the fake timers are dropped
-vi.mock("@/shared/utils/sleep", () => ({
+vi.mock("@/shared/helpers/sleep", () => ({
   sleep: (ms: number) =>
     new Promise<void>((resolve) => {
       const id = setInterval(() => {

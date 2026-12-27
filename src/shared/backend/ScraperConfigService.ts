@@ -2,7 +2,7 @@ import { CronJob } from "cron";
 import { ScraperNameResolver } from "@/shared/args/ScraperNameResolver";
 import { ApiService } from "@/shared/backend/ApiService";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
-import { retryForever } from "@/shared/utils/retryForever";
+import { retryForever } from "@/shared/helpers/retry-forever";
 
 type ScraperConfig = {
   concurrency: number;

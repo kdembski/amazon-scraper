@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Http2SessionPool } from "@/shared/http/proxy/Http2SessionPool";
 import type { Http2Endpoint } from "@/shared/http/proxy/Http2Endpoint";
 import type { ShopConnector } from "@/shared/http/proxy/ShopConnector";
-import type { DirectBlockOutcome } from "@/shared/metrics/metrics.types";
+import type { DirectBlockOutcome } from "@/shared/metrics/types/metrics.types";
 
 const first = "http://u1:p1@1.1.1.1:8080";
 const second = "http://u2:p2@2.2.2.2:8081";

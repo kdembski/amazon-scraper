@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AmazonAwdAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAwdAdBuilder";
-import type { AmazonAdBuilder } from "@/sites/amazon/amazon.types";
+import type { AmazonAdBuilderI } from "@/sites/amazon/interfaces/AmazonAdBuilderI";
 import { buildAd, buildAmazonCountry } from "@@tests/support/factories";
 import {
   awdPage,
@@ -24,7 +24,7 @@ describe("AmazonAwdAdBuilder", () => {
   });
 
   it("stops downloading after the buy box and deletes the country on a 404", () => {
-    const source: AmazonAdBuilder = builder;
+    const source: AmazonAdBuilderI = builder;
 
     expect(source.stopAt).toEqual(['id="buybox"', ['desktop-return-info"', 'id="olpLinkWidget_feature_div"']]);
     expect(source.notFoundIsNoData).toBeFalsy();

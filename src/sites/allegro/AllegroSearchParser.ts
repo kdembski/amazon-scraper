@@ -1,9 +1,9 @@
 import { parseDocument } from "htmlparser2";
 import _ from "lodash";
-import { getJsonNodes } from "@/shared/utils/getJsonNodes";
-import { find } from "@/shared/utils/html";
-import type { FoundProduct } from "@/shared/on-demand/on-demand.types";
-import { toProductDetails } from "@/sites/utils/toProductDetails";
+import { getJsonNodes } from "@/shared/helpers/get-json-nodes";
+import { find } from "@/shared/helpers/html";
+import type { FoundProduct } from "@/shared/on-demand/types/on-demand.types";
+import { toProductDetails } from "@/sites/helpers/to-product-details";
 
 type OfferNode = {
   offerId?: unknown;

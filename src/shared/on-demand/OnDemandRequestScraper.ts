@@ -1,11 +1,11 @@
-import { timedOut } from "@/shared/http/abort";
-import type { OnDemandRunner } from "@/shared/interfaces/OnDemandRunner";
+import { timedOut } from "@/shared/http/helpers/abort";
+import type { OnDemandRunnerI } from "@/shared/interfaces/OnDemandRunnerI";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
 import type { OnDemandResultSender } from "@/shared/on-demand/OnDemandResultSender";
-import { toOnDemandErrorCode } from "@/shared/on-demand/toOnDemandErrorCode";
-import type { OnDemandRequest } from "@/shared/on-demand/on-demand.types";
+import { toOnDemandErrorCode } from "@/shared/on-demand/helpers/to-on-demand-error-code";
+import type { OnDemandRequestDto } from "@/shared/on-demand/dtos/OnDemandDtos";
 
 export const ON_DEMAND_SEND_MARGIN_MS = 1000;
 export const ON_DEMAND_MAX_ATTEMPTS = 6;
@@ -17,7 +17,7 @@ export class OnDemandRequestScraper {
   inFlight = 0;
 
   constructor(
-    private runner: OnDemandRunner,
+    private runner: OnDemandRunnerI,
     private resultSender: OnDemandResultSender,
     private pool = OnDemandProxyPool.getInstance(),
     private metricsService = MetricsService.getInstance(),
@@ -26,7 +26,7 @@ export class OnDemandRequestScraper {
     metricsService.gauge("on_demand_in_flight", () => this.inFlight);
   }
 
-  async execute({ id, input, timeoutMs }: OnDemandRequest) {
+  async execute({ id, input, timeoutMs }: OnDemandRequestDto) {
     this.inFlight++;
     const startedAt = Date.now();
     const deadline: Deadline = { passed: false };

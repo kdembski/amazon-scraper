@@ -1,13 +1,13 @@
-import type { SiteScraper } from "@/shared/interfaces/SiteScraper";
+import type { SiteScraperI } from "@/shared/interfaces/SiteScraperI";
 import { AmazonPlpCrawl } from "@/sites/amazon/plp/AmazonPlpCrawl";
 import { AmazonPlpPageScraper } from "@/sites/amazon/plp/AmazonPlpPageScraper";
-import type { AmazonAdCategory } from "@/sites/amazon/amazon.types";
+import type { AmazonAdCategoryDto } from "@/sites/amazon/dtos/AmazonAdCategoryDtos";
 import { ApiService } from "@/shared/backend/ApiService";
-import { sleep } from "@/shared/utils/sleep";
+import { sleep } from "@/shared/helpers/sleep";
 
 const CATEGORY_RETRY_DELAY_MS = 60 * 1000;
 
-export class AmazonPlpScraper implements SiteScraper {
+export class AmazonPlpScraper implements SiteScraperI {
   readonly site = "amazon";
 
   constructor(
@@ -23,7 +23,7 @@ export class AmazonPlpScraper implements SiteScraper {
 
   async scrape() {
     try {
-      const category = await this.apiService.get<AmazonAdCategory>(
+      const category = await this.apiService.get<AmazonAdCategoryDto>(
         "amazon/ads/categories/scrap"
       );
       await this.pageScraper.execute(new AmazonPlpCrawl(category.name));

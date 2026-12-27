@@ -1,5 +1,5 @@
 import { parseDocument } from "htmlparser2";
-import { find } from "@/shared/utils/html";
+import { find } from "@/shared/helpers/html";
 
 const CAPTCHA_ACTIONS = ["/errors/validateCaptcha", "/errors_page/validateCaptcha"];
 

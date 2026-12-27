@@ -7,9 +7,9 @@ import { ProxyPlans } from "@/shared/http/proxy/ProxyPlans";
 import { ProxyRouteSelector } from "@/shared/http/proxy/ProxyRouteSelector";
 import { ProxyTrafficMeter } from "@/shared/http/proxy/ProxyTrafficMeter";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import { tcpPing } from "@/shared/utils/tcpPing";
-import type { Route } from "@/shared/http/http.types";
-import type { DirectBlockOutcome } from "@/shared/metrics/metrics.types";
+import { tcpPing } from "@/shared/helpers/tcp-ping";
+import type { Route } from "@/shared/http/types/http.types";
+import type { DirectBlockOutcome } from "@/shared/metrics/types/metrics.types";
 
 // IPv6 address of one.one.one.one, reachable only when the server has IPv6
 const IPV6_PING_HOST = "2606:4700:4700::1111";
@@ -70,10 +70,10 @@ export class ProxyService {
   }
 
   start() {
-    new CronJob("0 0 */1 * * *", () => this.loadProxies()).start();
+    new CronJob("0 0 */1 * * *", () => this.load()).start();
   }
 
-  loadProxies() {
+  load() {
     this.loading ??= Promise.all([this.list.load(), this.pingIpv6()])
       .then(([plans, ipv6]) => {
         this.plans.set(plans);

@@ -1,7 +1,7 @@
 import http2 from "node:http2";
 import { type Readable, Transform } from "node:stream";
-import { codedError, streamClosed, timedOut } from "@/shared/http/abort";
-import type { Fingerprint, ShopResponse, StreamWindows } from "@/shared/http/http.types";
+import { codedError, streamClosed, timedOut } from "@/shared/http/helpers/abort";
+import type { Fingerprint, ShopResponse, StreamWindows } from "@/shared/http/types/http.types";
 import { ACCEPT_ENCODING, DECODERS } from "@/shared/http/proxy/http2.constants";
 
 type StreamRequest = {
