@@ -7,8 +7,8 @@ import { ProxyPlans } from "@/shared/http/proxy/ProxyPlans";
 import { ProxyRouteSelector } from "@/shared/http/proxy/ProxyRouteSelector";
 import { ProxyTrafficMeter } from "@/shared/http/proxy/ProxyTrafficMeter";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import { tcpPing } from "@/shared/helpers/tcp-ping";
-import type { Route } from "@/shared/http/types/http.types";
+import { tcpPing } from "@/shared/common/helpers/tcp-ping";
+import type { Route } from "@/shared/http/shared/types/http.types";
 import type { DirectBlockOutcome } from "@/shared/metrics/types/metrics.types";
 
 // IPv6 address of one.one.one.one, reachable only when the server has IPv6

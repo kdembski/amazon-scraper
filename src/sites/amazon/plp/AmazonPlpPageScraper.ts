@@ -4,7 +4,7 @@ import { AmazonPlpCrawl } from "@/sites/amazon/plp/AmazonPlpCrawl";
 import { AmazonPlpPageFetcher } from "@/sites/amazon/plp/AmazonPlpPageFetcher";
 import { AmazonPriceRange } from "@/sites/amazon/plp/AmazonPriceRange";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import type { ItemOutcome } from "@/shared/metrics/types/metrics.types";
+import type { ItemOutcome } from "@/sites/amazon/shared/types/amazon.types";
 
 // Amazon shows at most this many pages of a search, a range with as many is cut off
 const MAX_PAGES = 400;

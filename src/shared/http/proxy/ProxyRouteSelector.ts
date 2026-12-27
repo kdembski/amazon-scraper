@@ -1,4 +1,4 @@
-import type { IpFamily } from "@/shared/http/types/http.types";
+import type { IpFamily } from "@/shared/http/shared/types/http.types";
 import type { Http2SessionPool } from "@/shared/http/proxy/Http2SessionPool";
 
 export class ProxyRouteSelector {

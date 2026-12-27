@@ -1,4 +1,4 @@
-import type { ItemOutcome } from "@/shared/metrics/types/metrics.types";
+import type { ItemOutcome } from "@/sites/amazon/shared/types/amazon.types";
 
 // Result of one route of a country: final, or "fallback" to its next route
 export type AmazonCountryOutcome = ItemOutcome | "fallback";

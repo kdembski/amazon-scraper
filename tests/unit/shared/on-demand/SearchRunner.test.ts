@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { SearchRunner } from "@/shared/on-demand/SearchRunner";
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
-import type { SearchPageScraperI } from "@/shared/interfaces/SearchPageScraperI";
+import type { SearchPageScraperI } from "@/shared/on-demand/interfaces/SearchPageScraperI";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import type { FoundProduct, ProductOffer } from "@/shared/on-demand/types/on-demand.types";
 

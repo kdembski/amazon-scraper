@@ -1,4 +1,4 @@
-import type { Route } from "@/shared/http/types/http.types";
+import type { Route } from "@/shared/http/shared/types/http.types";
 
 type BlockRule = {
   // Share of blocked responses that blocks a pair

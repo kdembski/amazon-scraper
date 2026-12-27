@@ -1,6 +1,6 @@
 import type { Document, Element } from "domhandler";
 import _ from "lodash";
-import { detach, find, findAll, text } from "@/shared/helpers/html";
+import { detach, find, findAll, text } from "@/sites/shared/helpers/html";
 
 export class AmazonPlpBuilder {
   stopAt = ["s-pagination-item", "MAIN-FEEDBACK"];

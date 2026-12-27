@@ -1,12 +1,12 @@
 import type { Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
-import { HttpStatusError } from "@/shared/http/HttpStatusError";
-import type { OnDemandRunnerI } from "@/shared/interfaces/OnDemandRunnerI";
+import { HttpStatusError } from "@/shared/http/shared/HttpStatusError";
+import type { OnDemandRunnerI } from "@/shared/on-demand/interfaces/OnDemandRunnerI";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { OnDemandPageReporter } from "@/shared/on-demand/OnDemandPageReporter";
 import { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
-import { find, findAll } from "@/shared/helpers/html";
+import { find, findAll } from "@/sites/shared/helpers/html";
 import { AmazonCaptchaDetector } from "@/sites/amazon/shared/AmazonCaptchaDetector";
 import { AmazonDetailsBuilder } from "@/sites/amazon/details/AmazonDetailsBuilder";
 import { AmazonDetailsParser } from "@/sites/amazon/details/AmazonDetailsParser";

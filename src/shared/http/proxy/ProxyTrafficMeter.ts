@@ -1,6 +1,6 @@
 import type net from "node:net";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import type { Route, Traffic } from "@/shared/http/types/http.types";
+import type { Route, Traffic } from "@/shared/http/shared/types/http.types";
 
 type TrackedSocket = { host: string; route: Route; read: number; written: number };
 

@@ -2,7 +2,14 @@ import type { Document } from "domhandler";
 import { parseDocument } from "htmlparser2";
 import { AmazonCaptchaDetector } from "@/sites/amazon/shared/AmazonCaptchaDetector";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import type { ResponseOutcome } from "@/shared/metrics/types/metrics.types";
+
+type ResponseOutcome =
+  | "data"
+  | "no_data"
+  | "captcha"
+  | "invalid"
+  | "empty"
+  | "parse_error";
 
 type ReadOptions<T> = {
   country: string;

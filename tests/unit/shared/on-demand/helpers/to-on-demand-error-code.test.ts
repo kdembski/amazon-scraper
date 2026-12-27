@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
 import { toOnDemandErrorCode } from "@/shared/on-demand/helpers/to-on-demand-error-code";
-import { HttpStatusError } from "@/shared/http/HttpStatusError";
-import { timedOut } from "@/shared/http/helpers/abort";
+import { HttpStatusError } from "@/shared/http/shared/HttpStatusError";
+import { timedOut } from "@/shared/http/shared/helpers/abort";
 
 describe("toOnDemandErrorCode", () => {
   it("maps an OnDemandError to its code", () => {

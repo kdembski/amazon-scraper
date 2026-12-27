@@ -2,7 +2,7 @@ import type { Element } from "domhandler";
 import _ from "lodash";
 import type { AmazonAdBuildResult } from "@/sites/amazon/pdp/types/pdp.types";
 import { AmazonPriceParser } from "@/sites/amazon/pdp/builders/AmazonPriceParser";
-import { find, findAll, text } from "@/shared/helpers/html";
+import { find, findAll, text } from "@/sites/shared/helpers/html";
 
 const SUBSCRIPTION_ROWS = ["snsAccordionRowMiddle", "subscriptionPrice"];
 const CART_PRICE = "input[name='items[0.base][customerVisiblePrice][amount]']";

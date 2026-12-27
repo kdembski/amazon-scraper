@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
-import type { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
+import type { TokenBucketQueue } from "@/shared/http/client/TokenBucketQueue";
 import { cronJobs } from "@@tests/support/cron";
 import { fakeApiService } from "@@tests/support/fakes";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AmazonPriceParser } from "@/sites/amazon/pdp/builders/AmazonPriceParser";
-import { find } from "@/shared/helpers/html";
+import { find } from "@/sites/shared/helpers/html";
 import { aPrice, toDocument } from "@@tests/support/html";
 
 const parser = new AmazonPriceParser();

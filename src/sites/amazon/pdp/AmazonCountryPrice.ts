@@ -1,8 +1,8 @@
 import _ from "lodash";
 import type { AmazonCountryDto, AmazonCountryRoute } from "@/sites/amazon/pdp/dtos/AmazonCountryDtos";
 import type { AmazonPdpPrice } from "@/sites/amazon/pdp/dtos/AmazonPdpResultDtos";
-import type { ItemOutcome } from "@/shared/metrics/types/metrics.types";
-import { RetryBackoff } from "@/shared/utils/RetryBackoff";
+import type { ItemOutcome } from "@/sites/amazon/shared/types/amazon.types";
+import { RetryBackoff } from "@/shared/common/utils/RetryBackoff";
 
 export const NOT_FOUND_TO_DELETE = 2;
 

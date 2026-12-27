@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { AmazonService } from "@/sites/amazon/shared/AmazonService";
-import type { ScrapingClient } from "@/shared/http/ScrapingClient";
+import type { ScrapingClient } from "@/shared/http/client/ScrapingClient";
 
 const setup = () => {
   const client = { get: vi.fn() };

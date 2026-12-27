@@ -1,4 +1,4 @@
-import type { OnDemandRunnerI } from "@/shared/interfaces/OnDemandRunnerI";
+import type { OnDemandRunnerI } from "@/shared/on-demand/interfaces/OnDemandRunnerI";
 import { OnDemandScraper } from "@/shared/on-demand/OnDemandScraper";
 import { SearchRunner } from "@/shared/on-demand/SearchRunner";
 import { AllegroSearchPageScraper } from "@/sites/allegro/AllegroSearchPageScraper";

@@ -1,8 +1,8 @@
-import type { SearchPageScraperI } from "@/shared/interfaces/SearchPageScraperI";
+import type { SearchPageScraperI } from "@/shared/on-demand/interfaces/SearchPageScraperI";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
 import { OnDemandPageReporter } from "@/shared/on-demand/OnDemandPageReporter";
-import { toSearchQuery } from "@/shared/on-demand/helpers/to-search-query";
+import { toSearchQuery } from "@/sites/shared/helpers/to-search-query";
 import { AllegroBrowser } from "@/sites/allegro/AllegroBrowser";
 import { AllegroSearchParser } from "@/sites/allegro/AllegroSearchParser";
 

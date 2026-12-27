@@ -5,8 +5,8 @@ import type { AmazonPlpAdSender } from "@/sites/amazon/plp/AmazonPlpAdSender";
 import type { ApiService } from "@/shared/backend/ApiService";
 import type { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import type { AmazonCountryService } from "@/sites/amazon/pdp/AmazonCountryService";
-import type { StopAt } from "@/shared/http/types/http.types";
-import type { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
+import type { StopAt } from "@/shared/http/shared/types/http.types";
+import type { TokenBucketQueue } from "@/shared/http/client/TokenBucketQueue";
 import type { AmazonAdBuildResult } from "@/sites/amazon/pdp/types/pdp.types";
 import type { AmazonAdBuilderI } from "@/sites/amazon/pdp/interfaces/AmazonAdBuilderI";
 

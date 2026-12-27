@@ -1,7 +1,7 @@
 import { parseDocument } from "htmlparser2";
 import _ from "lodash";
-import { getJsonNodes } from "@/shared/helpers/get-json-nodes";
-import { find } from "@/shared/helpers/html";
+import { getJsonNodes } from "@/sites/shared/helpers/get-json-nodes";
+import { find } from "@/sites/shared/helpers/html";
 import type { FoundProduct } from "@/shared/on-demand/types/on-demand.types";
 import { toProductDetails } from "@/sites/shared/helpers/to-product-details";
 

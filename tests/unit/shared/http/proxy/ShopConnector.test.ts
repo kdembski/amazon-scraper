@@ -4,7 +4,7 @@ import net, { AddressInfo } from "node:net";
 import tls from "node:tls";
 import { generate } from "selfsigned";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import type { Fingerprint } from "@/shared/http/types/http.types";
+import type { Fingerprint } from "@/shared/http/shared/types/http.types";
 import { ShopConnector } from "@/shared/http/proxy/ShopConnector";
 
 const fingerprint: Fingerprint = {

@@ -1,5 +1,5 @@
 import type { Document } from "domhandler";
-import type { StopAt } from "@/shared/http/types/http.types";
+import type { StopAt } from "@/shared/http/shared/types/http.types";
 import type { AmazonAdDto } from "@/sites/amazon/pdp/dtos/AmazonAdDtos";
 import type { AmazonCountryDto } from "@/sites/amazon/pdp/dtos/AmazonCountryDtos";
 import type { AmazonAdBuildResult } from "@/sites/amazon/pdp/types/pdp.types";

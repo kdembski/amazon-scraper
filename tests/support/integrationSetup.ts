@@ -5,8 +5,8 @@ import { cronJobs } from "@@tests/support/cron";
 vi.mock("cron", async () => (await import("@@tests/support/cron")).cronModule);
 
 // Retries go out right away, so a country can fail MAX_FAILED_ATTEMPTS times within a test
-vi.mock("@/shared/utils/RetryBackoff", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/shared/utils/RetryBackoff")>();
+vi.mock("@/shared/common/utils/RetryBackoff", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/shared/common/utils/RetryBackoff")>();
   return {
     ...original,
     RetryBackoff: class extends original.RetryBackoff {
@@ -31,7 +31,7 @@ vi.mock("@/shared/backend/BatchSender", async (importOriginal) => {
 
 // Sleeps, like the PDP loop, wait on a fake interval, so a test advances them
 // like the queue stats and they stop for good once the fake timers are dropped
-vi.mock("@/shared/helpers/sleep", () => ({
+vi.mock("@/shared/common/helpers/sleep", () => ({
   sleep: (ms: number) =>
     new Promise<void>((resolve) => {
       const id = setInterval(() => {

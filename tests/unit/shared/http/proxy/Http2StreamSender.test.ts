@@ -3,7 +3,7 @@ import { once } from "node:events";
 import http2 from "node:http2";
 import zlib from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Fingerprint } from "@/shared/http/types/http.types";
+import type { Fingerprint } from "@/shared/http/shared/types/http.types";
 import { Http2StreamSender } from "@/shared/http/proxy/Http2StreamSender";
 import {
   type H2Handler,

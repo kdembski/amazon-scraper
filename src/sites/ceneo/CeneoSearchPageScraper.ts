@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
-import { toSearchQuery } from "@/shared/on-demand/helpers/to-search-query";
+import { toSearchQuery } from "@/sites/shared/helpers/to-search-query";
 import { CeneoSearchParser } from "@/sites/ceneo/CeneoSearchParser";
 import { ComparisonSearchPageScraper } from "@/sites/shared/ComparisonSearchPageScraper";
 import { ShopOfferParser } from "@/sites/shared/ShopOfferParser";

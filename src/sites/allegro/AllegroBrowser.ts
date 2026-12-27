@@ -1,7 +1,7 @@
 import { rm } from "node:fs/promises";
 import type { BrowserContext, Page } from "playwright-core";
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
-import { sleep } from "@/shared/helpers/sleep";
+import { sleep } from "@/shared/common/helpers/sleep";
 import { AllegroSearchParser } from "@/sites/allegro/AllegroSearchParser";
 
 type LaunchOptions = {

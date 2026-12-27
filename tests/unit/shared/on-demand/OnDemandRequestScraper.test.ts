@@ -4,7 +4,7 @@ import { OnDemandError } from "@/shared/on-demand/OnDemandError";
 import type { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import type { OnDemandResultSender } from "@/shared/on-demand/OnDemandResultSender";
-import type { OnDemandRunnerI } from "@/shared/interfaces/OnDemandRunnerI";
+import type { OnDemandRunnerI } from "@/shared/on-demand/interfaces/OnDemandRunnerI";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
 
 const request = { id: "r1", input: { queries: ["a"] } };

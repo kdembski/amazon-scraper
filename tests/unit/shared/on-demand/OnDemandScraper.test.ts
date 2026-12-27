@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OnDemandScraper } from "@/shared/on-demand/OnDemandScraper";
 import type { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
 import type { OnDemandRequestScraper } from "@/shared/on-demand/OnDemandRequestScraper";
-import type { OnDemandRunnerI } from "@/shared/interfaces/OnDemandRunnerI";
+import type { OnDemandRunnerI } from "@/shared/on-demand/interfaces/OnDemandRunnerI";
 import type { OnDemandRequestDto } from "@/shared/on-demand/dtos/OnDemandDtos";
 import type { ApiService } from "@/shared/backend/ApiService";
 import type { ScraperConfigService } from "@/shared/backend/ScraperConfigService";

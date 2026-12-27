@@ -1,8 +1,8 @@
 import http from "node:http";
 import net from "node:net";
 import tls from "node:tls";
-import { codedError, raceAbort, timedOut } from "@/shared/http/helpers/abort";
-import type { Fingerprint, OnConnect, Route } from "@/shared/http/types/http.types";
+import { codedError, raceAbort, timedOut } from "@/shared/http/shared/helpers/abort";
+import type { Fingerprint, OnConnect, Route } from "@/shared/http/shared/types/http.types";
 
 const CONNECT_ABORTED = "Connect aborted";
 

@@ -1,7 +1,7 @@
 import axios from "axios";
 import _ from "lodash";
-import { retryForever } from "@/shared/helpers/retry-forever";
-import type { ProxyPlan } from "@/shared/http/types/http.types";
+import { retryForever } from "@/shared/common/helpers/retry-forever";
+import type { ProxyPlan } from "@/shared/http/shared/types/http.types";
 
 type WebsharePlan = {
   id: number;

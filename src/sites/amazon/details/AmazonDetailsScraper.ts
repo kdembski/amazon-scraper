@@ -1,4 +1,4 @@
-import type { OnDemandRunnerI } from "@/shared/interfaces/OnDemandRunnerI";
+import type { OnDemandRunnerI } from "@/shared/on-demand/interfaces/OnDemandRunnerI";
 import { OnDemandScraper } from "@/shared/on-demand/OnDemandScraper";
 import { AmazonDetailsPageScraper } from "@/sites/amazon/details/AmazonDetailsPageScraper";
 

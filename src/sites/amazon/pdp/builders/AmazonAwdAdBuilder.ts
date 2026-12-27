@@ -4,8 +4,8 @@ import type { AmazonCountryDto } from "@/sites/amazon/pdp/dtos/AmazonCountryDtos
 import type { AmazonAdBuildResult } from "@/sites/amazon/pdp/types/pdp.types";
 import type { AmazonAdBuilderI } from "@/sites/amazon/pdp/interfaces/AmazonAdBuilderI";
 import { AmazonBuyboxParser } from "@/sites/amazon/pdp/builders/AmazonBuyboxParser";
-import type { StopAt } from "@/shared/http/types/http.types";
-import { find } from "@/shared/helpers/html";
+import type { StopAt } from "@/shared/http/shared/types/http.types";
+import { find } from "@/sites/shared/helpers/html";
 
 const BUYBOX = 'id="buybox"';
 const AFTER_BUYBOX = 'id="olpLinkWidget_feature_div"';

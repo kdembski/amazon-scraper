@@ -1,6 +1,6 @@
 import { AmazonCaptchaDetector } from "@/sites/amazon/shared/AmazonCaptchaDetector";
-import type { ScrapingRequest } from "@/shared/http/types/http.types";
-import { ScrapingClient } from "@/shared/http/ScrapingClient";
+import type { ScrapingRequest } from "@/shared/http/shared/types/http.types";
+import { ScrapingClient } from "@/shared/http/client/ScrapingClient";
 
 const BASE_URL = "https://www.amazon.";
 

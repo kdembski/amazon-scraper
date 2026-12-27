@@ -1,6 +1,6 @@
 import _ from "lodash";
-import { codedError } from "@/shared/http/helpers/abort";
-import type { ProxyPlan } from "@/shared/http/types/http.types";
+import { codedError } from "@/shared/http/shared/helpers/abort";
+import type { ProxyPlan } from "@/shared/http/shared/types/http.types";
 
 // Loaded proxy plans, a plan picked with a chance proportional to its weight
 export class ProxyPlans {

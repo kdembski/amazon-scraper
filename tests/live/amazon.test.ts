@@ -8,8 +8,8 @@ import { AmazonTwisterAdBuilder } from "@/sites/amazon/pdp/builders/AmazonTwiste
 import { AmazonPlpBuilder } from "@/sites/amazon/plp/AmazonPlpBuilder";
 import { AmazonService } from "@/sites/amazon/shared/AmazonService";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
-import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
-import type { StopAt } from "@/shared/http/types/http.types";
+import { TokenBucketQueue } from "@/shared/http/client/TokenBucketQueue";
+import type { StopAt } from "@/shared/http/shared/types/http.types";
 import type { AmazonAdBuildResult } from "@/sites/amazon/pdp/types/pdp.types";
 import type { AmazonAdBuilderI } from "@/sites/amazon/pdp/interfaces/AmazonAdBuilderI";
 import { buildAd, buildAmazonCountry } from "@@tests/support/factories";

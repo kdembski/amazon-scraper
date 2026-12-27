@@ -1,6 +1,6 @@
 import type { Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
-import { find, findAll, text } from "@/shared/helpers/html";
+import { find, findAll, text } from "@/sites/shared/helpers/html";
 import type { FoundProduct } from "@/shared/on-demand/types/on-demand.types";
 import { toProductDetails } from "@/sites/shared/helpers/to-product-details";
 

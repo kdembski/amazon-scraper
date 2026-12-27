@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AmazonPageReader } from "@/sites/amazon/shared/AmazonPageReader";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
-import { find } from "@/shared/helpers/html";
+import { find } from "@/sites/shared/helpers/html";
 import { botWallPage, captchaPage, interstitialPage } from "@@tests/support/html";
 
 const setup = (parseFailure: "parse_error" | "invalid" = "parse_error") => {

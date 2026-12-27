@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AmazonBuyboxParser } from "@/sites/amazon/pdp/builders/AmazonBuyboxParser";
-import { find } from "@/shared/helpers/html";
+import { find } from "@/sites/shared/helpers/html";
 import { toDocument, twisterBuybox } from "@@tests/support/html";
 
 const parser = new AmazonBuyboxParser();

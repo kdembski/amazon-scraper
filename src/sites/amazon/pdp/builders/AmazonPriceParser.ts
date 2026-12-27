@@ -1,5 +1,5 @@
 import type { Element } from "domhandler";
-import { find, text } from "@/shared/helpers/html";
+import { find, text } from "@/sites/shared/helpers/html";
 
 export class AmazonPriceParser {
   parse(priceBox: Element) {

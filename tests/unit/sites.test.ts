@@ -4,10 +4,10 @@ import { AmazonPdpScraper } from "@/sites/amazon/pdp/AmazonPdpScraper";
 import { AmazonPlpScraper } from "@/sites/amazon/plp/AmazonPlpScraper";
 import type { Site, Type } from "@/shared/args/types/args.types";
 import { ArgsService } from "@/shared/args/ArgsService";
-import { MetricsReporter } from "@/shared/metrics/MetricsReporter";
+import { MetricsReporter } from "@/shared/metrics-reporter/MetricsReporter";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
-import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
+import { TokenBucketQueue } from "@/shared/http/client/TokenBucketQueue";
 import { OnDemandScraper } from "@/shared/on-demand/OnDemandScraper";
 
 vi.mock("@/sites/amazon/pdp/AmazonPdpScraper", () => ({

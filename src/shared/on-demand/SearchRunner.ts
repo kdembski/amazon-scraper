@@ -1,6 +1,6 @@
-import { raceAbort } from "@/shared/http/helpers/abort";
-import type { OnDemandRunnerI } from "@/shared/interfaces/OnDemandRunnerI";
-import type { SearchPageScraperI } from "@/shared/interfaces/SearchPageScraperI";
+import { raceAbort } from "@/shared/http/shared/helpers/abort";
+import type { OnDemandRunnerI } from "@/shared/on-demand/interfaces/OnDemandRunnerI";
+import type { SearchPageScraperI } from "@/shared/on-demand/interfaces/SearchPageScraperI";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import type { SearchInputDto, SearchOffer, SearchOutputDto } from "@/shared/on-demand/dtos/SearchDtos";
 import type { FoundProduct } from "@/shared/on-demand/types/on-demand.types";

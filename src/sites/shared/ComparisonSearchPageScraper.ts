@@ -1,5 +1,5 @@
-import { HttpStatusError } from "@/shared/http/HttpStatusError";
-import type { SearchPageScraperI } from "@/shared/interfaces/SearchPageScraperI";
+import { HttpStatusError } from "@/shared/http/shared/HttpStatusError";
+import type { SearchPageScraperI } from "@/shared/on-demand/interfaces/SearchPageScraperI";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
 import type { FoundProduct } from "@/shared/on-demand/types/on-demand.types";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";

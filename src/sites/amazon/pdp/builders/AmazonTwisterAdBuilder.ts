@@ -5,8 +5,8 @@ import type { AmazonAdBuildResult } from "@/sites/amazon/pdp/types/pdp.types";
 import type { AmazonAdBuilderI } from "@/sites/amazon/pdp/interfaces/AmazonAdBuilderI";
 import { toTwisterPath } from "@/sites/amazon/shared/helpers/to-twister-path";
 import { AmazonBuyboxParser } from "@/sites/amazon/pdp/builders/AmazonBuyboxParser";
-import type { StopAt } from "@/shared/http/types/http.types";
-import { find } from "@/shared/helpers/html";
+import type { StopAt } from "@/shared/http/shared/types/http.types";
+import { find } from "@/sites/shared/helpers/html";
 
 const BUYBOX_PART = '"FeatureName" : "desktop_buybox"';
 const BUYBOX_VALUE = /"desktop_buybox"\s*:\s*"/;

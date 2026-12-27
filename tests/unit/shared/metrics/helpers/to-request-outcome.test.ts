@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toRequestOutcome } from "@/shared/metrics/helpers/to-request-outcome";
-import { HttpStatusError } from "@/shared/http/HttpStatusError";
+import { HttpStatusError } from "@/shared/http/shared/HttpStatusError";
 
 describe("toRequestOutcome", () => {
   it.each([

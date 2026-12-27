@@ -1,5 +1,5 @@
-import { timedOut } from "@/shared/http/helpers/abort";
-import type { OnDemandRunnerI } from "@/shared/interfaces/OnDemandRunnerI";
+import { timedOut } from "@/shared/http/shared/helpers/abort";
+import type { OnDemandRunnerI } from "@/shared/on-demand/interfaces/OnDemandRunnerI";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";

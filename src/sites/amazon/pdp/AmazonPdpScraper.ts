@@ -1,12 +1,12 @@
-import type { SiteScraperI } from "@/shared/interfaces/SiteScraperI";
+import type { SiteScraperI } from "@/shared/common/interfaces/SiteScraperI";
 import { AmazonPdpAdScraper } from "@/sites/amazon/pdp/AmazonPdpAdScraper";
 import { AmazonCountryService } from "@/sites/amazon/pdp/AmazonCountryService";
 import type { AmazonAdDto } from "@/sites/amazon/pdp/dtos/AmazonAdDtos";
 import { ApiService } from "@/shared/backend/ApiService";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
-import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
+import { TokenBucketQueue } from "@/shared/http/client/TokenBucketQueue";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import { sleep } from "@/shared/helpers/sleep";
+import { sleep } from "@/shared/common/helpers/sleep";
 
 const POLL_INTERVAL_MS = 1000;
 const QUEUE_SECONDS = 5;

@@ -8,7 +8,7 @@ import type { AmazonAdDto } from "@/sites/amazon/pdp/dtos/AmazonAdDtos";
 import type { AmazonCountryOutcome } from "@/sites/amazon/pdp/types/pdp.types";
 import type { AmazonAdBuilderI } from "@/sites/amazon/pdp/interfaces/AmazonAdBuilderI";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import type { ItemOutcome } from "@/shared/metrics/types/metrics.types";
+import type { ItemOutcome } from "@/sites/amazon/shared/types/amazon.types";
 
 type FetchResult =
   | { ok: true; data: string }

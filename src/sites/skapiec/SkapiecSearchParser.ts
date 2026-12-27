@@ -1,6 +1,6 @@
 import { textContent } from "domutils";
 import { parseDocument } from "htmlparser2";
-import { getJsonNodes } from "@/shared/helpers/get-json-nodes";
+import { getJsonNodes } from "@/sites/shared/helpers/get-json-nodes";
 import type { FoundProduct } from "@/shared/on-demand/types/on-demand.types";
 import { toProductDetails } from "@/sites/shared/helpers/to-product-details";
 

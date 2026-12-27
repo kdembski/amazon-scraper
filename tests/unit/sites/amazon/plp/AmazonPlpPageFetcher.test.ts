@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Document } from "domhandler";
 import { AmazonPlpPageFetcher, PLP_MAX_FAILED_ATTEMPTS } from "@/sites/amazon/plp/AmazonPlpPageFetcher";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
-import { find } from "@/shared/helpers/html";
+import { find } from "@/sites/shared/helpers/html";
 import { fakeAmazonService, fakeScraperConfigService } from "@@tests/support/fakes";
 import { botWallPage, captchaPage, interstitialPage } from "@@tests/support/html";
 

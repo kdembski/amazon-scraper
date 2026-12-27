@@ -6,7 +6,8 @@ import type { AmazonCountryDto } from "@/sites/amazon/pdp/dtos/AmazonCountryDtos
 import type { AmazonCountryOutcome } from "@/sites/amazon/pdp/types/pdp.types";
 import { AmazonPdpResultSender } from "@/sites/amazon/pdp/AmazonPdpResultSender";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import type { AdOutcome } from "@/shared/metrics/types/metrics.types";
+
+type AdOutcome = "prices" | "empty" | "deleted";
 
 export class AmazonPdpAdScraper {
   inFlight = 0;

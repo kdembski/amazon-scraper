@@ -4,8 +4,8 @@ import { AmazonService } from "@/sites/amazon/shared/AmazonService";
 import type { AmazonPlpAdDto } from "@/sites/amazon/plp/dtos/AmazonPlpAdDtos";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import { RetryBackoff } from "@/shared/utils/RetryBackoff";
-import { sleep } from "@/shared/helpers/sleep";
+import { RetryBackoff } from "@/shared/common/utils/RetryBackoff";
+import { sleep } from "@/shared/common/helpers/sleep";
 
 type PlpBuildResult = { isValid: boolean; ads: AmazonPlpAdDto[] };
 

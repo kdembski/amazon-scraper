@@ -2,9 +2,9 @@ import { EventEmitter } from "node:events";
 import http2 from "node:http2";
 import type tls from "node:tls";
 import _ from "lodash";
-import { raceAbort, timedOut } from "@/shared/http/helpers/abort";
-import { FingerprintGenerator } from "@/shared/http/FingerprintGenerator";
-import type { Fingerprint, Route, ShopResponse, StreamWindows } from "@/shared/http/types/http.types";
+import { raceAbort, timedOut } from "@/shared/http/shared/helpers/abort";
+import { FingerprintGenerator } from "@/shared/http/shared/FingerprintGenerator";
+import type { Fingerprint, Route, ShopResponse, StreamWindows } from "@/shared/http/shared/types/http.types";
 import { LOCAL_WINDOW_SIZE, SESSION_IDLE_MS } from "@/shared/http/proxy/http2.constants";
 import { Http2StreamSender } from "@/shared/http/proxy/Http2StreamSender";
 
