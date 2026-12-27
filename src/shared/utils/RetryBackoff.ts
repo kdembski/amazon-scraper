@@ -8,11 +8,13 @@ const MAX_DELAY_MS = 60 * 1000;
 
 export class RetryBackoff {
   failed = 0;
+  private maxFailed: number;
+  private random: () => number;
 
-  constructor(
-    private maxFailed = MAX_FAILED_ATTEMPTS,
-    private random = Math.random
-  ) {}
+  constructor(maxFailed = MAX_FAILED_ATTEMPTS, random = Math.random) {
+    this.maxFailed = maxFailed;
+    this.random = random;
+  }
 
   fail() {
     this.failed++;

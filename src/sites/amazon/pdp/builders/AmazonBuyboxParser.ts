@@ -15,7 +15,11 @@ const KEEP_WHOLE = ["priceNotAvailable", ...SUBSCRIPTION_ROWS];
 
 // Product page buy box (twister fragment, gp/aw/d)
 export class AmazonBuyboxParser {
-  constructor(private priceParser = new AmazonPriceParser()) {}
+  private priceParser: AmazonPriceParser;
+
+  constructor(priceParser = new AmazonPriceParser()) {
+    this.priceParser = priceParser;
+  }
 
   // Cuts the middle of the buy box html (delivery, quantity, cart buttons)
   // between the price and the offer rows with the shipper

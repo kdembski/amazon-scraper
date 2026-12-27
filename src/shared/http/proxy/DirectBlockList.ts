@@ -16,8 +16,11 @@ export class DirectBlockList {
   private blocked = new Map<string, number>();
   // Times of the responses within window per pair: all and the blocked ones
   private responses = new Map<string, Responses>();
+  private rule: BlockRule;
 
-  constructor(private rule: BlockRule) {}
+  constructor(rule: BlockRule) {
+    this.rule = rule;
+  }
 
   // Counts a response; blocks the pair for blockTime and returns true once the
   // responses within window reach back at least span, number at least

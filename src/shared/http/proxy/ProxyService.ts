@@ -18,18 +18,30 @@ export class ProxyService {
   private static instance: ProxyService;
   private urls = new Set<string>();
   private loading?: Promise<void>;
+  private meter: ProxyTrafficMeter;
+  private pool: Http2SessionPool;
+  private list: ProxyList;
+  private pingIpv6: () => ReturnType<typeof tcpPing>;
+  private routes: ProxyRouteSelector;
+  private plans: ProxyPlans;
 
   private constructor(
-    private meter = new ProxyTrafficMeter(),
-    private pool = new Http2SessionPool((socket, host, route) =>
+    meter = new ProxyTrafficMeter(),
+    pool = new Http2SessionPool((socket, host, route) =>
       meter.track(socket, host, route)
     ),
-    private list = new ProxyList(),
-    private pingIpv6 = () => tcpPing(IPV6_PING_HOST, 443, 2000),
-    private routes = new ProxyRouteSelector(pool),
+    list = new ProxyList(),
+    pingIpv6 = () => tcpPing(IPV6_PING_HOST, 443, 2000),
+    routes = new ProxyRouteSelector(pool),
     metricsService = MetricsService.getInstance(),
-    private plans = new ProxyPlans()
+    plans = new ProxyPlans()
   ) {
+    this.meter = meter;
+    this.pool = pool;
+    this.list = list;
+    this.pingIpv6 = pingIpv6;
+    this.routes = routes;
+    this.plans = plans;
     metricsService.gauge("open_connections", () => pool.countConnections());
   }
 

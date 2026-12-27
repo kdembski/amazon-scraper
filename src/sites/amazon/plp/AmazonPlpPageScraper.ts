@@ -33,12 +33,19 @@ const SEEDS = [
 
 export class AmazonPlpPageScraper {
   private lastPages = new Map<string, number>();
+  private fetcher: AmazonPlpPageFetcher;
+  private builder: AmazonPlpBuilder;
+  private metricsService: MetricsService;
 
   constructor(
-    private fetcher = new AmazonPlpPageFetcher(),
-    private builder = new AmazonPlpBuilder(),
-    private metricsService = MetricsService.getInstance()
-  ) {}
+    fetcher = new AmazonPlpPageFetcher(),
+    builder = new AmazonPlpBuilder(),
+    metricsService = MetricsService.getInstance()
+  ) {
+    this.fetcher = fetcher;
+    this.builder = builder;
+    this.metricsService = metricsService;
+  }
 
   async execute(crawl: AmazonPlpCrawl) {
     await Promise.all(SEEDS.map((range) => this.scrapeRange(crawl, range)));

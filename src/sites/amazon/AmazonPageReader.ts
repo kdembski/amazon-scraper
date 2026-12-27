@@ -13,12 +13,22 @@ type ReadOptions<T> = {
 
 // Turns a 200 response into a page, counting every result in `responses`
 export class AmazonPageReader {
+  private flow: string;
+  private parseFailure: ResponseOutcome;
+  private metricsService: MetricsService;
+  private captchaDetector: AmazonCaptchaDetector;
+
   constructor(
-    private flow: string,
-    private parseFailure: ResponseOutcome,
-    private metricsService = MetricsService.getInstance(),
-    private captchaDetector = new AmazonCaptchaDetector()
-  ) {}
+    flow: string,
+    parseFailure: ResponseOutcome,
+    metricsService = MetricsService.getInstance(),
+    captchaDetector = new AmazonCaptchaDetector()
+  ) {
+    this.flow = flow;
+    this.parseFailure = parseFailure;
+    this.metricsService = metricsService;
+    this.captchaDetector = captchaDetector;
+  }
 
   read<T extends { isValid?: boolean }>(html: string, options: ReadOptions<T>): T | undefined {
     const { country, trim, build, hasData } = options;

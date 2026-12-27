@@ -22,13 +22,22 @@ const TIMEOUT_MS = 20 * 1000;
 
 export class ScrapingClient {
   private static instance: ScrapingClient;
+  private proxyService: ProxyService;
+  private queueService: TokenBucketQueue;
+  private metricsService: MetricsService;
+  private stopAtReader: StopAtReader;
 
   private constructor(
-    private proxyService = ProxyService.getInstance(),
-    private queueService = TokenBucketQueue.getInstance(),
-    private metricsService = MetricsService.getInstance(),
-    private stopAtReader = new StopAtReader()
-  ) {}
+    proxyService = ProxyService.getInstance(),
+    queueService = TokenBucketQueue.getInstance(),
+    metricsService = MetricsService.getInstance(),
+    stopAtReader = new StopAtReader()
+  ) {
+    this.proxyService = proxyService;
+    this.queueService = queueService;
+    this.metricsService = metricsService;
+    this.stopAtReader = stopAtReader;
+  }
 
   public static getInstance(): ScrapingClient {
     if (!ScrapingClient.instance) {

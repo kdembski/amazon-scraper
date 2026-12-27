@@ -14,19 +14,29 @@ const POLL_INTERVAL_MS = 1000;
 // Pulls on-demand requests of one site and type from the backend at <site>/<type>; each site's scraper extends it
 export class OnDemandScraper implements SiteScraperI {
   private path: string;
+  site: Site;
+  private requestScraper: OnDemandRequestScraper;
+  private pool: OnDemandProxyPool;
+  private apiService: ApiService;
+  private configService: ScraperConfigService;
 
   constructor(
-    public site: Site,
+    site: Site,
     type: Type,
     runner: OnDemandRunnerI,
-    private requestScraper = new OnDemandRequestScraper(
+    requestScraper = new OnDemandRequestScraper(
       runner,
       new OnDemandResultSender(`${site}/${type}`)
     ),
-    private pool = OnDemandProxyPool.getInstance(),
-    private apiService = ApiService.getInstance(),
-    private configService = ScraperConfigService.getInstance()
+    pool = OnDemandProxyPool.getInstance(),
+    apiService = ApiService.getInstance(),
+    configService = ScraperConfigService.getInstance()
   ) {
+    this.site = site;
+    this.requestScraper = requestScraper;
+    this.pool = pool;
+    this.apiService = apiService;
+    this.configService = configService;
     this.path = `${site}/${type}`;
   }
 

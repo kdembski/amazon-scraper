@@ -28,14 +28,25 @@ export class AllegroBrowser {
   private static instance: AllegroBrowser;
   private context?: Promise<BrowserContext>;
   private last: Promise<unknown> = Promise.resolve();
+  private launch: Launch;
+  private parser: AllegroSearchParser;
+  private removeProfile: (dir: string) => Promise<void>;
+  private env: Record<string, string | undefined>;
+  private wait: typeof sleep;
 
   constructor(
-    private launch: Launch = launchCamoucat,
-    private parser = new AllegroSearchParser(),
-    private removeProfile = (dir: string) => rm(dir, { recursive: true, force: true }),
-    private env: Record<string, string | undefined> = process.env,
-    private wait = sleep
-  ) {}
+    launch: Launch = launchCamoucat,
+    parser = new AllegroSearchParser(),
+    removeProfile = (dir: string) => rm(dir, { recursive: true, force: true }),
+    env: Record<string, string | undefined> = process.env,
+    wait = sleep
+  ) {
+    this.launch = launch;
+    this.parser = parser;
+    this.removeProfile = removeProfile;
+    this.env = env;
+    this.wait = wait;
+  }
 
   public static getInstance(): AllegroBrowser {
     if (!AllegroBrowser.instance) {

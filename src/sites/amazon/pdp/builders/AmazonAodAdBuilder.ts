@@ -14,7 +14,11 @@ const MIDDLE = 'id="mir-layout-DELIVERY_BLOCK"';
 const SHIPS_FROM = 'id="aod-offer-shipsFrom"';
 
 export class AmazonAodAdBuilder implements AmazonAdBuilderI {
-  constructor(private priceParser = new AmazonPriceParser()) {}
+  private priceParser: AmazonPriceParser;
+
+  constructor(priceParser = new AmazonPriceParser()) {
+    this.priceParser = priceParser;
+  }
 
   // Keeps only the pinned offer (inside an empty aod container when the page
   // has one): cuts the header before it, the filters and other offers after it

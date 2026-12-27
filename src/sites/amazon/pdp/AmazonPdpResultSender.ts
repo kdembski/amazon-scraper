@@ -5,14 +5,17 @@ const MAX_BATCH_SIZE = 1000;
 
 export class AmazonPdpResultSender {
   private static instance: AmazonPdpResultSender;
+  private sender: BatchSender<AmazonPdpResultDto>;
 
   constructor(
-    private sender = new BatchSender<AmazonPdpResultDto>(
+    sender = new BatchSender<AmazonPdpResultDto>(
       "amazon/ads/batch",
       AmazonPdpResultSender.toBody,
       MAX_BATCH_SIZE
     )
-  ) {}
+  ) {
+    this.sender = sender;
+  }
 
   public static getInstance(): AmazonPdpResultSender {
     if (!AmazonPdpResultSender.instance) {

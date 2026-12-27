@@ -15,14 +15,24 @@ type Deadline = { passed: boolean };
 // One on-demand request: attempts on new proxies (or direct) until one succeeds, within the deadline
 export class OnDemandRequestScraper {
   inFlight = 0;
+  private runner: OnDemandRunnerI;
+  private resultSender: OnDemandResultSender;
+  private pool: OnDemandProxyPool;
+  private metricsService: MetricsService;
+  private createClient: (proxyUrl?: string) => OnDemandClient;
 
   constructor(
-    private runner: OnDemandRunnerI,
-    private resultSender: OnDemandResultSender,
-    private pool = OnDemandProxyPool.getInstance(),
-    private metricsService = MetricsService.getInstance(),
-    private createClient = (proxyUrl?: string) => new OnDemandClient(proxyUrl)
+    runner: OnDemandRunnerI,
+    resultSender: OnDemandResultSender,
+    pool = OnDemandProxyPool.getInstance(),
+    metricsService = MetricsService.getInstance(),
+    createClient = (proxyUrl?: string) => new OnDemandClient(proxyUrl)
   ) {
+    this.runner = runner;
+    this.resultSender = resultSender;
+    this.pool = pool;
+    this.metricsService = metricsService;
+    this.createClient = createClient;
     metricsService.gauge("on_demand_in_flight", () => this.inFlight);
   }
 

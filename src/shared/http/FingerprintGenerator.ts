@@ -44,7 +44,11 @@ const ACCEPT =
   "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7";
 
 export class FingerprintGenerator {
-  constructor(private random = Math.random) {}
+  private random: () => number;
+
+  constructor(random = Math.random) {
+    this.random = random;
+  }
 
   next(): Fingerprint {
     const chromeVersion = this.pick(CHROME_VERSIONS);

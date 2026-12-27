@@ -1,4 +1,4 @@
-import { monitorEventLoopDelay } from "node:perf_hooks";
+import { IntervalHistogram, monitorEventLoopDelay } from "node:perf_hooks";
 import type { MetricRow } from "@/shared/metrics/types/metrics.types";
 import { tcpPing } from "@/shared/helpers/tcp-ping";
 
@@ -10,16 +10,27 @@ const PING_TIMEOUT_MS = 2000;
 export class ProcessMetrics {
   private cpu: NodeJS.CpuUsage = { user: 0, system: 0 };
   private cpuAt = new Date();
+  private eventLoopDelay: IntervalHistogram;
+  private cpuUsage: () => NodeJS.CpuUsage;
+  private memoryRss: () => number;
+  private heapUsed: () => number;
+  private ping: () => ReturnType<typeof tcpPing>;
 
   constructor(
-    private eventLoopDelay = monitorEventLoopDelay({
+    eventLoopDelay = monitorEventLoopDelay({
       resolution: EVENT_LOOP_RESOLUTION_MS,
     }),
-    private cpuUsage = () => process.cpuUsage(),
-    private memoryRss = () => process.memoryUsage.rss(),
-    private heapUsed = () => process.memoryUsage().heapUsed,
-    private ping = () => tcpPing(PING_HOST, PING_PORT, PING_TIMEOUT_MS)
-  ) {}
+    cpuUsage = () => process.cpuUsage(),
+    memoryRss = () => process.memoryUsage.rss(),
+    heapUsed = () => process.memoryUsage().heapUsed,
+    ping = () => tcpPing(PING_HOST, PING_PORT, PING_TIMEOUT_MS)
+  ) {
+    this.eventLoopDelay = eventLoopDelay;
+    this.cpuUsage = cpuUsage;
+    this.memoryRss = memoryRss;
+    this.heapUsed = heapUsed;
+    this.ping = ping;
+  }
 
   start(at: Date) {
     this.cpu = this.cpuUsage();

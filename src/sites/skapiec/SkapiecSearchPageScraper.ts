@@ -8,8 +8,10 @@ import { SkapiecSearchParser } from "@/sites/skapiec/SkapiecSearchParser";
 const BASE_URL = "https://www.skapiec.pl/";
 
 export class SkapiecSearchPageScraper extends ComparisonSearchPageScraper {
+  private parser: SkapiecSearchParser;
+
   constructor(
-    private parser = new SkapiecSearchParser(),
+    parser = new SkapiecSearchParser(),
     metricsService = MetricsService.getInstance(),
     offerParser = new ShopOfferParser({
       offer: ".product-offer",
@@ -18,6 +20,7 @@ export class SkapiecSearchPageScraper extends ComparisonSearchPageScraper {
     })
   ) {
     super(BASE_URL, offerParser, metricsService);
+    this.parser = parser;
   }
 
   async search(query: string, client: OnDemandClient) {

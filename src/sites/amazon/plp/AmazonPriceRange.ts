@@ -3,10 +3,13 @@ const MAX_OPEN_MIN = 100000000;
 
 // Amazon price filter (p_36) in grosze, both ends inclusive, no max = open
 export class AmazonPriceRange {
-  constructor(
-    public min: number,
-    public max?: number
-  ) {}
+  min: number;
+  max?: number;
+
+  constructor(min: number, max?: number) {
+    this.min = min;
+    this.max = max;
+  }
 
   static parse(value: string) {
     const [min, max] = value.split("-");

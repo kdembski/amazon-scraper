@@ -14,15 +14,28 @@ const MIN_LOAD_SHARE = 4;
 
 export class AmazonPdpScraper implements SiteScraperI {
   readonly site = "amazon";
+  private apiService: ApiService;
+  private queueService: TokenBucketQueue;
+  private adScraper: AmazonPdpAdScraper;
+  private countryService: AmazonCountryService;
+  private configService: ScraperConfigService;
+  private metricsService: MetricsService;
 
   constructor(
-    private apiService = ApiService.getInstance(),
-    private queueService = TokenBucketQueue.getInstance(),
-    private adScraper = new AmazonPdpAdScraper(),
-    private countryService = AmazonCountryService.getInstance(),
-    private configService = ScraperConfigService.getInstance(),
-    private metricsService = MetricsService.getInstance()
-  ) {}
+    apiService = ApiService.getInstance(),
+    queueService = TokenBucketQueue.getInstance(),
+    adScraper = new AmazonPdpAdScraper(),
+    countryService = AmazonCountryService.getInstance(),
+    configService = ScraperConfigService.getInstance(),
+    metricsService = MetricsService.getInstance()
+  ) {
+    this.apiService = apiService;
+    this.queueService = queueService;
+    this.adScraper = adScraper;
+    this.countryService = countryService;
+    this.configService = configService;
+    this.metricsService = metricsService;
+  }
 
   async execute() {
     this.countryService.start();

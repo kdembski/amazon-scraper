@@ -4,8 +4,11 @@ import type { Http2SessionPool } from "@/shared/http/proxy/Http2SessionPool";
 export class ProxyRouteSelector {
   directFamilies: IpFamily[] = [4];
   private nextDirect = 0;
+  private pool: Http2SessionPool;
 
-  constructor(private pool: Http2SessionPool) {}
+  constructor(pool: Http2SessionPool) {
+    this.pool = pool;
+  }
 
   // Direct endpoint when the proxy type asks for one now and the host blocks not
   // every IP family: "direct" over the server's IPv4 and IPv6 in turn,

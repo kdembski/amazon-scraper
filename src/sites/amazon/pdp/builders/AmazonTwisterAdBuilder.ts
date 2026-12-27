@@ -17,8 +17,11 @@ const AFTER_SHIPPER = 'desktop-return-info\\"';
 export class AmazonTwisterAdBuilder implements AmazonAdBuilderI {
   stopAt: StopAt = [BUYBOX_PART, [AFTER_SHIPPER, "&&&"]];
   notFoundIsNoData = true;
+  private buyboxParser: AmazonBuyboxParser;
 
-  constructor(private buyboxParser = new AmazonBuyboxParser()) {}
+  constructor(buyboxParser = new AmazonBuyboxParser()) {
+    this.buyboxParser = buyboxParser;
+  }
 
   // Takes the buy box out of the JSON parts of the response, also when the
   // download stopped inside it

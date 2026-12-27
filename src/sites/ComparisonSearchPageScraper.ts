@@ -9,12 +9,20 @@ import type { ShopOfferParser } from "@/sites/ShopOfferParser";
 
 // Price comparison site; each site's page scraper extends it with its search
 export abstract class ComparisonSearchPageScraper implements SearchPageScraperI {
+  private baseUrl: string;
+  private offerParser: ShopOfferParser;
+  protected reporter: OnDemandPageReporter;
+
   constructor(
-    private baseUrl: string,
-    private offerParser: ShopOfferParser,
+    baseUrl: string,
+    offerParser: ShopOfferParser,
     metricsService: MetricsService,
-    protected reporter = new OnDemandPageReporter(metricsService)
-  ) {}
+    reporter = new OnDemandPageReporter(metricsService)
+  ) {
+    this.baseUrl = baseUrl;
+    this.offerParser = offerParser;
+    this.reporter = reporter;
+  }
 
   abstract search(query: string, client: OnDemandClient): Promise<FoundProduct[]>;
 

@@ -15,12 +15,19 @@ const MIN_VALUES: ScraperConfig = { concurrency: 1, rps: 0, batchSize: 1 };
 export class ScraperConfigService {
   private static instance: ScraperConfigService;
   private config: ScraperConfig = { concurrency: 10, rps: 0, batchSize: 50 };
+  private apiService: ApiService;
+  private queue: TokenBucketQueue;
+  private nameResolver: ScraperNameResolver;
 
   private constructor(
-    private apiService = ApiService.getInstance(),
-    private queue = TokenBucketQueue.getInstance(),
-    private nameResolver = ScraperNameResolver.getInstance()
-  ) {}
+    apiService = ApiService.getInstance(),
+    queue = TokenBucketQueue.getInstance(),
+    nameResolver = ScraperNameResolver.getInstance()
+  ) {
+    this.apiService = apiService;
+    this.queue = queue;
+    this.nameResolver = nameResolver;
+  }
 
   public static getInstance(): ScraperConfigService {
     if (!ScraperConfigService.instance) {

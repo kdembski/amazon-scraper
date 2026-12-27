@@ -26,13 +26,20 @@ const PLP_PROXY_TYPE = "mixed1/2";
 
 export class AmazonPlpPageFetcher {
   inFlight = 0;
+  private amazonService: AmazonService;
+  private configService: ScraperConfigService;
+  private pageReader: AmazonPageReader;
 
   constructor(
-    private amazonService = AmazonService.getInstance(),
-    private configService = ScraperConfigService.getInstance(),
+    amazonService = AmazonService.getInstance(),
+    configService = ScraperConfigService.getInstance(),
     metricsService = MetricsService.getInstance(),
-    private pageReader = new AmazonPageReader("plp", "invalid", metricsService)
-  ) {}
+    pageReader = new AmazonPageReader("plp", "invalid", metricsService)
+  ) {
+    this.amazonService = amazonService;
+    this.configService = configService;
+    this.pageReader = pageReader;
+  }
 
   async fetch<T extends PlpBuildResult>(request: PageRequest<T>): Promise<PageResult<T>> {
     while (this.inFlight >= this.configService.get().batchSize) {

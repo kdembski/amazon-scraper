@@ -23,21 +23,39 @@ type Session = {
 export class Http2Endpoint extends EventEmitter {
   private sessions = new Map<string, Session[]>();
   private sender = new Http2StreamSender();
+  route: Route;
+  private connect: (
+    host: string,
+    fingerprint: Fingerprint,
+    signal: AbortSignal
+  ) => Promise<tls.TLSSocket>;
+  private maxStreams: number;
+  private windows?: StreamWindows;
+  private fingerprints: FingerprintGenerator;
+  private idleTimeout: number;
+  private maxAge: number;
 
   constructor(
-    public route: Route,
-    private connect: (
+    route: Route,
+    connect: (
       host: string,
       fingerprint: Fingerprint,
       signal: AbortSignal
     ) => Promise<tls.TLSSocket>,
-    private maxStreams: number,
-    private windows?: StreamWindows,
-    private fingerprints = new FingerprintGenerator(),
-    private idleTimeout = SESSION_IDLE_MS,
-    private maxAge = 10 * 60 * 1000
+    maxStreams: number,
+    windows?: StreamWindows,
+    fingerprints = new FingerprintGenerator(),
+    idleTimeout = SESSION_IDLE_MS,
+    maxAge = 10 * 60 * 1000
   ) {
     super();
+    this.route = route;
+    this.connect = connect;
+    this.maxStreams = maxStreams;
+    this.windows = windows;
+    this.fingerprints = fingerprints;
+    this.idleTimeout = idleTimeout;
+    this.maxAge = maxAge;
   }
 
   async request(

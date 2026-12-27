@@ -14,8 +14,11 @@ const AFTER_SHIPPER = 'desktop-return-info"';
 
 export class AmazonAwdAdBuilder implements AmazonAdBuilderI {
   stopAt: StopAt = [BUYBOX, [AFTER_SHIPPER, AFTER_BUYBOX]];
+  private buyboxParser: AmazonBuyboxParser;
 
-  constructor(private buyboxParser = new AmazonBuyboxParser()) {}
+  constructor(buyboxParser = new AmazonBuyboxParser()) {
+    this.buyboxParser = buyboxParser;
+  }
 
   // Cuts the header and the related products that come before the buy box
   // and the middle of the buy box

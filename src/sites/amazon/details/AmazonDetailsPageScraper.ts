@@ -23,15 +23,26 @@ const EMPTY_PAGE: AmazonDetailsPage = { facts: [], texts: [], byline: "", used: 
 // getting it. A captcha form is answered once per page fetch. Direct: proxy IPs get the page without its details.
 export class AmazonDetailsPageScraper implements OnDemandRunnerI {
   readonly direct = true;
+  private parser: AmazonDetailsParser;
+  private builder: AmazonDetailsBuilder;
+  private captchaDetector: AmazonCaptchaDetector;
+  private createClient: () => OnDemandClient;
+  private reporter: OnDemandPageReporter;
 
   constructor(
-    private parser = new AmazonDetailsParser(),
-    private builder = new AmazonDetailsBuilder(),
-    private captchaDetector = new AmazonCaptchaDetector(),
+    parser = new AmazonDetailsParser(),
+    builder = new AmazonDetailsBuilder(),
+    captchaDetector = new AmazonCaptchaDetector(),
     metricsService = MetricsService.getInstance(),
-    private createClient = () => new OnDemandClient(OnDemandProxyPool.getInstance().getUrl(true)),
-    private reporter = new OnDemandPageReporter(metricsService)
-  ) {}
+    createClient = () => new OnDemandClient(OnDemandProxyPool.getInstance().getUrl(true)),
+    reporter = new OnDemandPageReporter(metricsService)
+  ) {
+    this.parser = parser;
+    this.builder = builder;
+    this.captchaDetector = captchaDetector;
+    this.createClient = createClient;
+    this.reporter = reporter;
+  }
 
   async execute({ asin, tld }: AmazonDetailsInputDto, client: OnDemandClient): Promise<AmazonDetailsOutputDto> {
     const origin = `https://www.amazon.${tld}/`;

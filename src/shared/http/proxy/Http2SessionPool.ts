@@ -29,14 +29,23 @@ const THROTTLE_RULE = {
 export class Http2SessionPool {
   private endpoints = new Map<string, Http2Endpoint>();
   private directs = new Map<Route, Http2Endpoint>();
+  private blockList: DirectBlockList;
+  private throttleList: DirectBlockList;
+  private freeProxies: FreeProxyTracker;
+  private connector: ShopConnector;
 
   constructor(
     onConnect: OnConnect,
-    private blockList = new DirectBlockList(BLOCK_RULE),
-    private throttleList = new DirectBlockList(THROTTLE_RULE),
-    private freeProxies = new FreeProxyTracker(),
-    private connector = new ShopConnector(onConnect)
-  ) {}
+    blockList = new DirectBlockList(BLOCK_RULE),
+    throttleList = new DirectBlockList(THROTTLE_RULE),
+    freeProxies = new FreeProxyTracker(),
+    connector = new ShopConnector(onConnect)
+  ) {
+    this.blockList = blockList;
+    this.throttleList = throttleList;
+    this.freeProxies = freeProxies;
+    this.connector = connector;
+  }
 
   get(url: string) {
     const existing = this.endpoints.get(url);

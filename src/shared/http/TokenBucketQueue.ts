@@ -6,12 +6,12 @@ export class TokenBucketQueue {
   pending = 0;
   private tokens;
   private lastRefill = Date.now();
+  concurrency: number;
+  rps: number;
 
-  constructor(
-    public concurrency = 10,
-    public rps = 0,
-    metricsService = MetricsService.getInstance()
-  ) {
+  constructor(concurrency = 10, rps = 0, metricsService = MetricsService.getInstance()) {
+    this.concurrency = concurrency;
+    this.rps = rps;
     this.tokens = rps;
     metricsService.gauge("pending", () => this.pending);
     metricsService.gauge("queue_length", () => this.queue.length);

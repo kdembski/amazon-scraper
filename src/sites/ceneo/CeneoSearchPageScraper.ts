@@ -22,10 +22,13 @@ const UNLOCK_HEADERS = {
 // Ceneo answers an unknown IP with a block page whose script posts a browser hash to /Generate/F;
 // the cookies it sets then let the same IP through. A Turnstile page has no such form.
 export class CeneoSearchPageScraper extends ComparisonSearchPageScraper {
+  private parser: CeneoSearchParser;
+  private randomHex: () => string;
+
   constructor(
-    private parser = new CeneoSearchParser(),
+    parser = new CeneoSearchParser(),
     metricsService = MetricsService.getInstance(),
-    private randomHex = () => randomBytes(16).toString("hex"),
+    randomHex = () => randomBytes(16).toString("hex"),
     offerParser = new ShopOfferParser({
       offer: ".product-offers__list__item",
       shop: ".store-logo, .displayed-shop-name",
@@ -33,6 +36,8 @@ export class CeneoSearchPageScraper extends ComparisonSearchPageScraper {
     })
   ) {
     super(BASE_URL, offerParser, metricsService);
+    this.parser = parser;
+    this.randomHex = randomHex;
   }
 
   async search(query: string, client: OnDemandClient) {

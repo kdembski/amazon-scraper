@@ -11,10 +11,13 @@ type Destroyable = { destroy(): unknown };
 type Track = (item: Destroyable) => void;
 
 export class ShopConnector {
-  constructor(
-    private onConnect: OnConnect,
-    private port = 443
-  ) {}
+  private onConnect: OnConnect;
+  private port: number;
+
+  constructor(onConnect: OnConnect, port = 443) {
+    this.onConnect = onConnect;
+    this.port = port;
+  }
 
   async connect(
     host: string,

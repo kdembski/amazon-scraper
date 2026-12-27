@@ -14,15 +14,28 @@ export class MetricsReporter {
   private type = "";
   private periodStart = new Date();
   private unsent?: UnsentReport;
+  private apiService: ApiService;
+  private metricsService: MetricsService;
+  private proxyService: ProxyService;
+  private now: () => Date;
+  private processMetrics: ProcessMetrics;
+  private nameResolver: ScraperNameResolver;
 
   private constructor(
-    private apiService = ApiService.getInstance(),
-    private metricsService = MetricsService.getInstance(),
-    private proxyService = ProxyService.getInstance(),
-    private now = () => new Date(),
-    private processMetrics = new ProcessMetrics(),
-    private nameResolver = ScraperNameResolver.getInstance()
-  ) {}
+    apiService = ApiService.getInstance(),
+    metricsService = MetricsService.getInstance(),
+    proxyService = ProxyService.getInstance(),
+    now = () => new Date(),
+    processMetrics = new ProcessMetrics(),
+    nameResolver = ScraperNameResolver.getInstance()
+  ) {
+    this.apiService = apiService;
+    this.metricsService = metricsService;
+    this.proxyService = proxyService;
+    this.now = now;
+    this.processMetrics = processMetrics;
+    this.nameResolver = nameResolver;
+  }
 
   public static getInstance(): MetricsReporter {
     if (!MetricsReporter.instance) {

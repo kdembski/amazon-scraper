@@ -6,11 +6,16 @@ const BASE_URL = "https://www.amazon.";
 
 export class AmazonService {
   private static instance: AmazonService;
+  private scrapingClient: ScrapingClient;
+  private captchaDetector: AmazonCaptchaDetector;
 
   private constructor(
-    private scrapingClient = ScrapingClient.getInstance(),
-    private captchaDetector = new AmazonCaptchaDetector()
-  ) {}
+    scrapingClient = ScrapingClient.getInstance(),
+    captchaDetector = new AmazonCaptchaDetector()
+  ) {
+    this.scrapingClient = scrapingClient;
+    this.captchaDetector = captchaDetector;
+  }
 
   public static getInstance(): AmazonService {
     if (!AmazonService.instance) {

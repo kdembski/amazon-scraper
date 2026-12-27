@@ -19,8 +19,10 @@ export class AmazonCountryPrice {
   pastAttempts = 0;
   retry: RetryBackoff;
   private routes: AmazonCountryRoute[];
+  country: AmazonCountryDto;
 
-  constructor(public country: AmazonCountryDto, skipRouteIds: number[] = []) {
+  constructor(country: AmazonCountryDto, skipRouteIds: number[] = []) {
+    this.country = country;
     this.routes = _.orderBy(
       country.routes.filter((route) => !skipRouteIds.includes(route.id)),
       (route) => route.priority,

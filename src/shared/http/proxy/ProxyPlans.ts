@@ -6,8 +6,11 @@ import type { ProxyPlan } from "@/shared/http/types/http.types";
 export class ProxyPlans {
   private plans: ProxyPlan[] = [];
   private totalWeight = 0;
+  private random: () => number;
 
-  constructor(private random = () => Math.random()) {}
+  constructor(random = () => Math.random()) {
+    this.random = random;
+  }
 
   get urls() {
     return this.plans.flatMap((plan) => plan.urls);

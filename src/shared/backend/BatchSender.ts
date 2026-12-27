@@ -10,15 +10,27 @@ export class BatchSender<T> {
   private buffer: T[] = [];
   private timer?: ReturnType<typeof setTimeout>;
   private flushing = false;
+  private path: string;
+  private toBody: (items: T[]) => unknown;
+  private maxSize: number;
+  private flushInterval: number;
+  private apiService: ApiService;
+  private metricsService: MetricsService;
 
   constructor(
-    private path: string,
-    private toBody: (items: T[]) => unknown,
-    private maxSize: number,
-    private flushInterval = 5000,
-    private apiService = ApiService.getInstance(),
-    private metricsService = MetricsService.getInstance()
+    path: string,
+    toBody: (items: T[]) => unknown,
+    maxSize: number,
+    flushInterval = 5000,
+    apiService = ApiService.getInstance(),
+    metricsService = MetricsService.getInstance()
   ) {
+    this.path = path;
+    this.toBody = toBody;
+    this.maxSize = maxSize;
+    this.flushInterval = flushInterval;
+    this.apiService = apiService;
+    this.metricsService = metricsService;
     metricsService.gauge("backend_buffer", () => this.buffer.length);
   }
 

@@ -17,14 +17,21 @@ type EndpointRequest = {
 // HTTP/2 sessions through one proxy (or direct over IPv4) with one fingerprint, one per host
 export class OnDemandHttp2Endpoint {
   private sessions = new Map<string, Promise<http2.ClientHttp2Session>>();
+  private proxyUrl: string | undefined;
+  private fingerprint: Fingerprint;
+  private connector: ShopConnector;
 
   constructor(
-    private proxyUrl: string | undefined,
-    private fingerprint: Fingerprint,
-    private connector = new ShopConnector((socket, host, route) =>
+    proxyUrl: string | undefined,
+    fingerprint: Fingerprint,
+    connector = new ShopConnector((socket, host, route) =>
       ProxyService.getInstance().track(socket, host, route)
     )
-  ) {}
+  ) {
+    this.proxyUrl = proxyUrl;
+    this.fingerprint = fingerprint;
+    this.connector = connector;
+  }
 
   async request(host: string, path: string, request: EndpointRequest): Promise<ShopResponse> {
     const { body, signal } = request;

@@ -10,12 +10,18 @@ import type { AdOutcome } from "@/shared/metrics/types/metrics.types";
 
 export class AmazonPdpAdScraper {
   inFlight = 0;
+  private countryScraper: AmazonPdpCountryScraper;
+  private resultSender: AmazonPdpResultSender;
+  private metricsService: MetricsService;
 
   constructor(
-    private countryScraper = new AmazonPdpCountryScraper(),
-    private resultSender = AmazonPdpResultSender.getInstance(),
-    private metricsService = MetricsService.getInstance()
+    countryScraper = new AmazonPdpCountryScraper(),
+    resultSender = AmazonPdpResultSender.getInstance(),
+    metricsService = MetricsService.getInstance()
   ) {
+    this.countryScraper = countryScraper;
+    this.resultSender = resultSender;
+    this.metricsService = metricsService;
     metricsService.gauge("ads_in_flight", () => this.inFlight);
   }
 

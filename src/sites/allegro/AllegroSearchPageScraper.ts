@@ -10,12 +10,20 @@ const LISTING_URL = "https://allegro.pl/listing?string=";
 
 // Reads through AllegroBrowser, not the on-demand client: Allegro needs a real browser
 export class AllegroSearchPageScraper implements SearchPageScraperI {
+  private browser: AllegroBrowser;
+  private parser: AllegroSearchParser;
+  private reporter: OnDemandPageReporter;
+
   constructor(
-    private browser = AllegroBrowser.getInstance(),
-    private parser = new AllegroSearchParser(),
+    browser = AllegroBrowser.getInstance(),
+    parser = new AllegroSearchParser(),
     metricsService = MetricsService.getInstance(),
-    private reporter = new OnDemandPageReporter(metricsService)
-  ) {}
+    reporter = new OnDemandPageReporter(metricsService)
+  ) {
+    this.browser = browser;
+    this.parser = parser;
+    this.reporter = reporter;
+  }
 
   async search(query: string) {
     // New items only, like the shops on Ceneo and Skąpiec

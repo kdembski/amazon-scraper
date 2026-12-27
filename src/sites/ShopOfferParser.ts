@@ -7,7 +7,11 @@ type Selectors = { offer: string; shop: string; price: string };
 
 // Shop offers of a price comparison's product page; a shop is a logo with its name as alt, or the name alone
 export class ShopOfferParser {
-  constructor(private selectors: Selectors) {}
+  private selectors: Selectors;
+
+  constructor(selectors: Selectors) {
+    this.selectors = selectors;
+  }
 
   getOffers(html: string, pageUrl: string) {
     const offers: ProductOffer[] = [];

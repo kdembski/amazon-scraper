@@ -9,11 +9,13 @@ const CATEGORY_RETRY_DELAY_MS = 60 * 1000;
 
 export class AmazonPlpScraper implements SiteScraperI {
   readonly site = "amazon";
+  private apiService: ApiService;
+  private pageScraper: AmazonPlpPageScraper;
 
-  constructor(
-    private apiService = ApiService.getInstance(),
-    private pageScraper = new AmazonPlpPageScraper()
-  ) {}
+  constructor(apiService = ApiService.getInstance(), pageScraper = new AmazonPlpPageScraper()) {
+    this.apiService = apiService;
+    this.pageScraper = pageScraper;
+  }
 
   async execute() {
     while (true) {

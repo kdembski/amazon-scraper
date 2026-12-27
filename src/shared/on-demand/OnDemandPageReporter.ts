@@ -5,7 +5,11 @@ import { OnDemandError } from "@/shared/on-demand/OnDemandError";
 
 // Counts the pages and unlock attempts of an on-demand site
 export class OnDemandPageReporter {
-  constructor(private metricsService = MetricsService.getInstance()) {}
+  private metricsService: MetricsService;
+
+  constructor(metricsService = MetricsService.getInstance()) {
+    this.metricsService = metricsService;
+  }
 
   countResponse(outcome: OnDemandResponseOutcome) {
     this.metricsService.increment("responses", { outcome });

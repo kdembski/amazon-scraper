@@ -15,16 +15,26 @@ type FetchResult =
   | { ok: false; status?: number };
 
 export class AmazonPdpCountryScraper {
+  private amazonService: AmazonService;
+  private builders: Record<string, AmazonAdBuilderI>;
+  private metricsService: MetricsService;
+  private pageReader: AmazonPageReader;
+
   constructor(
-    private amazonService = AmazonService.getInstance(),
-    private builders: Record<string, AmazonAdBuilderI> = {
+    amazonService = AmazonService.getInstance(),
+    builders: Record<string, AmazonAdBuilderI> = {
       aod: new AmazonAodAdBuilder(),
       twister: new AmazonTwisterAdBuilder(),
       awd: new AmazonAwdAdBuilder(),
     },
-    private metricsService = MetricsService.getInstance(),
-    private pageReader = new AmazonPageReader("pdp", "parse_error", metricsService)
-  ) {}
+    metricsService = MetricsService.getInstance(),
+    pageReader = new AmazonPageReader("pdp", "parse_error", metricsService)
+  ) {
+    this.amazonService = amazonService;
+    this.builders = builders;
+    this.metricsService = metricsService;
+    this.pageReader = pageReader;
+  }
 
   async execute(
     price: AmazonCountryPrice,

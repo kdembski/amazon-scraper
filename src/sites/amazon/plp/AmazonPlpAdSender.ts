@@ -5,10 +5,13 @@ const MAX_BATCH_SIZE = 2000;
 
 export class AmazonPlpAdSender {
   private static instance: AmazonPlpAdSender;
+  private sender: BatchSender<AmazonPlpAdDto>;
 
   constructor(
-    private sender = new BatchSender<AmazonPlpAdDto>("amazon/ads", (ads) => ads, MAX_BATCH_SIZE)
-  ) {}
+    sender = new BatchSender<AmazonPlpAdDto>("amazon/ads", (ads) => ads, MAX_BATCH_SIZE)
+  ) {
+    this.sender = sender;
+  }
 
   public static getInstance(): AmazonPlpAdSender {
     if (!AmazonPlpAdSender.instance) {

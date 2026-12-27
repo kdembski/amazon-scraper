@@ -25,5 +25,4 @@ Tests: builder tests use minimal HTML fragments (`tests/support/html.ts`); a sel
 ## Conventions
 
 - Imports in tests via `@@tests/`.
-- Constructor params as parameter properties.
 - Commit messages: short, only what changed. No `Co-Authored-By` lines.

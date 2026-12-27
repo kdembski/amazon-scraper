@@ -9,11 +9,15 @@ const PRODUCT_TIMEOUT_MS = 5 * 1000;
 
 // Searches the query and reads the offer of every product found from its product page; the backend's model filters
 export class SearchRunner implements OnDemandRunnerI {
-  constructor(
-    private pageScraper: SearchPageScraperI,
-    readonly direct = false,
-    readonly maxAttempts?: number
-  ) {}
+  private pageScraper: SearchPageScraperI;
+  readonly direct: boolean;
+  readonly maxAttempts?: number;
+
+  constructor(pageScraper: SearchPageScraperI, direct = false, maxAttempts?: number) {
+    this.pageScraper = pageScraper;
+    this.direct = direct;
+    this.maxAttempts = maxAttempts;
+  }
 
   async execute({ query }: SearchInputDto, client: OnDemandClient): Promise<SearchOutputDto> {
     const products = await this.pageScraper.search(query, client);

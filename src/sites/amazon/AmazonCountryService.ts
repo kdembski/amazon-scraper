@@ -5,8 +5,11 @@ import { CronJob } from "cron";
 export class AmazonCountryService {
   private static instance: AmazonCountryService;
   private countries: AmazonCountryDto[] = [];
+  private apiService: ApiService;
 
-  private constructor(private apiService = ApiService.getInstance()) {}
+  private constructor(apiService = ApiService.getInstance()) {
+    this.apiService = apiService;
+  }
 
   public static getInstance(): AmazonCountryService {
     if (!AmazonCountryService.instance) {

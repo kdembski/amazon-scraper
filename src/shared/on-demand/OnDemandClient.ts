@@ -17,14 +17,23 @@ type SendOptions = { method: string; headers: Record<string, string>; body?: str
 // One proxy IP (or direct without one), one fingerprint and one cookie jar, for one attempt of an on-demand request
 export class OnDemandClient {
   private cookies = new Map<string, Map<string, string>>();
+  private fingerprint: Fingerprint;
+  private endpoint: OnDemandHttp2Endpoint;
+  private metricsService: MetricsService;
+  private queueService: TokenBucketQueue;
 
   constructor(
     proxyUrl?: string,
-    private fingerprint: Fingerprint = new FingerprintGenerator().next(),
-    private endpoint = new OnDemandHttp2Endpoint(proxyUrl, fingerprint),
-    private metricsService = MetricsService.getInstance(),
-    private queueService = TokenBucketQueue.getInstance()
-  ) {}
+    fingerprint: Fingerprint = new FingerprintGenerator().next(),
+    endpoint = new OnDemandHttp2Endpoint(proxyUrl, fingerprint),
+    metricsService = MetricsService.getInstance(),
+    queueService = TokenBucketQueue.getInstance()
+  ) {
+    this.fingerprint = fingerprint;
+    this.endpoint = endpoint;
+    this.metricsService = metricsService;
+    this.queueService = queueService;
+  }
 
   get(url: string, options: GetOptions = {}) {
     return this.queued(() => this.fetchPage(url, options));

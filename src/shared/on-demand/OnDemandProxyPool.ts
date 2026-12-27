@@ -4,12 +4,17 @@ import { ProxyPlans } from "@/shared/http/proxy/ProxyPlans";
 
 export class OnDemandProxyPool {
   private static instance: OnDemandProxyPool;
+  private list: ProxyList;
+  private plans: ProxyPlans;
 
   private constructor(
-    private list = new ProxyList(),
+    list = new ProxyList(),
     random = Math.random,
-    private plans = new ProxyPlans(random)
-  ) {}
+    plans = new ProxyPlans(random)
+  ) {
+    this.list = list;
+    this.plans = plans;
+  }
 
   public static getInstance(): OnDemandProxyPool {
     if (!OnDemandProxyPool.instance) {
