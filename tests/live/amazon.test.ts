@@ -1,17 +1,17 @@
 import { existsSync } from "node:fs";
 import { parseDocument } from "htmlparser2";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { AmazonCaptchaDetector } from "@/sites/amazon/AmazonCaptchaDetector";
+import { AmazonCaptchaDetector } from "@/sites/amazon/shared/AmazonCaptchaDetector";
 import { AmazonAodAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAodAdBuilder";
 import { AmazonAwdAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAwdAdBuilder";
 import { AmazonTwisterAdBuilder } from "@/sites/amazon/pdp/builders/AmazonTwisterAdBuilder";
 import { AmazonPlpBuilder } from "@/sites/amazon/plp/AmazonPlpBuilder";
-import { AmazonService } from "@/sites/amazon/AmazonService";
+import { AmazonService } from "@/sites/amazon/shared/AmazonService";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
 import type { StopAt } from "@/shared/http/types/http.types";
-import type { AmazonAdBuildResult } from "@/sites/amazon/types/amazon.types";
-import type { AmazonAdBuilderI } from "@/sites/amazon/interfaces/AmazonAdBuilderI";
+import type { AmazonAdBuildResult } from "@/sites/amazon/pdp/types/pdp.types";
+import type { AmazonAdBuilderI } from "@/sites/amazon/pdp/interfaces/AmazonAdBuilderI";
 import { buildAd, buildAmazonCountry } from "@@tests/support/factories";
 
 // Real Amazon through the real webshare proxies (PROXY_LIST_TOKEN from .env).

@@ -1,7 +1,7 @@
 import type { SiteScraperI } from "@/shared/interfaces/SiteScraperI";
 import { AmazonPdpAdScraper } from "@/sites/amazon/pdp/AmazonPdpAdScraper";
-import { AmazonCountryService } from "@/sites/amazon/AmazonCountryService";
-import type { AmazonAdDto } from "@/sites/amazon/dtos/AmazonAdDtos";
+import { AmazonCountryService } from "@/sites/amazon/pdp/AmazonCountryService";
+import type { AmazonAdDto } from "@/sites/amazon/pdp/dtos/AmazonAdDtos";
 import { ApiService } from "@/shared/backend/ApiService";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";

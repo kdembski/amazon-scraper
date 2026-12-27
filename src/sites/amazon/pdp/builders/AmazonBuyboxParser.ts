@@ -1,6 +1,6 @@
 import type { Element } from "domhandler";
 import _ from "lodash";
-import type { AmazonAdBuildResult } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdBuildResult } from "@/sites/amazon/pdp/types/pdp.types";
 import { AmazonPriceParser } from "@/sites/amazon/pdp/builders/AmazonPriceParser";
 import { find, findAll, text } from "@/shared/helpers/html";
 

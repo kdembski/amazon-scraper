@@ -1,9 +1,9 @@
 import { AmazonAdPrices } from "@/sites/amazon/pdp/AmazonAdPrices";
 import { AmazonCountryPrice } from "@/sites/amazon/pdp/AmazonCountryPrice";
 import { AmazonPdpCountryScraper } from "@/sites/amazon/pdp/AmazonPdpCountryScraper";
-import type { AmazonAdDto } from "@/sites/amazon/dtos/AmazonAdDtos";
-import type { AmazonCountryDto } from "@/sites/amazon/dtos/AmazonCountryDtos";
-import type { AmazonCountryOutcome } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdDto } from "@/sites/amazon/pdp/dtos/AmazonAdDtos";
+import type { AmazonCountryDto } from "@/sites/amazon/pdp/dtos/AmazonCountryDtos";
+import type { AmazonCountryOutcome } from "@/sites/amazon/pdp/types/pdp.types";
 import { AmazonPdpResultSender } from "@/sites/amazon/pdp/AmazonPdpResultSender";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import type { AdOutcome } from "@/shared/metrics/types/metrics.types";

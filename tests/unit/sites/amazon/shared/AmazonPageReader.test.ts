@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AmazonPageReader } from "@/sites/amazon/AmazonPageReader";
+import { AmazonPageReader } from "@/sites/amazon/shared/AmazonPageReader";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
 import { find } from "@/shared/helpers/html";
 import { botWallPage, captchaPage, interstitialPage } from "@@tests/support/html";

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
-import { ComparisonSearchPageScraper } from "@/sites/ComparisonSearchPageScraper";
-import { ShopOfferParser } from "@/sites/ShopOfferParser";
+import { ComparisonSearchPageScraper } from "@/sites/shared/ComparisonSearchPageScraper";
+import { ShopOfferParser } from "@/sites/shared/ShopOfferParser";
 
 const BASE_URL = "https://comparison.example/";
 const URL = `${BASE_URL}1`;

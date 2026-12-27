@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toMarketplace } from "@/sites/helpers/to-marketplace";
+import { toMarketplace } from "@/sites/shared/helpers/to-marketplace";
 
 describe("toMarketplace", () => {
   it.each([

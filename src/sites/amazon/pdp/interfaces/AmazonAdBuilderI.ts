@@ -1,8 +1,8 @@
 import type { Document } from "domhandler";
 import type { StopAt } from "@/shared/http/types/http.types";
-import type { AmazonAdDto } from "@/sites/amazon/dtos/AmazonAdDtos";
-import type { AmazonCountryDto } from "@/sites/amazon/dtos/AmazonCountryDtos";
-import type { AmazonAdBuildResult } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdDto } from "@/sites/amazon/pdp/dtos/AmazonAdDtos";
+import type { AmazonCountryDto } from "@/sites/amazon/pdp/dtos/AmazonCountryDtos";
+import type { AmazonAdBuildResult } from "@/sites/amazon/pdp/types/pdp.types";
 
 export interface AmazonAdBuilderI {
   // Markers that must arrive in this order; the response is not needed past the last one

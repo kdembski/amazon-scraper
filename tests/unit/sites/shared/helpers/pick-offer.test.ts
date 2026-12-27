@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickOffer } from "@/sites/helpers/pick-offer";
+import { pickOffer } from "@/sites/shared/helpers/pick-offer";
 
 const offer = (marketplace: string, price: number) => ({ marketplace, price, url: `/${marketplace}/${price}` });
 

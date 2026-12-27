@@ -1,4 +1,4 @@
-import type { AmazonPdpPrice, AmazonPdpResultDto } from "@/sites/amazon/dtos/AmazonPdpResultDtos";
+import type { AmazonPdpPrice, AmazonPdpResultDto } from "@/sites/amazon/pdp/dtos/AmazonPdpResultDtos";
 import { BatchSender } from "@/shared/backend/BatchSender";
 
 const MAX_BATCH_SIZE = 1000;

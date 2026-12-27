@@ -1,10 +1,10 @@
 import { vi } from "vitest";
 import { createScraper } from "@/sites";
-import { AmazonService } from "@/sites/amazon/AmazonService";
+import { AmazonService } from "@/sites/amazon/shared/AmazonService";
 import { AmazonPdpResultSender } from "@/sites/amazon/pdp/AmazonPdpResultSender";
 import { AmazonPlpAdSender } from "@/sites/amazon/plp/AmazonPlpAdSender";
 import { ApiService } from "@/shared/backend/ApiService";
-import { AmazonCountryService } from "@/sites/amazon/AmazonCountryService";
+import { AmazonCountryService } from "@/sites/amazon/pdp/AmazonCountryService";
 import { MetricsReporter } from "@/shared/metrics/MetricsReporter";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { ScrapingClient } from "@/shared/http/ScrapingClient";

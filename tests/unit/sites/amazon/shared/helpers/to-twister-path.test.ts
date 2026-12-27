@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { toTwisterPath } from "@/sites/amazon/helpers/to-twister-path";
+import { toTwisterPath } from "@/sites/amazon/shared/helpers/to-twister-path";
 
 it("asks twister for one ASIN", () => {
   expect(toTwisterPath("B01")).toBe(

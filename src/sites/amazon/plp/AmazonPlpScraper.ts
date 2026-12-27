@@ -1,7 +1,7 @@
 import type { SiteScraperI } from "@/shared/interfaces/SiteScraperI";
 import { AmazonPlpCrawl } from "@/sites/amazon/plp/AmazonPlpCrawl";
 import { AmazonPlpPageScraper } from "@/sites/amazon/plp/AmazonPlpPageScraper";
-import type { AmazonAdCategoryDto } from "@/sites/amazon/dtos/AmazonAdCategoryDtos";
+import type { AmazonAdCategoryDto } from "@/sites/amazon/plp/dtos/AmazonAdCategoryDtos";
 import { ApiService } from "@/shared/backend/ApiService";
 import { sleep } from "@/shared/helpers/sleep";
 

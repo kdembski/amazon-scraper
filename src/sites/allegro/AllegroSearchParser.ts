@@ -3,7 +3,7 @@ import _ from "lodash";
 import { getJsonNodes } from "@/shared/helpers/get-json-nodes";
 import { find } from "@/shared/helpers/html";
 import type { FoundProduct } from "@/shared/on-demand/types/on-demand.types";
-import { toProductDetails } from "@/sites/helpers/to-product-details";
+import { toProductDetails } from "@/sites/shared/helpers/to-product-details";
 
 type OfferNode = {
   offerId?: unknown;

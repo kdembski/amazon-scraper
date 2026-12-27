@@ -3,8 +3,8 @@ import { MetricsService } from "@/shared/metrics/MetricsService";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { toSearchQuery } from "@/shared/on-demand/helpers/to-search-query";
 import { CeneoSearchParser } from "@/sites/ceneo/CeneoSearchParser";
-import { ComparisonSearchPageScraper } from "@/sites/ComparisonSearchPageScraper";
-import { ShopOfferParser } from "@/sites/ShopOfferParser";
+import { ComparisonSearchPageScraper } from "@/sites/shared/ComparisonSearchPageScraper";
+import { ShopOfferParser } from "@/sites/shared/ShopOfferParser";
 
 const BASE_URL = "https://www.ceneo.pl/";
 const UNLOCK_URL = "https://www.ceneo.pl/Generate/F";

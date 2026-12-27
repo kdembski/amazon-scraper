@@ -1,7 +1,7 @@
 import { parseDocument } from "htmlparser2";
 import { find, findAll, text } from "@/shared/helpers/html";
 import type { ProductOffer } from "@/shared/on-demand/types/on-demand.types";
-import { toMarketplace } from "@/sites/helpers/to-marketplace";
+import { toMarketplace } from "@/sites/shared/helpers/to-marketplace";
 
 type Selectors = { offer: string; shop: string; price: string };
 

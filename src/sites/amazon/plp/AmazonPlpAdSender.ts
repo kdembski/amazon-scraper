@@ -1,4 +1,4 @@
-import type { AmazonPlpAdDto } from "@/sites/amazon/dtos/AmazonAdDtos";
+import type { AmazonPlpAdDto } from "@/sites/amazon/plp/dtos/AmazonPlpAdDtos";
 import { BatchSender } from "@/shared/backend/BatchSender";
 
 const MAX_BATCH_SIZE = 2000;

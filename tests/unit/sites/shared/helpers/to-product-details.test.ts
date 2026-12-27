@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toProductDetails } from "@/sites/helpers/to-product-details";
+import { toProductDetails } from "@/sites/shared/helpers/to-product-details";
 
 describe("toProductDetails", () => {
   it("keeps the known details", () => {

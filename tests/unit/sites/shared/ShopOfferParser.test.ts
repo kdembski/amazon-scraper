@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ShopOfferParser } from "@/sites/ShopOfferParser";
+import { ShopOfferParser } from "@/sites/shared/ShopOfferParser";
 
 const pageUrl = "https://shop.test/1";
 const row = (shop: string, price: string, link = "") => `<li><b>${shop}</b><i>${price}</i>${link}</li>`;

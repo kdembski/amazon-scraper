@@ -1,6 +1,6 @@
 import type { Document } from "domhandler";
 import { parseDocument } from "htmlparser2";
-import { AmazonCaptchaDetector } from "@/sites/amazon/AmazonCaptchaDetector";
+import { AmazonCaptchaDetector } from "@/sites/amazon/shared/AmazonCaptchaDetector";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import type { ResponseOutcome } from "@/shared/metrics/types/metrics.types";
 

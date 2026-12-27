@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AmazonCountryService } from "@/sites/amazon/AmazonCountryService";
+import { AmazonCountryService } from "@/sites/amazon/pdp/AmazonCountryService";
 import { cronJobs } from "@@tests/support/cron";
 import { fakeApiService } from "@@tests/support/fakes";
 import { resetSingleton } from "@@tests/support/singleton";

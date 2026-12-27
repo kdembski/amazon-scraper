@@ -1,12 +1,12 @@
-import { AmazonPageReader } from "@/sites/amazon/AmazonPageReader";
-import { AmazonService } from "@/sites/amazon/AmazonService";
+import { AmazonPageReader } from "@/sites/amazon/shared/AmazonPageReader";
+import { AmazonService } from "@/sites/amazon/shared/AmazonService";
 import { AmazonAodAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAodAdBuilder";
 import { AmazonAwdAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAwdAdBuilder";
 import { AmazonTwisterAdBuilder } from "@/sites/amazon/pdp/builders/AmazonTwisterAdBuilder";
 import type { AmazonCountryPrice } from "@/sites/amazon/pdp/AmazonCountryPrice";
-import type { AmazonAdDto } from "@/sites/amazon/dtos/AmazonAdDtos";
-import type { AmazonCountryOutcome } from "@/sites/amazon/types/amazon.types";
-import type { AmazonAdBuilderI } from "@/sites/amazon/interfaces/AmazonAdBuilderI";
+import type { AmazonAdDto } from "@/sites/amazon/pdp/dtos/AmazonAdDtos";
+import type { AmazonCountryOutcome } from "@/sites/amazon/pdp/types/pdp.types";
+import type { AmazonAdBuilderI } from "@/sites/amazon/pdp/interfaces/AmazonAdBuilderI";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import type { ItemOutcome } from "@/shared/metrics/types/metrics.types";
 

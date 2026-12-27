@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NOT_FOUND_TO_DELETE } from "@/sites/amazon/pdp/AmazonCountryPrice";
 import { AmazonPdpCountryScraper } from "@/sites/amazon/pdp/AmazonPdpCountryScraper";
 import { MAX_FAILED_ATTEMPTS } from "@/shared/utils/RetryBackoff";
-import type { AmazonAdBuildResult } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdBuildResult } from "@/sites/amazon/pdp/types/pdp.types";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
 import { buildAd, buildAmazonCountry, buildPrice, buildRoute } from "@@tests/support/factories";
 import { fakeAdBuilder, fakeAmazonService } from "@@tests/support/fakes";

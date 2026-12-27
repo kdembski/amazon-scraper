@@ -1,7 +1,7 @@
 import type { Document } from "domhandler";
-import { AmazonPageReader } from "@/sites/amazon/AmazonPageReader";
-import { AmazonService } from "@/sites/amazon/AmazonService";
-import type { AmazonPlpAdDto } from "@/sites/amazon/dtos/AmazonAdDtos";
+import { AmazonPageReader } from "@/sites/amazon/shared/AmazonPageReader";
+import { AmazonService } from "@/sites/amazon/shared/AmazonService";
+import type { AmazonPlpAdDto } from "@/sites/amazon/plp/dtos/AmazonPlpAdDtos";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { RetryBackoff } from "@/shared/utils/RetryBackoff";

@@ -1,8 +1,8 @@
 import type { Document, Element } from "domhandler";
-import type { AmazonAdDto } from "@/sites/amazon/dtos/AmazonAdDtos";
-import type { AmazonCountryDto } from "@/sites/amazon/dtos/AmazonCountryDtos";
-import type { AmazonAdBuildResult } from "@/sites/amazon/types/amazon.types";
-import type { AmazonAdBuilderI } from "@/sites/amazon/interfaces/AmazonAdBuilderI";
+import type { AmazonAdDto } from "@/sites/amazon/pdp/dtos/AmazonAdDtos";
+import type { AmazonCountryDto } from "@/sites/amazon/pdp/dtos/AmazonCountryDtos";
+import type { AmazonAdBuildResult } from "@/sites/amazon/pdp/types/pdp.types";
+import type { AmazonAdBuilderI } from "@/sites/amazon/pdp/interfaces/AmazonAdBuilderI";
 import { AmazonPriceParser } from "@/sites/amazon/pdp/builders/AmazonPriceParser";
 import { find, text } from "@/shared/helpers/html";
 

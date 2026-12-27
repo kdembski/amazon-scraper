@@ -1,4 +1,4 @@
-import { AmazonCaptchaDetector } from "@/sites/amazon/AmazonCaptchaDetector";
+import { AmazonCaptchaDetector } from "@/sites/amazon/shared/AmazonCaptchaDetector";
 import type { ScrapingRequest } from "@/shared/http/types/http.types";
 import { ScrapingClient } from "@/shared/http/ScrapingClient";
 

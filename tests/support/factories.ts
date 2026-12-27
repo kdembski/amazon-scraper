@@ -1,6 +1,6 @@
 import { AmazonCountryPrice } from "@/sites/amazon/pdp/AmazonCountryPrice";
-import type { AmazonAdDto } from "@/sites/amazon/dtos/AmazonAdDtos";
-import type { AmazonCountryDto, AmazonCountryRoute } from "@/sites/amazon/dtos/AmazonCountryDtos";
+import type { AmazonAdDto } from "@/sites/amazon/pdp/dtos/AmazonAdDtos";
+import type { AmazonCountryDto, AmazonCountryRoute } from "@/sites/amazon/pdp/dtos/AmazonCountryDtos";
 
 export const buildRoute = (overrides: Partial<AmazonCountryRoute> = {}): AmazonCountryRoute => ({
   id: 1,

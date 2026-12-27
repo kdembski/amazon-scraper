@@ -1,8 +1,8 @@
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { toSearchQuery } from "@/shared/on-demand/helpers/to-search-query";
-import { ComparisonSearchPageScraper } from "@/sites/ComparisonSearchPageScraper";
-import { ShopOfferParser } from "@/sites/ShopOfferParser";
+import { ComparisonSearchPageScraper } from "@/sites/shared/ComparisonSearchPageScraper";
+import { ShopOfferParser } from "@/sites/shared/ShopOfferParser";
 import { SkapiecSearchParser } from "@/sites/skapiec/SkapiecSearchParser";
 
 const BASE_URL = "https://www.skapiec.pl/";

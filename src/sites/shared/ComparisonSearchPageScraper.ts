@@ -4,8 +4,8 @@ import type { MetricsService } from "@/shared/metrics/MetricsService";
 import type { FoundProduct } from "@/shared/on-demand/types/on-demand.types";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { OnDemandPageReporter } from "@/shared/on-demand/OnDemandPageReporter";
-import { pickOffer } from "@/sites/helpers/pick-offer";
-import type { ShopOfferParser } from "@/sites/ShopOfferParser";
+import { pickOffer } from "@/sites/shared/helpers/pick-offer";
+import type { ShopOfferParser } from "@/sites/shared/ShopOfferParser";
 
 // Price comparison site; each site's page scraper extends it with its search
 export abstract class ComparisonSearchPageScraper implements SearchPageScraperI {

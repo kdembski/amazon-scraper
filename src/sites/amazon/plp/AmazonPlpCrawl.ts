@@ -1,5 +1,5 @@
 import { AmazonPlpAdSender } from "@/sites/amazon/plp/AmazonPlpAdSender";
-import type { AmazonPlpAdDto } from "@/sites/amazon/dtos/AmazonAdDtos";
+import type { AmazonPlpAdDto } from "@/sites/amazon/plp/dtos/AmazonPlpAdDtos";
 
 // One run over a category: sends every ASIN to the backend once
 export class AmazonPlpCrawl {

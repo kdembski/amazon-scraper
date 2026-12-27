@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AmazonCaptchaDetector } from "@/sites/amazon/AmazonCaptchaDetector";
+import { AmazonCaptchaDetector } from "@/sites/amazon/shared/AmazonCaptchaDetector";
 import { botWallPage, captchaPage, interstitialPage } from "@@tests/support/html";
 
 const detector = new AmazonCaptchaDetector();

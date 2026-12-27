@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { AmazonService } from "@/sites/amazon/AmazonService";
+import { AmazonService } from "@/sites/amazon/shared/AmazonService";
 import type { ScrapingClient } from "@/shared/http/ScrapingClient";
 
 const setup = () => {

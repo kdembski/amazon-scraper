@@ -7,12 +7,12 @@ import { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { OnDemandPageReporter } from "@/shared/on-demand/OnDemandPageReporter";
 import { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
 import { find, findAll } from "@/shared/helpers/html";
-import { AmazonCaptchaDetector } from "@/sites/amazon/AmazonCaptchaDetector";
+import { AmazonCaptchaDetector } from "@/sites/amazon/shared/AmazonCaptchaDetector";
 import { AmazonDetailsBuilder } from "@/sites/amazon/details/AmazonDetailsBuilder";
 import { AmazonDetailsParser } from "@/sites/amazon/details/AmazonDetailsParser";
 import type { AmazonDetailsInputDto, AmazonDetailsOutputDto } from "@/sites/amazon/details/dtos/AmazonDetailsDtos";
 import type { AmazonDetailsPage } from "@/sites/amazon/details/types/details.types";
-import { toTwisterPath } from "@/sites/amazon/helpers/to-twister-path";
+import { toTwisterPath } from "@/sites/amazon/shared/helpers/to-twister-path";
 
 export const MAX_PAGE_FETCHES = 6;
 
