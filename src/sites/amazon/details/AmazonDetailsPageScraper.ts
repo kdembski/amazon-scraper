@@ -12,12 +12,11 @@ import { AmazonCaptchaDetector } from "@/sites/amazon/AmazonCaptchaDetector";
 import { AmazonDetailsBuilder } from "@/sites/amazon/details/AmazonDetailsBuilder";
 import { AmazonDetailsParser } from "@/sites/amazon/details/AmazonDetailsParser";
 import type { AmazonDetailsInput, AmazonDetailsOutput, AmazonDetailsPage } from "@/sites/amazon/details/details.types";
+import { toTwisterPath } from "@/sites/amazon/toTwisterPath";
 
 export const MAX_PAGE_FETCHES = 6;
 
 const EMPTY_PAGE: AmazonDetailsPage = { facts: [], texts: [], byline: "", used: false };
-
-const TWISTER_PARAMS = "mType=full&json=1&isUDPFlag=1&dpxAjaxFlag=1&isFlushing=2&psc=1";
 
 // Twister first (only products with variants have it, the others answer 404), then the product page until it
 // carries facts, each further fetch in a new client: a session that got the page without facts keeps
@@ -60,8 +59,7 @@ export class AmazonDetailsPageScraper implements OnDemandRunner {
 
   // undefined for a 404
   private async getTwisterPage(asin: string, url: string, origin: string, client: OnDemandClient) {
-    const query = `asinList=${asin}&id=${asin}&parentAsin=${asin}&${TWISTER_PARAMS}`;
-    const { status, html } = await client.get(`${origin}gp/twister/ajaxv2?${query}`, { referer: url });
+    const { status, html } = await client.get(`${origin}${toTwisterPath(asin)}`, { referer: url });
     if (status === 404) return;
     if (status >= 400) throw new HttpStatusError(status);
 
@@ -84,10 +82,10 @@ export class AmazonDetailsPageScraper implements OnDemandRunner {
       const unlocked = await this.unlock(form, url, client);
       if (unlocked) page = this.parser.isProductPage(unlocked.html) ? unlocked : await getPage();
       if (!unlocked || page.status >= 400 || this.captchaDetector.detect(page.html)) {
-        this.count("unlocks", "failed");
+        this.countUnlock("failed");
         return this.fail("captcha");
       }
-      this.count("unlocks", "ok");
+      this.countUnlock("ok");
     }
 
     if (!this.parser.isProductPage(page.html)) return this.fail("blocked");
@@ -111,18 +109,20 @@ export class AmazonDetailsPageScraper implements OnDemandRunner {
 
   private read(page: AmazonDetailsPage) {
     const output = this.builder.build(page);
-    this.count("responses", page.facts.length || page.texts.length || page.byline ? "data" : "no_data");
+    this.countResponse(page.facts.length || page.texts.length || page.byline ? "data" : "no_data");
     return output;
   }
 
   private fail(outcome: "blocked" | "captcha"): never {
-    this.count("responses", outcome);
+    this.countResponse(outcome);
     throw new OnDemandError(outcome);
   }
 
-  private count(metric: "responses", outcome: OnDemandResponseOutcome): void;
-  private count(metric: "unlocks", outcome: UnlockOutcome): void;
-  private count(metric: string, outcome: string) {
-    this.metricsService.increment(metric, { outcome });
+  private countResponse(outcome: OnDemandResponseOutcome) {
+    this.metricsService.increment("responses", { outcome });
+  }
+
+  private countUnlock(outcome: UnlockOutcome) {
+    this.metricsService.increment("unlocks", { outcome });
   }
 }

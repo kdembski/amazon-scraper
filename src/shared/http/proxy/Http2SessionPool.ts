@@ -12,14 +12,29 @@ const PROXY_WINDOWS = { status: 64, body: 16 * 1024 };
 const DIRECT_MAX_STREAMS = 100;
 const MINUTE = 60 * 1000;
 
+const BLOCK_RULE = {
+  share: 0.2,
+  window: 2 * MINUTE,
+  span: 30 * 1000,
+  minResponses: 100,
+  blockTime: MINUTE,
+};
+const THROTTLE_RULE = {
+  share: 0.95,
+  window: 10 * MINUTE,
+  span: 5 * MINUTE,
+  minResponses: 100,
+  blockTime: 15 * MINUTE,
+};
+
 export class Http2SessionPool {
   private endpoints = new Map<string, Http2Endpoint>();
   private directs = new Map<Route, Http2Endpoint>();
 
   constructor(
     onConnect: (socket: net.Socket, host: string, route: Route) => void,
-    private blockList = new DirectBlockList(0.2, 2 * MINUTE, 30 * 1000, 100, MINUTE),
-    private throttleList = new DirectBlockList(0.95, 10 * MINUTE, 5 * MINUTE, 100, 15 * MINUTE),
+    private blockList = new DirectBlockList(BLOCK_RULE),
+    private throttleList = new DirectBlockList(THROTTLE_RULE),
     private freeProxies = new FreeProxyTracker(),
     private connector = new ShopConnector(onConnect)
   ) {}
@@ -67,14 +82,6 @@ export class Http2SessionPool {
     return this.isBlocked(this.getDirectKey(family), host);
   }
 
-  private isBlocked(route: Route, host: string) {
-    return this.blockList.isBlocked(route, host) || this.throttleList.isBlocked(route, host);
-  }
-
-  private getDirectKey(family: 4 | 6) {
-    return `direct${family}` as const;
-  }
-
   takeLastFree(host: string, accept: (url: string) => boolean) {
     return this.freeProxies.takeLast(
       host,
@@ -112,5 +119,13 @@ export class Http2SessionPool {
     return _.sumBy([...this.endpoints.values(), ...this.directs.values()], (endpoint) =>
       endpoint.countSessions()
     );
+  }
+
+  private isBlocked(route: Route, host: string) {
+    return this.blockList.isBlocked(route, host) || this.throttleList.isBlocked(route, host);
+  }
+
+  private getDirectKey(family: 4 | 6) {
+    return `direct${family}` as const;
   }
 }

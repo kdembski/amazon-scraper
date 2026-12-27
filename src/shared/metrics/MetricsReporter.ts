@@ -32,7 +32,7 @@ export class MetricsReporter {
     return MetricsReporter.instance;
   }
 
-  public start(site: string, type: string) {
+  start(site: string, type: string) {
     this.site = site;
     this.type = type;
     this.periodStart = this.now();
@@ -42,7 +42,7 @@ export class MetricsReporter {
 
   // A report that failed goes out again unchanged with its key, before any newer one;
   // a 4xx drops it
-  public async send() {
+  async send() {
     if (this.unsent && !(await this.post(this.unsent))) return;
 
     const sentAt = this.now();

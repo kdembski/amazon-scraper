@@ -10,10 +10,11 @@ export class AmazonPlpAdSender {
     private sender = new BatchSender<AmazonPlpAd>("amazon/ads", (ads) => ads, MAX_BATCH_SIZE)
   ) {}
 
-  static getInstance() {
+  public static getInstance(): AmazonPlpAdSender {
     if (!AmazonPlpAdSender.instance) {
       AmazonPlpAdSender.instance = new AmazonPlpAdSender();
     }
+
     return AmazonPlpAdSender.instance;
   }
 

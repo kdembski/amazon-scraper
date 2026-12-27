@@ -20,12 +20,12 @@ export class AllegroSearchPageScraper implements SearchPageScraper {
     // New items only, like the shops on Ceneo and Skąpiec
     const html = await this.getPage(`${LISTING_URL}${toSearchQuery(query)}&stan=nowe`);
     if (!this.parser.isListing(html)) {
-      this.count("blocked");
+      this.countResponse("blocked");
       throw new OnDemandError("blocked");
     }
 
     const products = this.parser.getProducts(html);
-    this.count(products.length ? "data" : "no_data");
+    this.countResponse(products.length ? "data" : "no_data");
     return products;
   }
 
@@ -38,12 +38,12 @@ export class AllegroSearchPageScraper implements SearchPageScraper {
     try {
       return await this.browser.getPage(url);
     } catch (e) {
-      if (e instanceof OnDemandError) this.count(e.code === "captcha" ? "captcha" : "blocked");
+      if (e instanceof OnDemandError) this.countResponse(e.code === "captcha" ? "captcha" : "blocked");
       throw e;
     }
   }
 
-  private count(outcome: OnDemandResponseOutcome) {
+  private countResponse(outcome: OnDemandResponseOutcome) {
     this.metricsService.increment("responses", { outcome });
   }
 }

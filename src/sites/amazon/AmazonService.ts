@@ -19,8 +19,8 @@ export class AmazonService {
     return AmazonService.instance;
   }
 
-  get<T>(url: string, referer: string, request: Omit<ScrapingRequest, "referer" | "labels"> = {}) {
-    return this.scrapingClient.get<T>(`${this.baseUrl}${url}`, {
+  get(url: string, referer: string, request: Omit<ScrapingRequest, "referer" | "labels"> = {}) {
+    return this.scrapingClient.get(`${this.baseUrl}${url}`, {
       ...request,
       referer: `${this.baseUrl}${referer}`,
       labels: { country: url.split("/")[0] },

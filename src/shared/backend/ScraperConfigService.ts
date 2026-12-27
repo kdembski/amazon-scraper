@@ -2,7 +2,7 @@ import { CronJob } from "cron";
 import { ScraperNameResolver } from "@/shared/args/ScraperNameResolver";
 import { ApiService } from "@/shared/backend/ApiService";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
-import { RetryBackoff } from "@/shared/utils/RetryBackoff";
+import { retryForever } from "@/shared/utils/retryForever";
 
 type ScraperConfig = {
   concurrency: number;
@@ -34,17 +34,8 @@ export class ScraperConfigService {
     return this.config;
   }
 
-  async load() {
-    const retry = new RetryBackoff();
-    while (true) {
-      try {
-        return this.apply(await this.fetch());
-      } catch (e: any) {
-        console.error("config: load failed", e?.message);
-        retry.fail();
-        await retry.wait();
-      }
-    }
+  load() {
+    return retryForever(async () => this.apply(await this.fetch()), "config: load failed");
   }
 
   start() {

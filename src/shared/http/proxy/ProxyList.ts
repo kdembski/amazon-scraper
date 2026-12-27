@@ -1,6 +1,6 @@
 import axios from "axios";
 import _ from "lodash";
-import { RetryBackoff } from "@/shared/utils/RetryBackoff";
+import { retryForever } from "@/shared/utils/retryForever";
 import type { ProxyPlan } from "@/shared/http/http.types";
 
 interface WebsharePlan {
@@ -19,17 +19,8 @@ export class ProxyList {
   private minTimeLeft = 60 * 60 * 1000;
   private webshareUrl = "https://proxy.webshare.io/api/v2";
 
-  async load(): Promise<ProxyPlan[]> {
-    const retry = new RetryBackoff();
-    while (true) {
-      try {
-        return await this.downloadPlans();
-      } catch (e: any) {
-        console.error("proxies: load failed", e?.message);
-        retry.fail();
-        await retry.wait();
-      }
-    }
+  load(): Promise<ProxyPlan[]> {
+    return retryForever(() => this.downloadPlans(), "proxies: load failed");
   }
 
   private async downloadPlans(): Promise<ProxyPlan[]> {

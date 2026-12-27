@@ -56,7 +56,7 @@ const captchaDetector = new AmazonCaptchaDetector();
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const fetchPage = (url: string, referer: string, stopAt?: StopAt) => {
-  return amazon.get<string>(url, referer, { stopAt }) as Promise<string>;
+  return amazon.get(url, referer, { stopAt }) as Promise<string>;
 };
 
 // Asks again through another random proxy when blocked, with a growing pause

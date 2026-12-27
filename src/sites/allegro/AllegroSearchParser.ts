@@ -1,6 +1,7 @@
 import { parseDocument } from "htmlparser2";
 import _ from "lodash";
-import { findAll, text } from "@/shared/utils/html";
+import { getJsonNodes } from "@/shared/utils/getJsonNodes";
+import { find } from "@/shared/utils/html";
 import type { FoundProduct } from "@/shared/on-demand/on-demand.types";
 
 type OfferNode = {
@@ -26,7 +27,7 @@ const ADDITIONAL_IMAGES = 2;
 export class AllegroSearchParser {
   getProducts(html: string): FoundProduct[] {
     const products = new Map<string, FoundProduct>();
-    for (const node of this.getNodes(html)) {
+    for (const node of getJsonNodes<OfferNode>(html, BOX_SELECTOR)) {
       const product = this.getProduct(node);
       if (product && !products.has(product.url)) products.set(product.url, product);
     }
@@ -34,7 +35,7 @@ export class AllegroSearchParser {
   }
 
   isListing(html: string) {
-    return findAll(BOX_SELECTOR, parseDocument(html)).length > 0;
+    return !!find(BOX_SELECTOR, parseDocument(html));
   }
 
   isCaptcha(html: string) {
@@ -43,25 +44,6 @@ export class AllegroSearchParser {
 
   isDeviceCheck(html: string) {
     return html.includes("captcha-delivery.com") && !this.isCaptcha(html);
-  }
-
-  private getNodes(html: string) {
-    const nodes: OfferNode[] = [];
-    const collect = (value: unknown) => {
-      if (typeof value !== "object" || value === null) return;
-
-      nodes.push(value as OfferNode);
-      Object.values(value).forEach(collect);
-    };
-
-    for (const script of findAll(BOX_SELECTOR, parseDocument(html))) {
-      try {
-        collect(JSON.parse(text(script) ?? ""));
-      } catch {
-        continue;
-      }
-    }
-    return nodes;
   }
 
   // Sponsored offers are ads, often loosely matching the query; an offer listed also organically is kept

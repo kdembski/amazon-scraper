@@ -5,6 +5,7 @@ import {
   AmazonAdBuildResult,
   AmazonCountry,
 } from "@/sites/amazon/types/amazon.types";
+import { toTwisterPath } from "@/sites/amazon/toTwisterPath";
 import { AmazonBuyboxParser } from "@/sites/amazon/pdp/builders/AmazonBuyboxParser";
 import type { StopAt } from "@/shared/http/http.types";
 import { find } from "@/shared/utils/html";
@@ -35,6 +36,17 @@ export class AmazonTwisterAdBuilder implements AmazonAdBuilder {
     return `<div id="desktop_buybox">${this.buyboxParser.trim(buybox)}</div>`;
   }
 
+  build(document: Document): AmazonAdBuildResult {
+    return this.buyboxParser.parse(find("#desktop_buybox", document));
+  }
+
+  buildUrl(country: AmazonCountry, ad: AmazonAd) {
+    return {
+      url: `${country.tld}/${toTwisterPath(ad.asin)}`,
+      referer: `${country.tld}/dp/${ad.asin}`,
+    };
+  }
+
   // JSON string up to its closing quote or to the end of the text, without an
   // escape sequence cut in half
   private decode(json: string) {
@@ -44,23 +56,5 @@ export class AmazonTwisterAdBuilder implements AmazonAdBuilder {
     }
 
     return JSON.parse(`"${json.slice(0, end > json.length ? json.lastIndexOf("\\") : end)}"`);
-  }
-
-  build(document: Document): AmazonAdBuildResult {
-    return this.buyboxParser.parse(find("#desktop_buybox", document));
-  }
-
-  buildUrl(country: AmazonCountry, ad: AmazonAd) {
-    const query = [
-      `asinList=${ad.asin}`,
-      `id=${ad.asin}`,
-      `parentAsin=${ad.asin}`,
-      "mType=full&json=1&isUDPFlag=1&dpxAjaxFlag=1&isFlushing=2&psc=1",
-    ].join("&");
-
-    return {
-      url: `${country.tld}/gp/twister/ajaxv2?${query}`,
-      referer: `${country.tld}/dp/${ad.asin}`,
-    };
   }
 }

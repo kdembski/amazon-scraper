@@ -17,6 +17,8 @@ const BLOCK_STATUSES: Record<number, DirectBlockOutcome> = {
   503: "throttled",
 };
 
+const MAX_HOPS = 5;
+
 export class ScrapingClient {
   private static instance: ScrapingClient;
   private timeout = 20 * 1000;
@@ -37,19 +39,19 @@ export class ScrapingClient {
   }
 
   // Resolves to undefined when the request was cancelled while queued
-  get<T>(url: string, request: ScrapingRequest = {}) {
-    return new Promise<T | undefined>((resolve, reject) => {
+  get(url: string, request: ScrapingRequest = {}) {
+    return new Promise<string | undefined>((resolve, reject) => {
       this.queueService.request(async () => {
-        await this.execute<T>(url, request).then(resolve, reject);
+        await this.execute(url, request).then(resolve, reject);
         await setImmediate();
       });
     });
   }
 
-  private async execute<T>(
+  private async execute(
     url: string,
     { referer, labels = {}, proxyType, stopAt, isCancelled, isThrottled }: ScrapingRequest
-  ): Promise<T | undefined> {
+  ): Promise<string | undefined> {
     if (isCancelled?.()) return;
 
     const host = new URL(url).hostname;
@@ -63,7 +65,7 @@ export class ScrapingClient {
       const data = await this.fetch(endpoint, url, { referer, stopAt }, signal);
       this.report(endpoint, host, isThrottled?.(data) ? "throttled" : undefined, labels);
       this.record("ok", route, labels, startedAt);
-      return data as T;
+      return data;
     } catch (e: any) {
       this.report(endpoint, host, BLOCK_STATUSES[e?.status], labels);
       const outcome = toRequestOutcome(e);
@@ -107,7 +109,7 @@ export class ScrapingClient {
 
       const location = response.headers.location;
       const next = location ? new URL(location, target) : undefined;
-      if (!next || next.hostname !== target.hostname || hops >= 5) throw new HttpStatusError(status);
+      if (!next || next.hostname !== target.hostname || hops >= MAX_HOPS) throw new HttpStatusError(status);
 
       return this.fetch(endpoint, next.href, request, signal, hops + 1);
     }

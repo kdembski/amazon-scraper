@@ -16,7 +16,6 @@ export type OnDemandResult =
 export type PageResponse = { status: number; html: string };
 
 export type ProductOffer = { price: number; marketplace: string; url: string };
-// offer: already known from the search page, so the product page is not fetched
 export type ProductParameter = { name: string; values: string[] };
 export type ProductRating = { average: number; count: number };
 export type FoundProduct = {
@@ -28,9 +27,9 @@ export type FoundProduct = {
   recentlyBought?: number;
   offerCount?: number;
   parameters?: ProductParameter[];
+  // Already known from the search page, so the product page is not fetched
   offer?: ProductOffer;
 };
 export type SearchOffer = Omit<FoundProduct, "url"> & ProductOffer;
 export type SearchInput = { query: string };
 export type SearchOutput = { offers: SearchOffer[] };
-

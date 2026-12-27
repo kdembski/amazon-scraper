@@ -1,5 +1,14 @@
 import type { Route } from "@/shared/http/http.types";
 
+type BlockRule = {
+  // Share of blocked responses that blocks a pair
+  share: number;
+  window: number;
+  span: number;
+  minResponses: number;
+  blockTime: number;
+};
+
 type Responses = { all: number[]; blocked: number[] };
 
 export class DirectBlockList {
@@ -8,13 +17,7 @@ export class DirectBlockList {
   // Times of the responses within window per pair: all and the blocked ones
   private responses = new Map<string, Responses>();
 
-  constructor(
-    private share: number,
-    private window: number,
-    private span: number,
-    private minResponses: number,
-    private blockTime: number
-  ) {}
+  constructor(private rule: BlockRule) {}
 
   // Counts a response; blocks the pair for blockTime and returns true once the
   // responses within window reach back at least span, number at least
@@ -23,20 +26,21 @@ export class DirectBlockList {
   record(route: Route, host: string, blocked: boolean) {
     if (this.isBlocked(route, host)) return false;
 
+    const { share, window, span, minResponses, blockTime } = this.rule;
     const key = `${route} ${host}`;
     const now = Date.now();
     const responses = this.responses.get(key) ?? { all: [], blocked: [] };
     responses.all.push(now);
     if (blocked) responses.blocked.push(now);
-    this.drop(responses, now - this.window);
+    this.drop(responses, now - window);
     this.responses.set(key, responses);
 
     const { all } = responses;
-    if (all.length < this.minResponses || now - all[0] < this.span) return false;
-    if (responses.blocked.length < all.length * this.share) return false;
+    if (all.length < minResponses || now - all[0] < span) return false;
+    if (responses.blocked.length < all.length * share) return false;
 
     this.responses.delete(key);
-    this.blocked.set(key, now + this.blockTime);
+    this.blocked.set(key, now + blockTime);
     return true;
   }
 

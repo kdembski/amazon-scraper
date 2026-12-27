@@ -3,8 +3,8 @@ import {
   AmazonAd,
   AmazonAdBuilder,
   AmazonAdBuildResult,
+  AmazonCountry,
 } from "@/sites/amazon/types/amazon.types";
-import { AmazonCountry } from "@/sites/amazon/types/amazon.types";
 import { AmazonPriceParser } from "@/sites/amazon/pdp/builders/AmazonPriceParser";
 import { find, text } from "@/shared/utils/html";
 

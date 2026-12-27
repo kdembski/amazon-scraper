@@ -16,10 +16,11 @@ export class AmazonPdpResultSender {
     )
   ) {}
 
-  static getInstance() {
+  public static getInstance(): AmazonPdpResultSender {
     if (!AmazonPdpResultSender.instance) {
       AmazonPdpResultSender.instance = new AmazonPdpResultSender();
     }
+
     return AmazonPdpResultSender.instance;
   }
 

@@ -7,10 +7,11 @@ export class MetricsService {
 
   private constructor() {}
 
-  static getInstance() {
+  public static getInstance(): MetricsService {
     if (!MetricsService.instance) {
       MetricsService.instance = new MetricsService();
     }
+
     return MetricsService.instance;
   }
 

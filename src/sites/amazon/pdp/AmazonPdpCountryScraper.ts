@@ -62,7 +62,7 @@ export class AmazonPdpCountryScraper {
     const { url, referer } = builder.buildUrl(price.country, ad);
 
     try {
-      const data = await this.amazonService.get<string>(url, referer, {
+      const data = await this.amazonService.get(url, referer, {
         proxyType: price.route!.proxyType,
         stopAt: builder.stopAt,
         isCancelled,

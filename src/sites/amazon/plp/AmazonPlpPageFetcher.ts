@@ -71,7 +71,7 @@ export class AmazonPlpPageFetcher {
 
   private get(url: string, referer: string, stopAt?: string[]) {
     return this.amazonService
-      .get<string>(url, referer, { stopAt, proxyType: PLP_PROXY_TYPE })
+      .get(url, referer, { stopAt, proxyType: PLP_PROXY_TYPE })
       .catch(() => undefined);
   }
 }

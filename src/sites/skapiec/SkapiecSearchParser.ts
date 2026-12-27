@@ -1,6 +1,6 @@
 import { textContent } from "domutils";
 import { parseDocument } from "htmlparser2";
-import { findAll, text } from "@/shared/utils/html";
+import { getJsonNodes } from "@/shared/utils/getJsonNodes";
 import type { FoundProduct } from "@/shared/on-demand/on-demand.types";
 
 type JsonLdNode = {
@@ -29,22 +29,7 @@ export class SkapiecSearchParser {
   }
 
   private getNodes(html: string) {
-    const nodes: JsonLdNode[] = [];
-    const collect = (value: unknown) => {
-      if (typeof value !== "object" || value === null) return;
-
-      nodes.push(value as JsonLdNode);
-      Object.values(value).forEach(collect);
-    };
-
-    for (const script of findAll('script[type="application/ld+json"]', parseDocument(html))) {
-      try {
-        collect(JSON.parse(text(script) ?? ""));
-      } catch {
-        continue;
-      }
-    }
-    return nodes;
+    return getJsonNodes<JsonLdNode>(html, 'script[type="application/ld+json"]');
   }
 
   private getProduct({ name, url, image, offers, aggregateRating }: JsonLdNode): FoundProduct | undefined {

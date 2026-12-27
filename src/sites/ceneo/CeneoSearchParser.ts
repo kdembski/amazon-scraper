@@ -27,6 +27,15 @@ export class CeneoSearchParser {
     return products;
   }
 
+  // A search page has product rows or, without results, the not-found box; any other page is a block page
+  isBlocked(html: string) {
+    return !/cat-prod-row|class="not-found/.test(html);
+  }
+
+  getToken(html: string) {
+    return find('input[name="__RequestVerificationToken"]', parseDocument(html))?.attribs.value;
+  }
+
   private getDetails(card: Element) {
     const average = toNumber(text(find(".product-score", card)));
     const count = toNumber(text(find(".prod-review__qo", card)));
@@ -44,14 +53,5 @@ export class CeneoSearchParser {
       offerCount: offerCount > 0 ? offerCount : undefined,
       parameters: parameters.length ? parameters : undefined,
     };
-  }
-
-  // A search page has product rows or, without results, the not-found box; any other page is a block page
-  isBlocked(html: string) {
-    return !/cat-prod-row|class="not-found/.test(html);
-  }
-
-  getToken(html: string) {
-    return find('input[name="__RequestVerificationToken"]', parseDocument(html))?.attribs.value;
   }
 }

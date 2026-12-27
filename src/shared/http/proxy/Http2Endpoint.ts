@@ -5,7 +5,10 @@ import _ from "lodash";
 import { raceAbort, timedOut } from "@/shared/http/abort";
 import { FingerprintGenerator } from "@/shared/http/FingerprintGenerator";
 import type { Fingerprint, Route, ShopResponse, StreamWindows } from "@/shared/http/http.types";
+import { LOCAL_WINDOW_SIZE, SESSION_IDLE_MS } from "@/shared/http/proxy/http2.constants";
 import { Http2StreamSender } from "@/shared/http/proxy/Http2StreamSender";
+
+const CONNECT_TIMEOUT_MS = 20 * 1000;
 
 type Session = {
   fingerprint: Fingerprint;
@@ -31,7 +34,7 @@ export class Http2Endpoint extends EventEmitter {
     private maxStreams: number,
     private windows?: StreamWindows,
     private fingerprints = new FingerprintGenerator(),
-    private idleTimeout = 15 * 1000,
+    private idleTimeout = SESSION_IDLE_MS,
     private maxAge = 10 * 60 * 1000
   ) {
     super();
@@ -147,7 +150,7 @@ export class Http2Endpoint extends EventEmitter {
   }
 
   private async establish(host: string, fingerprint: Fingerprint, aborted: AbortSignal) {
-    const signal = AbortSignal.any([AbortSignal.timeout(20_000), aborted]);
+    const signal = AbortSignal.any([AbortSignal.timeout(CONNECT_TIMEOUT_MS), aborted]);
     const socket = await this.connect(host, fingerprint, signal);
 
     if (aborted.aborted) {
@@ -164,7 +167,7 @@ export class Http2Endpoint extends EventEmitter {
   }
 
   private attach(host: string, session: Session, client: http2.ClientHttp2Session) {
-    client.once("connect", () => client.setLocalWindowSize(15663105));
+    client.once("connect", () => client.setLocalWindowSize(LOCAL_WINDOW_SIZE));
     client.on("error", () => this.remove(host, session));
     client.on("goaway", (code: number) => {
       if (code !== http2.constants.NGHTTP2_NO_ERROR) console.warn(`HTTP/2 GOAWAY ${host} code ${code}`);
