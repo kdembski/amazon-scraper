@@ -1,10 +1,10 @@
 import type { Document } from "domhandler";
-import {
+import type {
   AmazonAd,
   AmazonAdBuilder,
   AmazonAdBuildResult,
   AmazonCountry,
-} from "@/sites/amazon/types/amazon.types";
+} from "@/sites/amazon/amazon.types";
 import { toTwisterPath } from "@/sites/amazon/toTwisterPath";
 import { AmazonBuyboxParser } from "@/sites/amazon/pdp/builders/AmazonBuyboxParser";
 import type { StopAt } from "@/shared/http/http.types";

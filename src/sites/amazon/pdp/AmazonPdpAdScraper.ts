@@ -1,10 +1,10 @@
 import { AmazonAdPrices } from "@/sites/amazon/pdp/AmazonAdPrices";
 import { AmazonCountryPrice } from "@/sites/amazon/pdp/AmazonCountryPrice";
 import { AmazonPdpCountryScraper } from "@/sites/amazon/pdp/AmazonPdpCountryScraper";
-import { AmazonAd, AmazonCountry, AmazonCountryOutcome } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAd, AmazonCountry, AmazonCountryOutcome } from "@/sites/amazon/amazon.types";
 import { AmazonPdpResultSender } from "@/sites/amazon/pdp/AmazonPdpResultSender";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import { AdOutcome } from "@/shared/metrics/metrics.types";
+import type { AdOutcome } from "@/shared/metrics/metrics.types";
 
 export class AmazonPdpAdScraper {
   inFlight = 0;

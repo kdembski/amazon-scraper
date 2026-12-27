@@ -24,8 +24,6 @@ export class SkapiecSearchPageScraper extends ComparisonSearchPageScraper {
     const html = await this.getPage(`${BASE_URL}szukaj?query=${toSearchQuery(query)}`, client);
     if (!this.parser.isResultsPage(html)) return this.fail("blocked");
 
-    const products = this.parser.getProducts(html);
-    this.countResponse(products.length ? "data" : "no_data");
-    return products;
+    return this.countProducts(this.parser.getProducts(html));
   }
 }

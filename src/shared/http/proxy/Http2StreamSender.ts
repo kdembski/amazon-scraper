@@ -1,6 +1,6 @@
 import http2 from "node:http2";
 import { type Readable, Transform } from "node:stream";
-import { codedError, timedOut } from "@/shared/http/abort";
+import { codedError, streamClosed, timedOut } from "@/shared/http/abort";
 import type { Fingerprint, ShopResponse, StreamWindows } from "@/shared/http/http.types";
 import { ACCEPT_ENCODING, DECODERS } from "@/shared/http/proxy/http2.constants";
 
@@ -48,7 +48,7 @@ export class Http2StreamSender {
       stream.once("close", () => {
         request.signal.removeEventListener("abort", onAbort);
         if (widened) this.setWindow(client, request.windows?.status);
-        reject(codedError(`Stream closed with code ${stream.rstCode}`, "ERR_HTTP2_STREAM_CLOSED"));
+        reject(streamClosed(stream.rstCode));
         onClose();
       });
     });

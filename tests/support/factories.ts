@@ -1,5 +1,5 @@
 import { AmazonCountryPrice } from "@/sites/amazon/pdp/AmazonCountryPrice";
-import { AmazonAd, AmazonCountry, AmazonCountryRoute } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAd, AmazonCountry, AmazonCountryRoute } from "@/sites/amazon/amazon.types";
 
 export const buildRoute = (overrides: Partial<AmazonCountryRoute> = {}): AmazonCountryRoute => ({
   id: 1,

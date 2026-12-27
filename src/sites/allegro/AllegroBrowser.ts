@@ -15,7 +15,7 @@ type LaunchOptions = {
 };
 type Launch = (options: LaunchOptions) => Promise<BrowserContext>;
 
-export const DEVICE_CHECK_MS = 15_000;
+const DEVICE_CHECK_MS = 15_000;
 const HOME_URL = "https://allegro.pl/";
 const PAGE_TIMEOUT_MS = 30_000;
 

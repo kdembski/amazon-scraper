@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { codedError, raceAbort, timedOut } from "@/shared/http/abort";
+import { codedError, raceAbort, streamClosed, timedOut } from "@/shared/http/abort";
 
 describe("codedError", () => {
   it("is an Error with the message and code", () => {
@@ -14,6 +14,12 @@ describe("timedOut", () => {
   it("is an ETIMEDOUT error, Request aborted by default", () => {
     expect(timedOut()).toMatchObject({ message: "Request aborted", code: "ETIMEDOUT" });
     expect(timedOut("Connect aborted")).toMatchObject({ message: "Connect aborted" });
+  });
+});
+
+describe("streamClosed", () => {
+  it("is an ERR_HTTP2_STREAM_CLOSED error with the code", () => {
+    expect(streamClosed(8)).toMatchObject({ message: "Stream closed with code 8", code: "ERR_HTTP2_STREAM_CLOSED" });
   });
 });
 

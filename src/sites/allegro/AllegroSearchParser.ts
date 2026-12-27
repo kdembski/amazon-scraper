@@ -3,6 +3,7 @@ import _ from "lodash";
 import { getJsonNodes } from "@/shared/utils/getJsonNodes";
 import { find } from "@/shared/utils/html";
 import type { FoundProduct } from "@/shared/on-demand/on-demand.types";
+import { toProductDetails } from "@/sites/utils/toProductDetails";
 
 type OfferNode = {
   offerId?: unknown;
@@ -59,7 +60,7 @@ export class AllegroSearchParser {
     const product: FoundProduct = { name, url, offer: { price: amount, marketplace: "allegro", url } };
     if (typeof mainThumbnail === "string") product.image = this.resize(mainThumbnail);
 
-    return { ...product, ..._.omitBy(this.getDetails(node), _.isUndefined) };
+    return { ...product, ...this.getDetails(node) };
   }
 
   // photos[0] is the main thumbnail
@@ -67,20 +68,19 @@ export class AllegroSearchParser {
     const additionalImages = (photos ?? [])
       .slice(1, 1 + ADDITIONAL_IMAGES)
       .flatMap(({ medium }) => (typeof medium === "string" ? this.resize(medium) : []));
-    const average = Number(productReview?.rating?.average);
     const count = productReview?.rating?.count;
-    const recentlyBought = Number(/^\d+/.exec(String(productPopularity?.label))?.[0]);
     const params = (parameters ?? []).flatMap(({ name, values }) =>
       typeof name === "string" && Array.isArray(values) ? { name, values: values.filter(_.isString) } : []
     );
 
-    return {
-      additionalImages: additionalImages.length ? additionalImages : undefined,
-      rating: average > 0 && typeof count === "number" && count > 0 ? { average, count } : undefined,
-      recentlyBought: recentlyBought > 0 ? recentlyBought : undefined,
-      offerCount: typeof productOffersCount === "number" && productOffersCount > 0 ? productOffersCount : undefined,
-      parameters: params.length ? params : undefined,
-    };
+    return toProductDetails({
+      additionalImages,
+      average: Number(productReview?.rating?.average),
+      count: typeof count === "number" ? count : undefined,
+      recentlyBought: Number(/^\d+/.exec(String(productPopularity?.label))?.[0]),
+      offerCount: typeof productOffersCount === "number" ? productOffersCount : undefined,
+      parameters: params,
+    });
   }
 
   private resize(image: string) {

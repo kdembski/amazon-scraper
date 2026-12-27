@@ -17,12 +17,7 @@ export class StopAtReader {
 
         while (next < stopAt.length) {
           const markers = _.castArray(stopAt[next]);
-          const found = _.minBy(
-            markers
-              .map((marker) => ({ marker, index: unsearched.indexOf(marker) }))
-              .filter(({ index }) => index !== -1),
-            "index"
-          );
+          const found = this.findFirst(markers, unsearched);
           if (!found) {
             const longest = _.max(markers.map((marker) => marker.length))!;
             unsearched = unsearched.slice(Math.max(unsearched.length - longest + 1, 0));
@@ -39,5 +34,10 @@ export class StopAtReader {
       stream.on("end", () => resolve(chunks.join("")));
       stream.on("error", reject);
     });
+  }
+
+  private findFirst(markers: string[], value: string) {
+    const found = markers.map((marker) => ({ marker, index: value.indexOf(marker) })).filter(({ index }) => index !== -1);
+    return _.minBy(found, "index");
   }
 }

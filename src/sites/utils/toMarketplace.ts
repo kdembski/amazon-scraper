@@ -17,7 +17,7 @@ const MARKETPLACES = {
   xkom: /^x-kom\b/i,
 };
 
-export type Marketplace = keyof typeof MARKETPLACES | "other";
+type Marketplace = keyof typeof MARKETPLACES | "other";
 
 export const toMarketplace = (shop: string): Marketplace => {
   const names = Object.keys(MARKETPLACES) as (keyof typeof MARKETPLACES)[];

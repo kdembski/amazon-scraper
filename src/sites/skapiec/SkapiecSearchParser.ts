@@ -2,6 +2,7 @@ import { textContent } from "domutils";
 import { parseDocument } from "htmlparser2";
 import { getJsonNodes } from "@/shared/utils/getJsonNodes";
 import type { FoundProduct } from "@/shared/on-demand/on-demand.types";
+import { toProductDetails } from "@/sites/utils/toProductDetails";
 
 type JsonLdNode = {
   "@type"?: string;
@@ -38,12 +39,11 @@ export class SkapiecSearchParser {
     const product: FoundProduct = { name: textContent(parseDocument(name)), url };
     if (typeof image === "string") product.image = image.replace(/^http:/, "https:");
 
-    const average = Number(aggregateRating?.ratingValue);
-    const count = Number(aggregateRating?.ratingCount);
-    if (average > 0 && count > 0) product.rating = { average, count };
-
-    const offerCount = Number(offers.offerCount);
-    if (offerCount > 0) product.offerCount = offerCount;
-    return product;
+    const details = toProductDetails({
+      average: Number(aggregateRating?.ratingValue),
+      count: Number(aggregateRating?.ratingCount),
+      offerCount: Number(offers.offerCount),
+    });
+    return { ...product, ...details };
   }
 }

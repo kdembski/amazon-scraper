@@ -1,5 +1,5 @@
 import { ApiService } from "@/shared/backend/ApiService";
-import { AmazonCountry } from "@/sites/amazon/types/amazon.types";
+import type { AmazonCountry } from "@/sites/amazon/amazon.types";
 import { CronJob } from "cron";
 
 export class AmazonCountryService {

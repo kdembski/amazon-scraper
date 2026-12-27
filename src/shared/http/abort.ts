@@ -3,6 +3,9 @@ export const codedError = (message: string, code: string) =>
 
 export const timedOut = (message = "Request aborted") => codedError(message, "ETIMEDOUT");
 
+export const streamClosed = (rstCode?: number) =>
+  codedError(`Stream closed with code ${rstCode}`, "ERR_HTTP2_STREAM_CLOSED");
+
 // Settles like the promise, or rejects with timedOut() once the signal aborts,
 // after onAbort ran
 export const raceAbort = <T>(

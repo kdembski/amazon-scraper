@@ -39,19 +39,19 @@ export class CeneoSearchPageScraper extends ComparisonSearchPageScraper {
   async search(query: string, client: OnDemandClient) {
     const url = `${BASE_URL};szukaj-${toSearchQuery(query)}`;
     const html = await this.getPage(url, client);
-    if (!this.parser.isBlocked(html)) return this.read(html);
+    if (!this.parser.isBlocked(html)) return this.countProducts(this.parser.getProducts(html));
 
     const token = this.parser.getToken(html);
     if (!token) return this.fail("turnstile");
 
-    const unlocked = await this.unlock(token, client) ? await this.getPage(url, client) : html;
+    const unlocked = (await this.unlock(token, client)) ? await this.getPage(url, client) : html;
     if (this.parser.isBlocked(unlocked)) {
       this.countUnlock("failed");
       return this.fail("blocked");
     }
 
     this.countUnlock("ok");
-    return this.read(unlocked);
+    return this.countProducts(this.parser.getProducts(unlocked));
   }
 
   private async unlock(token: string, client: OnDemandClient) {
@@ -59,13 +59,6 @@ export class CeneoSearchPageScraper extends ComparisonSearchPageScraper {
     const { status } = await client.post(UNLOCK_URL, form, UNLOCK_HEADERS);
 
     return status < 400;
-  }
-
-  private read(html: string) {
-    const products = this.parser.getProducts(html);
-    this.countResponse(products.length ? "data" : "no_data");
-
-    return products;
   }
 
   private countUnlock(outcome: UnlockOutcome) {

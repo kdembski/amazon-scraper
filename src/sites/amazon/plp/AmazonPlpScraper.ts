@@ -1,11 +1,11 @@
-import { SiteScraper } from "@/shared/interfaces/SiteScraper";
+import type { SiteScraper } from "@/shared/interfaces/SiteScraper";
 import { AmazonPlpCrawl } from "@/sites/amazon/plp/AmazonPlpCrawl";
 import { AmazonPlpPageScraper } from "@/sites/amazon/plp/AmazonPlpPageScraper";
-import { AmazonAdCategory } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdCategory } from "@/sites/amazon/amazon.types";
 import { ApiService } from "@/shared/backend/ApiService";
 import { sleep } from "@/shared/utils/sleep";
 
-const CATEGORY_RETRY_DELAY = 60 * 1000;
+const CATEGORY_RETRY_DELAY_MS = 60 * 1000;
 
 export class AmazonPlpScraper implements SiteScraper {
   readonly site = "amazon";
@@ -28,7 +28,7 @@ export class AmazonPlpScraper implements SiteScraper {
       );
       await this.pageScraper.execute(new AmazonPlpCrawl(category.name));
     } catch {
-      await sleep(CATEGORY_RETRY_DELAY);
+      await sleep(CATEGORY_RETRY_DELAY_MS);
     }
   }
 }

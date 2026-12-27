@@ -1,4 +1,4 @@
-import { AmazonPlpAd } from "@/sites/amazon/types/amazon.types";
+import type { AmazonPlpAd } from "@/sites/amazon/amazon.types";
 import { BatchSender } from "@/shared/backend/BatchSender";
 
 const MAX_BATCH_SIZE = 2000;

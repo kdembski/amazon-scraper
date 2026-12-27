@@ -6,7 +6,7 @@ import { MetricsReporter } from "@/shared/metrics/MetricsReporter";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
-import { SiteScraper } from "@/shared/interfaces/SiteScraper";
+import type { SiteScraper } from "@/shared/interfaces/SiteScraper";
 import { AmazonDetailsScraper } from "@/sites/amazon/details/AmazonDetailsScraper";
 import { CeneoSearchScraper } from "@/sites/ceneo/CeneoSearchScraper";
 import { SkapiecSearchScraper } from "@/sites/skapiec/SkapiecSearchScraper";

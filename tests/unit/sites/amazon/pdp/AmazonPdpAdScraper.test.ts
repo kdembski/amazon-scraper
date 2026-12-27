@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AmazonPdpAdScraper } from "@/sites/amazon/pdp/AmazonPdpAdScraper";
 import type { AmazonPdpCountryScraper } from "@/sites/amazon/pdp/AmazonPdpCountryScraper";
 import type { AmazonCountryPrice } from "@/sites/amazon/pdp/AmazonCountryPrice";
-import type { AmazonCountryOutcome } from "@/sites/amazon/types/amazon.types";
+import type { AmazonCountryOutcome } from "@/sites/amazon/amazon.types";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
 import { RetryBackoff } from "@/shared/utils/RetryBackoff";
 import { buildAd, buildAmazonCountry, buildRoute } from "@@tests/support/factories";

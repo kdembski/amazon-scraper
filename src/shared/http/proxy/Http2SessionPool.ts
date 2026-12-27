@@ -40,40 +40,37 @@ export class Http2SessionPool {
   ) {}
 
   get(url: string) {
-    let endpoint = this.endpoints.get(url);
+    const existing = this.endpoints.get(url);
+    if (existing) return existing;
 
-    if (!endpoint) {
-      endpoint = new Http2Endpoint(
-        "proxy",
-        (host, fingerprint, signal) =>
-          this.connector.connect(host, "proxy", fingerprint, signal, url),
-        PROXY_MAX_STREAMS,
-        PROXY_WINDOWS
-      );
-      endpoint.on("free", (host: string) => this.freeProxies.markFree(url, host));
-      this.endpoints.set(url, endpoint);
-    }
+    const endpoint = new Http2Endpoint(
+      "proxy",
+      (host, fingerprint, signal) =>
+        this.connector.connect(host, "proxy", fingerprint, signal, url),
+      PROXY_MAX_STREAMS,
+      PROXY_WINDOWS
+    );
+    endpoint.on("free", (host: string) => this.freeProxies.markFree(url, host));
+    this.endpoints.set(url, endpoint);
 
     return endpoint;
   }
 
   getDirect(family: 4 | 6) {
     const key = this.getDirectKey(family);
-    let endpoint = this.directs.get(key);
+    const existing = this.directs.get(key);
+    if (existing) return existing;
 
-    if (!endpoint) {
-      const created = new Http2Endpoint(
-        key,
-        (host, fingerprint, signal) =>
-          this.connector.connect(host, key, fingerprint, signal),
-        DIRECT_MAX_STREAMS
-      );
-      created.on("free", (host: string) => {
-        if (this.isBlocked(key, host)) created.closeIdle(host);
-      });
-      this.directs.set(key, created);
-      endpoint = created;
-    }
+    const endpoint = new Http2Endpoint(
+      key,
+      (host, fingerprint, signal) =>
+        this.connector.connect(host, key, fingerprint, signal),
+      DIRECT_MAX_STREAMS
+    );
+    endpoint.on("free", (host: string) => {
+      if (this.isBlocked(key, host)) endpoint.closeIdle(host);
+    });
+    this.directs.set(key, endpoint);
 
     return endpoint;
   }

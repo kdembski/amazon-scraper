@@ -33,6 +33,11 @@ export abstract class ComparisonSearchPageScraper implements SearchPageScraper {
     return html;
   }
 
+  protected countProducts(products: FoundProduct[]) {
+    this.countResponse(products.length ? "data" : "no_data");
+    return products;
+  }
+
   protected fail(outcome: "blocked" | "turnstile"): never {
     this.countResponse(outcome);
     throw new OnDemandError(outcome);

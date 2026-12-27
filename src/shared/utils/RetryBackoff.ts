@@ -3,8 +3,8 @@ import { sleep } from "@/shared/utils/sleep";
 // Default failed attempts after which a unit of work is given up
 export const MAX_FAILED_ATTEMPTS = 6;
 
-const BASE_DELAY = 1000;
-const MAX_DELAY = 60 * 1000;
+const BASE_DELAY_MS = 1000;
+const MAX_DELAY_MS = 60 * 1000;
 
 export class RetryBackoff {
   failed = 0;
@@ -25,7 +25,7 @@ export class RetryBackoff {
   // Exponential backoff with jitter: 1s, 2s, 4s ... capped at 60s, randomized to 50-100%
   get delay() {
     const exponent = Math.max(this.failed - 1, 0);
-    const delay = Math.min(BASE_DELAY * 2 ** exponent, MAX_DELAY);
+    const delay = Math.min(BASE_DELAY_MS * 2 ** exponent, MAX_DELAY_MS);
     return Math.round(delay * (0.5 + this.random() / 2));
   }
 

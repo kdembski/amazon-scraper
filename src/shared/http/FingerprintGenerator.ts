@@ -1,9 +1,9 @@
 import _ from "lodash";
 import type { Fingerprint } from "@/shared/http/http.types";
 
-const chromeVersions = [138, 139, 140, 141];
+const CHROME_VERSIONS = [138, 139, 140, 141];
 
-const cipherPrefix = [
+const CIPHER_PREFIX = [
   "TLS_AES_128_GCM_SHA256",
   "TLS_AES_256_GCM_SHA384",
   "TLS_CHACHA20_POLY1305_SHA256",
@@ -11,7 +11,7 @@ const cipherPrefix = [
   "ECDHE-RSA-AES128-GCM-SHA256",
 ];
 
-const gcmCiphers = [
+const GCM_CIPHERS = [
   "ECDHE-ECDSA-AES256-GCM-SHA384",
   "ECDHE-RSA-AES256-GCM-SHA384",
   "ECDHE-ECDSA-CHACHA20-POLY1305",
@@ -20,14 +20,14 @@ const gcmCiphers = [
   "AES256-GCM-SHA384",
 ];
 
-const cbcCiphers = [
+const CBC_CIPHERS = [
   "ECDHE-RSA-AES128-SHA",
   "ECDHE-RSA-AES256-SHA",
   "AES128-SHA",
   "AES256-SHA",
 ];
 
-const sigalgs = [
+const SIGALGS = [
   "ecdsa_secp256r1_sha256",
   "rsa_pss_rsae_sha256",
   "rsa_pkcs1_sha256",
@@ -38,16 +38,16 @@ const sigalgs = [
   "rsa_pkcs1_sha512",
 ];
 
-const ecdhCurves = ["X25519:P-256:P-384", "X25519:P-256"];
+const ECDH_CURVES = ["X25519:P-256:P-384", "X25519:P-256"];
 
-const accept =
+const ACCEPT =
   "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7";
 
 export class FingerprintGenerator {
   constructor(private random = Math.random) {}
 
   next(): Fingerprint {
-    const chromeVersion = this.pick(chromeVersions);
+    const chromeVersion = this.pick(CHROME_VERSIONS);
 
     return {
       chromeVersion,
@@ -63,7 +63,7 @@ export class FingerprintGenerator {
           "user-agent",
           `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeVersion}.0.0.0 Safari/537.36`,
         ],
-        ["accept", accept],
+        ["accept", ACCEPT],
         ["sec-fetch-site", "same-origin"],
         ["sec-fetch-mode", "navigate"],
         ["sec-fetch-user", "?1"],
@@ -71,8 +71,8 @@ export class FingerprintGenerator {
       ],
       tls: {
         ciphers: this.ciphers(),
-        sigalgs: sigalgs.slice(0, sigalgs.length - this.int(3)).join(":"),
-        ecdhCurve: this.pick(ecdhCurves),
+        sigalgs: SIGALGS.slice(0, SIGALGS.length - this.int(3)).join(":"),
+        ecdhCurve: this.pick(ECDH_CURVES),
       },
       settings: {
         headerTableSize: 65536,
@@ -84,10 +84,10 @@ export class FingerprintGenerator {
   }
 
   private ciphers() {
-    const cbc = this.shuffle(cbcCiphers).slice(this.int(4));
-    const tail = this.shuffle([...gcmCiphers, ...cbc]);
+    const cbc = this.shuffle(CBC_CIPHERS).slice(this.int(4));
+    const tail = this.shuffle([...GCM_CIPHERS, ...cbc]);
 
-    return [...cipherPrefix, ...tail].join(":");
+    return [...CIPHER_PREFIX, ...tail].join(":");
   }
 
   private int(max: number) {

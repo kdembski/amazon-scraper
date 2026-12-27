@@ -1,7 +1,7 @@
 import type { Document } from "domhandler";
 import { AmazonPageReader } from "@/sites/amazon/AmazonPageReader";
 import { AmazonService } from "@/sites/amazon/AmazonService";
-import { AmazonPlpAd } from "@/sites/amazon/types/amazon.types";
+import type { AmazonPlpAd } from "@/sites/amazon/amazon.types";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { RetryBackoff } from "@/shared/utils/RetryBackoff";
@@ -9,7 +9,7 @@ import { sleep } from "@/shared/utils/sleep";
 
 type PlpBuildResult = { isValid: boolean; ads: AmazonPlpAd[] };
 
-const BATCH_FULL_DELAY = 1000;
+const BATCH_FULL_DELAY_MS = 1000;
 
 export const PLP_MAX_FAILED_ATTEMPTS = 10;
 
@@ -21,7 +21,7 @@ export class AmazonPlpPageFetcher {
   constructor(
     private amazonService = AmazonService.getInstance(),
     private configService = ScraperConfigService.getInstance(),
-    private metricsService = MetricsService.getInstance(),
+    metricsService = MetricsService.getInstance(),
     private pageReader = new AmazonPageReader("plp", "invalid", metricsService)
   ) {}
 
@@ -32,7 +32,7 @@ export class AmazonPlpPageFetcher {
     stopAt?: string[]
   ): Promise<{ page?: T; failed: number }> {
     while (this.inFlight >= this.configService.get().batchSize) {
-      await sleep(BATCH_FULL_DELAY);
+      await sleep(BATCH_FULL_DELAY_MS);
     }
 
     this.inFlight++;

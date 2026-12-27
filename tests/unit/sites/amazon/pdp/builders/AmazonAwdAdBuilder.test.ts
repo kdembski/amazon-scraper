@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AmazonAwdAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAwdAdBuilder";
-import type { AmazonAdBuilder } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdBuilder } from "@/sites/amazon/amazon.types";
 import { buildAd, buildAmazonCountry } from "@@tests/support/factories";
 import {
   awdPage,

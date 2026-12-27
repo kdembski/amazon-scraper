@@ -1,7 +1,7 @@
 import http2 from "node:http2";
 import { pipeline, type Readable } from "node:stream";
 import type tls from "node:tls";
-import { codedError, raceAbort, timedOut } from "@/shared/http/abort";
+import { raceAbort, streamClosed, timedOut } from "@/shared/http/abort";
 import type { Fingerprint, ShopResponse } from "@/shared/http/http.types";
 import { ACCEPT_ENCODING, DECODERS, LOCAL_WINDOW_SIZE, SESSION_IDLE_MS } from "@/shared/http/proxy/http2.constants";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
@@ -27,41 +27,39 @@ export class OnDemandHttp2Endpoint {
   ) {}
 
   async request(host: string, path: string, request: EndpointRequest): Promise<ShopResponse> {
-    const { method, headers, body, signal } = request;
+    const { body, signal } = request;
     const client = await raceAbort(this.getSession(host, signal), signal);
 
-    const stream = client.request(
-      {
-        ":method": method,
-        ":authority": host,
-        ":scheme": "https",
-        ":path": path,
-        ...headers,
-        ...(body ? { "content-length": String(Buffer.byteLength(body)) } : {}),
-        "accept-encoding": ACCEPT_ENCODING,
-        priority: method === "GET" ? "u=0, i" : "u=1, i",
-      },
-      { endStream: !body }
-    );
+    const stream = client.request(this.buildHeaders(host, path, request), { endStream: !body });
     if (body) stream.end(body);
 
     const onAbort = () => stream.destroy(timedOut());
     signal.addEventListener("abort", onAbort, { once: true });
     stream.once("close", () => signal.removeEventListener("abort", onAbort));
 
-    const responseHeaders = await new Promise<http2.IncomingHttpHeaders>((resolve, reject) => {
+    const headers = await this.waitForHeaders(stream);
+    return { status: Number(headers[":status"]), headers, body: this.decode(stream, headers) };
+  }
+
+  private buildHeaders(host: string, path: string, { method, headers, body }: EndpointRequest) {
+    return {
+      ":method": method,
+      ":authority": host,
+      ":scheme": "https",
+      ":path": path,
+      ...headers,
+      ...(body ? { "content-length": String(Buffer.byteLength(body)) } : {}),
+      "accept-encoding": ACCEPT_ENCODING,
+      priority: method === "GET" ? "u=0, i" : "u=1, i",
+    };
+  }
+
+  private waitForHeaders(stream: http2.ClientHttp2Stream) {
+    return new Promise<http2.IncomingHttpHeaders>((resolve, reject) => {
       stream.once("response", resolve);
       stream.once("error", reject);
-      stream.once("close", () => {
-        reject(codedError(`Stream closed with code ${stream.rstCode}`, "ERR_HTTP2_STREAM_CLOSED"));
-      });
+      stream.once("close", () => reject(streamClosed(stream.rstCode)));
     });
-
-    return {
-      status: Number(responseHeaders[":status"]),
-      headers: responseHeaders,
-      body: this.decode(stream, responseHeaders),
-    };
   }
 
   private getSession(host: string, signal: AbortSignal) {

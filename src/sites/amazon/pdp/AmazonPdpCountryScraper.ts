@@ -4,9 +4,9 @@ import { AmazonAodAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAodAdBuild
 import { AmazonAwdAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAwdAdBuilder";
 import { AmazonTwisterAdBuilder } from "@/sites/amazon/pdp/builders/AmazonTwisterAdBuilder";
 import type { AmazonCountryPrice } from "@/sites/amazon/pdp/AmazonCountryPrice";
-import { AmazonAd, AmazonAdBuilder, AmazonCountryOutcome } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAd, AmazonAdBuilder, AmazonCountryOutcome } from "@/sites/amazon/amazon.types";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import { ItemOutcome } from "@/shared/metrics/metrics.types";
+import type { ItemOutcome } from "@/shared/metrics/metrics.types";
 
 type FetchResult =
   | { ok: true; data: string }

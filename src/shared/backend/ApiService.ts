@@ -1,7 +1,7 @@
 import http from "http";
 import axios, { AxiosRequestConfig } from "axios";
 
-const SEND_TIMEOUT = 30 * 1000;
+const SEND_TIMEOUT_MS = 30 * 1000;
 
 export class ApiService {
   private static instance: ApiService;
@@ -28,6 +28,6 @@ export class ApiService {
 
   async send<T>(path: string, data: unknown, idempotencyKey?: string) {
     const headers = idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined;
-    return (await this.client.post<T>(path, data, { timeout: SEND_TIMEOUT, headers })).data;
+    return (await this.client.post<T>(path, data, { timeout: SEND_TIMEOUT_MS, headers })).data;
   }
 }

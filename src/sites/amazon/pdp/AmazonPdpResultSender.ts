@@ -1,4 +1,4 @@
-import { AmazonPdpPrice } from "@/sites/amazon/types/amazon.types";
+import type { AmazonPdpPrice } from "@/sites/amazon/amazon.types";
 import { BatchSender } from "@/shared/backend/BatchSender";
 
 type AmazonPdpResult = { id: number; prices?: AmazonPdpPrice[]; missingRouteIds?: number[] };

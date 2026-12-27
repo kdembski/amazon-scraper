@@ -1,5 +1,5 @@
 import _ from "lodash";
-import type { AmazonCountry, AmazonCountryRoute, AmazonPdpPrice } from "@/sites/amazon/types/amazon.types";
+import type { AmazonCountry, AmazonCountryRoute, AmazonPdpPrice } from "@/sites/amazon/amazon.types";
 import type { ItemOutcome } from "@/shared/metrics/metrics.types";
 import { RetryBackoff } from "@/shared/utils/RetryBackoff";
 

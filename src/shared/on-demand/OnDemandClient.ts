@@ -1,15 +1,14 @@
 import { text } from "node:stream/consumers";
-import { HttpStatusError } from "@/shared/http/HttpStatusError";
 import type { Fingerprint, ShopResponse } from "@/shared/http/http.types";
 import { FingerprintGenerator } from "@/shared/http/FingerprintGenerator";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
+import { toRedirectUrl } from "@/shared/http/toRedirectUrl";
 import { OnDemandHttp2Endpoint } from "@/shared/http/proxy/OnDemandHttp2Endpoint";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { toRequestOutcome } from "@/shared/metrics/toRequestOutcome";
 import type { PageResponse } from "@/shared/on-demand/on-demand.types";
 
 const TIMEOUT_MS = 20 * 1000;
-const MAX_HOPS = 5;
 const LANGUAGE = "pl-PL,pl;q=0.9";
 
 type GetOptions = { referer?: string; headers?: Record<string, string> };
@@ -49,12 +48,7 @@ export class OnDemandClient {
       if (response.status < 300 || response.status >= 400) return this.read(response);
 
       response.body.destroy();
-      const location = response.headers.location;
-      const next = location ? new URL(location, target) : undefined;
-      if (!next || next.hostname !== target.hostname || hops >= MAX_HOPS) {
-        throw new HttpStatusError(response.status);
-      }
-      target = next;
+      target = toRedirectUrl(response, target, hops);
     }
   }
 

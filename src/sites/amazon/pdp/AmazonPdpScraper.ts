@@ -1,14 +1,14 @@
-import { SiteScraper } from "@/shared/interfaces/SiteScraper";
+import type { SiteScraper } from "@/shared/interfaces/SiteScraper";
 import { AmazonPdpAdScraper } from "@/sites/amazon/pdp/AmazonPdpAdScraper";
 import { AmazonCountryService } from "@/sites/amazon/AmazonCountryService";
-import { AmazonAd } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAd } from "@/sites/amazon/amazon.types";
 import { ApiService } from "@/shared/backend/ApiService";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { sleep } from "@/shared/utils/sleep";
 
-const POLL_INTERVAL = 1000;
+const POLL_INTERVAL_MS = 1000;
 const QUEUE_SECONDS = 5;
 const MIN_LOAD_SHARE = 4;
 
@@ -29,7 +29,7 @@ export class AmazonPdpScraper implements SiteScraper {
 
     while (true) {
       await this.scrape();
-      await sleep(POLL_INTERVAL);
+      await sleep(POLL_INTERVAL_MS);
     }
   }
 

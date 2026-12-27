@@ -10,7 +10,7 @@ import { AmazonService } from "@/sites/amazon/AmazonService";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
 import type { StopAt } from "@/shared/http/http.types";
-import { AmazonAdBuilder, AmazonAdBuildResult } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdBuilder, AmazonAdBuildResult } from "@/sites/amazon/amazon.types";
 import { buildAd, buildAmazonCountry } from "@@tests/support/factories";
 
 // Real Amazon through the real webshare proxies (PROXY_LIST_TOKEN from .env).

@@ -1,10 +1,10 @@
 import type { Document, Element } from "domhandler";
-import {
+import type {
   AmazonAd,
   AmazonAdBuilder,
   AmazonAdBuildResult,
   AmazonCountry,
-} from "@/sites/amazon/types/amazon.types";
+} from "@/sites/amazon/amazon.types";
 import { AmazonPriceParser } from "@/sites/amazon/pdp/builders/AmazonPriceParser";
 import { find, text } from "@/shared/utils/html";
 

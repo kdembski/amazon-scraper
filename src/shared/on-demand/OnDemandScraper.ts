@@ -2,14 +2,14 @@ import type { Site, Type } from "@/shared/args/args.types";
 import { ApiService } from "@/shared/backend/ApiService";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import type { OnDemandRunner } from "@/shared/interfaces/OnDemandRunner";
-import { SiteScraper } from "@/shared/interfaces/SiteScraper";
+import type { SiteScraper } from "@/shared/interfaces/SiteScraper";
 import { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
 import { OnDemandRequestScraper } from "@/shared/on-demand/OnDemandRequestScraper";
 import { OnDemandResultSender } from "@/shared/on-demand/OnDemandResultSender";
 import type { OnDemandRequest } from "@/shared/on-demand/on-demand.types";
 import { sleep } from "@/shared/utils/sleep";
 
-export const ON_DEMAND_POLL_MS = 1000;
+const POLL_INTERVAL_MS = 1000;
 
 // Pulls on-demand requests of one site and type from the backend at <site>/<type>; each site's scraper extends it
 export class OnDemandScraper implements SiteScraper {
@@ -36,7 +36,7 @@ export class OnDemandScraper implements SiteScraper {
 
     while (true) {
       await this.scrape();
-      await sleep(ON_DEMAND_POLL_MS);
+      await sleep(POLL_INTERVAL_MS);
     }
   }
 

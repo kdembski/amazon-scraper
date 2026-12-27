@@ -7,7 +7,7 @@ import type { ScraperConfigService } from "@/shared/backend/ScraperConfigService
 import type { AmazonCountryService } from "@/sites/amazon/AmazonCountryService";
 import type { StopAt } from "@/shared/http/http.types";
 import type { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
-import type { AmazonAdBuilder, AmazonAdBuildResult } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdBuilder, AmazonAdBuildResult } from "@/sites/amazon/amazon.types";
 
 export function fakeApiService() {
   const get = vi.fn();

@@ -5,6 +5,7 @@ import type { Http2Endpoint } from "@/shared/http/proxy/Http2Endpoint";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import { StopAtReader } from "@/shared/http/StopAtReader";
 import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
+import { toRedirectUrl } from "@/shared/http/toRedirectUrl";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { toNetworkError } from "@/shared/metrics/toNetworkError";
 import { toRequestOutcome } from "@/shared/metrics/toRequestOutcome";
@@ -17,11 +18,10 @@ const BLOCK_STATUSES: Record<number, DirectBlockOutcome> = {
   503: "throttled",
 };
 
-const MAX_HOPS = 5;
+const TIMEOUT_MS = 20 * 1000;
 
 export class ScrapingClient {
   private static instance: ScrapingClient;
-  private timeout = 20 * 1000;
 
   private constructor(
     private proxyService = ProxyService.getInstance(),
@@ -61,7 +61,7 @@ export class ScrapingClient {
     const startedAt = Date.now();
 
     try {
-      const signal = AbortSignal.timeout(this.timeout);
+      const signal = AbortSignal.timeout(TIMEOUT_MS);
       const data = await this.fetch(endpoint, url, { referer, stopAt }, signal);
       this.report(endpoint, host, isThrottled?.(data) ? "throttled" : undefined, labels);
       this.record("ok", route, labels, startedAt);
@@ -106,12 +106,7 @@ export class ScrapingClient {
 
     if (status >= 300 && status < 400) {
       body.destroy();
-
-      const location = response.headers.location;
-      const next = location ? new URL(location, target) : undefined;
-      if (!next || next.hostname !== target.hostname || hops >= MAX_HOPS) throw new HttpStatusError(status);
-
-      return this.fetch(endpoint, next.href, request, signal, hops + 1);
+      return this.fetch(endpoint, toRedirectUrl(response, target, hops).href, request, signal, hops + 1);
     }
 
     if (status >= 400) {

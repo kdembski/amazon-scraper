@@ -2,9 +2,10 @@ import { AmazonCaptchaDetector } from "@/sites/amazon/AmazonCaptchaDetector";
 import type { ScrapingRequest } from "@/shared/http/http.types";
 import { ScrapingClient } from "@/shared/http/ScrapingClient";
 
+const BASE_URL = "https://www.amazon.";
+
 export class AmazonService {
   private static instance: AmazonService;
-  private baseUrl = "https://www.amazon.";
 
   private constructor(
     private scrapingClient = ScrapingClient.getInstance(),
@@ -20,9 +21,9 @@ export class AmazonService {
   }
 
   get(url: string, referer: string, request: Omit<ScrapingRequest, "referer" | "labels"> = {}) {
-    return this.scrapingClient.get(`${this.baseUrl}${url}`, {
+    return this.scrapingClient.get(`${BASE_URL}${url}`, {
       ...request,
-      referer: `${this.baseUrl}${referer}`,
+      referer: `${BASE_URL}${referer}`,
       labels: { country: url.split("/")[0] },
       isThrottled: (html) => this.captchaDetector.detect(html),
     });

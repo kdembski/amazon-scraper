@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { AmazonPlpAdSender } from "@/sites/amazon/plp/AmazonPlpAdSender";
 import type { BatchSender } from "@/shared/backend/BatchSender";
-import type { AmazonPlpAd } from "@/sites/amazon/types/amazon.types";
+import type { AmazonPlpAd } from "@/sites/amazon/amazon.types";
 
 const ad = (asin: string) => ({ asin, name: asin, image: `${asin}.jpg`, categoryName: "toys" });
 

@@ -68,28 +68,33 @@ export class AmazonDetailsPageScraper implements OnDemandRunner {
 
   // undefined for a 404
   private async getProductPage(url: string, origin: string, client: OnDemandClient) {
-    const getPage = () => client.get(url, { referer: origin });
-
-    let page = await getPage();
+    const page = await client.get(url, { referer: origin });
     if (page.status === 404) return;
     if (page.status >= 400) throw new HttpStatusError(page.status);
 
-    if (this.captchaDetector.detect(page.html)) {
-      const form = find('form[action*="validateCaptcha"]', parseDocument(page.html));
-      if (!form) return this.fail("captcha");
+    const isCaptcha = this.captchaDetector.detect(page.html);
+    const html = isCaptcha ? await this.passCaptcha(page.html, url, origin, client) : page.html;
+    if (!this.parser.isProductPage(html)) return this.fail("blocked");
 
-      // The unlock redirects to the product page, which then needs no fetch of its own
-      const unlocked = await this.unlock(form, url, client);
-      if (unlocked) page = this.parser.isProductPage(unlocked.html) ? unlocked : await getPage();
-      if (!unlocked || page.status >= 400 || this.captchaDetector.detect(page.html)) {
-        this.countUnlock("failed");
-        return this.fail("captcha");
-      }
-      this.countUnlock("ok");
+    return this.parser.getPage(html);
+  }
+
+  // The page behind the captcha
+  private async passCaptcha(html: string, url: string, origin: string, client: OnDemandClient) {
+    const form = find('form[action*="validateCaptcha"]', parseDocument(html));
+    if (!form) return this.fail("captcha");
+
+    // The unlock redirects to the product page, which then needs no fetch of its own
+    const unlocked = await this.unlock(form, url, client);
+    const needsFetch = unlocked && !this.parser.isProductPage(unlocked.html);
+    const page = needsFetch ? await client.get(url, { referer: origin }) : unlocked;
+    if (!page || page.status >= 400 || this.captchaDetector.detect(page.html)) {
+      this.countUnlock("failed");
+      return this.fail("captcha");
     }
 
-    if (!this.parser.isProductPage(page.html)) return this.fail("blocked");
-    return this.parser.getPage(page.html);
+    this.countUnlock("ok");
+    return page.html;
   }
 
   // GETs the form's action with its inputs, as the browser submits it

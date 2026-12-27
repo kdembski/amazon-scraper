@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AmazonAodAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAodAdBuilder";
 import { captchaPage, toDocument } from "@@tests/support/html";
-import { AmazonCountry } from "@/sites/amazon/types/amazon.types";
-import { AmazonAd } from "@/sites/amazon/types/amazon.types";
+import type { AmazonCountry } from "@/sites/amazon/amazon.types";
+import type { AmazonAd } from "@/sites/amazon/amazon.types";
 
 const builder = new AmazonAodAdBuilder();
 const build = (body: string) => builder.build(toDocument(body));
