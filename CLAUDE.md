@@ -11,11 +11,11 @@ npm run test:unit | test:integration | test:e2e | test:e2e:docker | test:live
 docker compose up -d --build --remove-orphans  # COMPOSE_PROFILES=allegro adds allegro-search
 ```
 
-Tests: `src/a/X.ts` → `tests/unit/a/X.test.ts`, one file per source file. Builder tests use minimal HTML fragments (`tests/support/html.ts`); a selector change needs a new test case. Integration/e2e use fakes in `tests/support/fake/` (`FakeBackend`, `FakeAmazon`).
+Tests: builder tests use minimal HTML fragments (`tests/support/html.ts`); a selector change needs a new test case. Integration/e2e use fakes in `tests/support/fake/` (`FakeBackend`, `FakeAmazon`).
 
 ## Rules
 
-- `src/shared` knows no shop and imports nothing from `src/sites`.
+- `src/shared` knows no shop.
 - Flags and backend config (`ScraperConfig`: `concurrency`, `rps`, `batchSize`) apply to every mode and site; site-specific behaviour goes in site code.
 - `ScrapingClient.get()` is the only path to shops, except on-demand mode (`src/shared/on-demand`), which fetches through `OnDemandClient` (HTTP/2 over `ShopConnector`, datacenter proxies); `TokenBucketQueue` only for shop requests. Backend results go through `BatchSender`.
 - Shop requests outside on-demand mode go over HTTP/2 only (`Http2SessionPool` → `Http2Endpoint` → `ShopConnector`). Bottleneck is open connections (NAT, conntrack): never shorten the 15 s session idle timeout; proxy sessions carry 1 stream (one request per proxy IP at a time).
@@ -24,12 +24,6 @@ Tests: `src/a/X.ts` → `tests/unit/a/X.test.ts`, one file per source file. Buil
 
 ## Conventions
 
-- Imports via `@/` (`src/`), in tests `@@tests/`.
-- One class per file; plain functions only for small helpers. Method names do not repeat the class name.
-- Shared services are singletons (`getInstance()`); others take defaulted constructor params as parameter properties, no `readonly`.
-- 2 spaces, double quotes, semicolons, `lodash` as `_`. Comments in English.
-- Brace-less arrows only when the function fits on one line.
-- No `else if`, no `else` after a return: early returns.
-- A blank line between consecutive logical steps of a function body; a guard `if` stays with the value it checks.
-- No comments explaining why; reasoning goes in the reply or commit.
+- Imports in tests via `@@tests/`.
+- Constructor params as parameter properties.
 - Commit messages: short, only what changed. No `Co-Authored-By` lines.
