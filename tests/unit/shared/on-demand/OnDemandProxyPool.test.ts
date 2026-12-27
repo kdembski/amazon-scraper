@@ -3,7 +3,7 @@ import { cronJobs } from "@@tests/support/cron";
 import { resetSingleton } from "@@tests/support/singleton";
 import { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
 import type { ProxyList } from "@/shared/http/proxy/ProxyList";
-import type { ProxyPlan } from "@/shared/http/http.types";
+import type { ProxyPlan } from "@/shared/http/shared/types/http.types";
 
 const listOf = (plans: ProxyPlan[]) => ({ load: vi.fn(async () => plans) }) as unknown as ProxyList;
 

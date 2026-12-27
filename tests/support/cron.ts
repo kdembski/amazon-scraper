@@ -13,11 +13,12 @@ export const cronJobs: FakeCronJob[] = [];
 export const cronModule = {
   CronJob: class {
     start = vi.fn();
+    cronTime: string;
+    onTick: () => unknown;
 
-    constructor(
-      public cronTime: string,
-      public onTick: () => unknown
-    ) {
+    constructor(cronTime: string, onTick: () => unknown) {
+      this.cronTime = cronTime;
+      this.onTick = onTick;
       cronJobs.push(this);
     }
   },

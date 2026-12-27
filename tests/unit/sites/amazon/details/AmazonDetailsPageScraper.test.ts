@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { AmazonDetailsPageScraper, MAX_PAGE_FETCHES } from "@/sites/amazon/details/AmazonDetailsPageScraper";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
-import type { PageResponse } from "@/shared/on-demand/on-demand.types";
+import type { PageResponse } from "@/shared/on-demand/types/on-demand.types";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
 import { captchaPage, interstitialPage } from "@@tests/support/html";
 

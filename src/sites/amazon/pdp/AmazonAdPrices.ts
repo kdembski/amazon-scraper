@@ -5,7 +5,11 @@ const PRICES_TO_COMPLETE = 5;
 
 // State of one ASIN across its countries
 export class AmazonAdPrices {
-  constructor(private prices: AmazonCountryPrice[]) {}
+  private prices: AmazonCountryPrice[];
+
+  constructor(prices: AmazonCountryPrice[]) {
+    this.prices = prices;
+  }
 
   get isEmpty() {
     return !this.prices.length;

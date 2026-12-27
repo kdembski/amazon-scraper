@@ -1,12 +1,10 @@
 import type { Document, Element } from "domhandler";
-import {
-  AmazonAd,
-  AmazonAdBuilder,
-  AmazonAdBuildResult,
-} from "@/sites/amazon/types/amazon.types";
-import { AmazonCountry } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdDto } from "@/sites/amazon/pdp/dtos/AmazonAdDtos";
+import type { AmazonCountryDto } from "@/sites/amazon/pdp/dtos/AmazonCountryDtos";
+import type { AmazonAdBuildResult } from "@/sites/amazon/pdp/types/pdp.types";
+import type { AmazonAdBuilderI } from "@/sites/amazon/pdp/interfaces/AmazonAdBuilderI";
 import { AmazonPriceParser } from "@/sites/amazon/pdp/builders/AmazonPriceParser";
-import { find, text } from "@/shared/utils/html";
+import { find, text } from "@/sites/shared/helpers/html";
 
 const CONTAINER = 'id="aod-container"';
 const PINNED = 'id="aod-pinned-offer"';
@@ -15,8 +13,12 @@ const PRICE_BOX = 'id="aod-price-';
 const MIDDLE = 'id="mir-layout-DELIVERY_BLOCK"';
 const SHIPS_FROM = 'id="aod-offer-shipsFrom"';
 
-export class AmazonAodAdBuilder implements AmazonAdBuilder {
-  constructor(private priceParser = new AmazonPriceParser()) {}
+export class AmazonAodAdBuilder implements AmazonAdBuilderI {
+  private priceParser: AmazonPriceParser;
+
+  constructor(priceParser = new AmazonPriceParser()) {
+    this.priceParser = priceParser;
+  }
 
   // Keeps only the pinned offer (inside an empty aod container when the page
   // has one): cuts the header before it, the filters and other offers after it
@@ -48,7 +50,7 @@ export class AmazonAodAdBuilder implements AmazonAdBuilder {
     };
   }
 
-  buildUrl(country: AmazonCountry, ad: AmazonAd) {
+  buildUrl(country: AmazonCountryDto, ad: AmazonAdDto) {
     const url = `${country.tld}/gp/product/ajax/aodAjaxMain/?asin=${ad.asin}&pc=dp`;
     const referer = `${country.tld}/dp/${ad.asin}`;
 

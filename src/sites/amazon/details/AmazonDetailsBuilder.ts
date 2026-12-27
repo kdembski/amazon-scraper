@@ -1,4 +1,5 @@
-import type { AmazonDetailsFact, AmazonDetailsOutput, AmazonDetailsPage } from "@/sites/amazon/details/details.types";
+import type { AmazonDetailsOutputDto } from "@/sites/amazon/details/dtos/AmazonDetailsDtos";
+import type { AmazonDetailsFact, AmazonDetailsPage } from "@/sites/amazon/details/types/details.types";
 
 export const MAX_OTHER_LENGTH = 4000;
 
@@ -24,7 +25,7 @@ const PIECES = /^(\d+)(?:[.,]0+)?(?:\s*(?:szt\.?|sztuk[ai]?))?$/i;
 
 // The product attributes of a details page, the rest of its facts and texts in other
 export class AmazonDetailsBuilder {
-  build(page: AmazonDetailsPage): AmazonDetailsOutput {
+  build(page: AmazonDetailsPage): AmazonDetailsOutputDto {
     const taken = new Set<AmazonDetailsFact>();
     const take = <T>(labels: string[], read: (value: string) => T | null) => this.take(page, labels, taken, read);
     const asText = (value: string) => value;

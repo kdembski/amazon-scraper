@@ -1,5 +1,5 @@
-import { SITES, TYPES } from "@/shared/args/args.types";
-import type { Site, Type } from "@/shared/args/args.types";
+import { SITES, TYPES } from "@/shared/args/types/args.types";
+import type { Site, Type } from "@/shared/args/types/args.types";
 
 export class ArgsService {
   private static instance: ArgsService;

@@ -10,15 +10,19 @@ export const image = "amazon-scraper:e2e";
 const entry = fileURLToPath(new URL("../../dist/index.js", import.meta.url));
 let containers = 0;
 
+type Container = { image: string; dockerArgs?: string[] };
+
 export type Process = Awaited<ReturnType<typeof spawnScraper>>;
 
 // Runs the built scraper as its own process against the fakes, configured
-// only through env, flags and the backend config like in docker-compose
+// only through env, flags and the backend config like in docker-compose; a given
+// container is used in any runtime
 export async function spawnScraper(
   args: string[],
-  configure: (fakes: { backend: FakeBackend; amazon: FakeAmazon }) => void
+  configure: (fakes: { backend: FakeBackend; amazon: FakeAmazon }) => void,
+  container: Container | undefined = runtime === "docker" ? { image } : undefined
 ) {
-  const host = runtime === "docker" ? "host.docker.internal" : "127.0.0.1";
+  const host = container ? "host.docker.internal" : "127.0.0.1";
   const backend = await new FakeBackend(host).start();
   const amazon = await new FakeAmazon(host).start();
   backend
@@ -33,8 +37,7 @@ export async function spawnScraper(
     NAME: "e2e",
   };
 
-  const { child, cleanup } =
-    runtime === "docker" ? runContainer(args, env) : runNode(args, env);
+  const { child, cleanup } = container ? runContainer(args, env, container) : runNode(args, env);
 
   let output = "";
   child.stdout!.on("data", (data) => (output += data));
@@ -68,7 +71,11 @@ function runNode(args: string[], env: Record<string, string>) {
   return { child, cleanup: () => child.kill() };
 }
 
-function runContainer(args: string[], env: Record<string, string>) {
+function runContainer(
+  args: string[],
+  env: Record<string, string>,
+  { image, dockerArgs = [] }: Container
+) {
   const name = `amazon-scraper-e2e-${process.pid}-${containers++}`;
   const envArgs = Object.entries(env).flatMap(([key, value]) => [
     "-e",
@@ -85,6 +92,7 @@ function runContainer(args: string[], env: Record<string, string>) {
       // Same as extra_hosts in docker-compose.yml
       "--add-host",
       "host.docker.internal:host-gateway",
+      ...dockerArgs,
       ...envArgs,
       image,
       ...args,

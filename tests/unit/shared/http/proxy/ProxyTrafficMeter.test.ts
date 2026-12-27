@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import type net from "node:net";
 import { describe, expect, it, vi } from "vitest";
-import type { Route } from "@/shared/http/http.types";
+import type { Route } from "@/shared/http/shared/types/http.types";
 import { ProxyTrafficMeter } from "@/shared/http/proxy/ProxyTrafficMeter";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
 

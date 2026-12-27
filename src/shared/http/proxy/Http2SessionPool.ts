@@ -1,78 +1,90 @@
-import type net from "node:net";
 import _ from "lodash";
 import { DirectBlockList } from "@/shared/http/proxy/DirectBlockList";
 import { FreeProxyTracker } from "@/shared/http/proxy/FreeProxyTracker";
 import { Http2Endpoint } from "@/shared/http/proxy/Http2Endpoint";
 import { ShopConnector } from "@/shared/http/proxy/ShopConnector";
-import type { Route } from "@/shared/http/http.types";
-import type { DirectBlockOutcome } from "@/shared/metrics/metrics.types";
+import type { IpFamily, OnConnect, Route } from "@/shared/http/shared/types/http.types";
+import type { DirectBlockOutcome } from "@/shared/metrics/types/metrics.types";
 
 const PROXY_MAX_STREAMS = 1;
 const PROXY_WINDOWS = { status: 64, body: 16 * 1024 };
 const DIRECT_MAX_STREAMS = 100;
 const MINUTE = 60 * 1000;
 
+const BLOCK_RULE = {
+  share: 0.2,
+  window: 2 * MINUTE,
+  span: 30 * 1000,
+  minResponses: 100,
+  blockTime: MINUTE,
+};
+const THROTTLE_RULE = {
+  share: 0.95,
+  window: 10 * MINUTE,
+  span: 5 * MINUTE,
+  minResponses: 100,
+  blockTime: 15 * MINUTE,
+};
+
 export class Http2SessionPool {
   private endpoints = new Map<string, Http2Endpoint>();
   private directs = new Map<Route, Http2Endpoint>();
+  private blockList: DirectBlockList;
+  private throttleList: DirectBlockList;
+  private freeProxies: FreeProxyTracker;
+  private connector: ShopConnector;
 
   constructor(
-    onConnect: (socket: net.Socket, host: string, route: Route) => void,
-    private blockList = new DirectBlockList(0.2, 2 * MINUTE, 30 * 1000, 100, MINUTE),
-    private throttleList = new DirectBlockList(0.95, 10 * MINUTE, 5 * MINUTE, 100, 15 * MINUTE),
-    private freeProxies = new FreeProxyTracker(),
-    private connector = new ShopConnector(onConnect)
-  ) {}
+    onConnect: OnConnect,
+    blockList = new DirectBlockList(BLOCK_RULE),
+    throttleList = new DirectBlockList(THROTTLE_RULE),
+    freeProxies = new FreeProxyTracker(),
+    connector = new ShopConnector(onConnect)
+  ) {
+    this.blockList = blockList;
+    this.throttleList = throttleList;
+    this.freeProxies = freeProxies;
+    this.connector = connector;
+  }
 
   get(url: string) {
-    let endpoint = this.endpoints.get(url);
+    const existing = this.endpoints.get(url);
+    if (existing) return existing;
 
-    if (!endpoint) {
-      endpoint = new Http2Endpoint(
-        "proxy",
-        (host, fingerprint, signal) =>
-          this.connector.connect(host, "proxy", fingerprint, signal, url),
-        PROXY_MAX_STREAMS,
-        PROXY_WINDOWS
-      );
-      endpoint.on("free", (host: string) => this.freeProxies.markFree(url, host));
-      this.endpoints.set(url, endpoint);
-    }
+    const endpoint = new Http2Endpoint(
+      "proxy",
+      (host, fingerprint, signal) =>
+        this.connector.connect(host, "proxy", fingerprint, signal, url),
+      PROXY_MAX_STREAMS,
+      PROXY_WINDOWS
+    );
+    endpoint.on("free", (host: string) => this.freeProxies.markFree(url, host));
+    this.endpoints.set(url, endpoint);
 
     return endpoint;
   }
 
-  getDirect(family: 4 | 6) {
+  getDirect(family: IpFamily) {
     const key = this.getDirectKey(family);
-    let endpoint = this.directs.get(key);
+    const existing = this.directs.get(key);
+    if (existing) return existing;
 
-    if (!endpoint) {
-      const created = new Http2Endpoint(
-        key,
-        (host, fingerprint, signal) =>
-          this.connector.connect(host, key, fingerprint, signal),
-        DIRECT_MAX_STREAMS
-      );
-      created.on("free", (host: string) => {
-        if (this.isBlocked(key, host)) created.closeIdle(host);
-      });
-      this.directs.set(key, created);
-      endpoint = created;
-    }
+    const endpoint = new Http2Endpoint(
+      key,
+      (host, fingerprint, signal) =>
+        this.connector.connect(host, key, fingerprint, signal),
+      DIRECT_MAX_STREAMS
+    );
+    endpoint.on("free", (host: string) => {
+      if (this.isBlocked(key, host)) endpoint.closeIdle(host);
+    });
+    this.directs.set(key, endpoint);
 
     return endpoint;
   }
 
-  isDirectBlocked(family: 4 | 6, host: string) {
+  isDirectBlocked(family: IpFamily, host: string) {
     return this.isBlocked(this.getDirectKey(family), host);
-  }
-
-  private isBlocked(route: Route, host: string) {
-    return this.blockList.isBlocked(route, host) || this.throttleList.isBlocked(route, host);
-  }
-
-  private getDirectKey(family: 4 | 6) {
-    return `direct${family}` as const;
   }
 
   takeLastFree(host: string, accept: (url: string) => boolean) {
@@ -112,5 +124,13 @@ export class Http2SessionPool {
     return _.sumBy([...this.endpoints.values(), ...this.directs.values()], (endpoint) =>
       endpoint.countSessions()
     );
+  }
+
+  private isBlocked(route: Route, host: string) {
+    return this.blockList.isBlocked(route, host) || this.throttleList.isBlocked(route, host);
+  }
+
+  private getDirectKey(family: IpFamily) {
+    return `direct${family}` as const;
   }
 }

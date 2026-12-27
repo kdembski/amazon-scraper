@@ -4,12 +4,12 @@ import { OnDemandError } from "@/shared/on-demand/OnDemandError";
 import type { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import type { OnDemandResultSender } from "@/shared/on-demand/OnDemandResultSender";
-import type { OnDemandRunner } from "@/shared/interfaces/OnDemandRunner";
+import type { OnDemandRunnerI } from "@/shared/on-demand/interfaces/OnDemandRunnerI";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
 
 const request = { id: "r1", input: { queries: ["a"] } };
 
-const setup = (execute: OnDemandRunner["execute"], direct?: boolean, maxAttempts?: number) => {
+const setup = (execute: OnDemandRunnerI["execute"], direct?: boolean, maxAttempts?: number) => {
   let picks = 0;
   const runner = { execute: vi.fn(execute), direct, maxAttempts };
   const pool = { getUrl: vi.fn((direct?: boolean) => (direct ? undefined : `http://proxy${++picks}`)) };

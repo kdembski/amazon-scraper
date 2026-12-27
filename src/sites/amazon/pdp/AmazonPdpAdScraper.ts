@@ -1,23 +1,32 @@
 import { AmazonAdPrices } from "@/sites/amazon/pdp/AmazonAdPrices";
 import { AmazonCountryPrice } from "@/sites/amazon/pdp/AmazonCountryPrice";
 import { AmazonPdpCountryScraper } from "@/sites/amazon/pdp/AmazonPdpCountryScraper";
-import { AmazonAd, AmazonCountry, AmazonCountryOutcome } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdDto } from "@/sites/amazon/pdp/dtos/AmazonAdDtos";
+import type { AmazonCountryDto } from "@/sites/amazon/pdp/dtos/AmazonCountryDtos";
+import type { AmazonCountryOutcome } from "@/sites/amazon/pdp/types/pdp.types";
 import { AmazonPdpResultSender } from "@/sites/amazon/pdp/AmazonPdpResultSender";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import { AdOutcome } from "@/shared/metrics/metrics.types";
+
+type AdOutcome = "prices" | "empty" | "deleted";
 
 export class AmazonPdpAdScraper {
   inFlight = 0;
+  private countryScraper: AmazonPdpCountryScraper;
+  private resultSender: AmazonPdpResultSender;
+  private metricsService: MetricsService;
 
   constructor(
-    private countryScraper = new AmazonPdpCountryScraper(),
-    private resultSender = AmazonPdpResultSender.getInstance(),
-    private metricsService = MetricsService.getInstance()
+    countryScraper = new AmazonPdpCountryScraper(),
+    resultSender = AmazonPdpResultSender.getInstance(),
+    metricsService = MetricsService.getInstance()
   ) {
+    this.countryScraper = countryScraper;
+    this.resultSender = resultSender;
+    this.metricsService = metricsService;
     metricsService.gauge("ads_in_flight", () => this.inFlight);
   }
 
-  execute(ad: AmazonAd, countries: AmazonCountry[]) {
+  execute(ad: AmazonAdDto, countries: AmazonCountryDto[]) {
     const prices = new AmazonAdPrices(
       countries
         .map((country) => new AmazonCountryPrice(country, ad.skipRouteIds))
@@ -68,7 +77,7 @@ export class AmazonPdpAdScraper {
     price: AmazonCountryPrice,
     outcome: AmazonCountryOutcome,
     prices: AmazonAdPrices,
-    ad: AmazonAd
+    ad: AmazonAdDto
   ): AdOutcome | undefined {
     if (outcome === "fallback") {
       this.metricsService.increment("route_fallback", { country: price.country.tld });

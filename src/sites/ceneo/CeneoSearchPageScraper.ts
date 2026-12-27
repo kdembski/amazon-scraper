@@ -1,14 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { HttpStatusError } from "@/shared/http/HttpStatusError";
-import type { SearchPageScraper } from "@/shared/interfaces/SearchPageScraper";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import type { OnDemandResponseOutcome, UnlockOutcome } from "@/shared/metrics/metrics.types";
-import { OnDemandError } from "@/shared/on-demand/OnDemandError";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
-import { toSearchQuery } from "@/shared/on-demand/toSearchQuery";
+import { toSearchQuery } from "@/sites/shared/helpers/to-search-query";
 import { CeneoSearchParser } from "@/sites/ceneo/CeneoSearchParser";
-import { pickOffer } from "@/sites/pickOffer";
-import { ShopOfferParser } from "@/sites/ShopOfferParser";
+import { ComparisonSearchPageScraper } from "@/sites/shared/ComparisonSearchPageScraper";
+import { ShopOfferParser } from "@/sites/shared/ShopOfferParser";
 
 const BASE_URL = "https://www.ceneo.pl/";
 const UNLOCK_URL = "https://www.ceneo.pl/Generate/F";
@@ -25,49 +21,41 @@ const UNLOCK_HEADERS = {
 
 // Ceneo answers an unknown IP with a block page whose script posts a browser hash to /Generate/F;
 // the cookies it sets then let the same IP through. A Turnstile page has no such form.
-export class CeneoSearchPageScraper implements SearchPageScraper {
+export class CeneoSearchPageScraper extends ComparisonSearchPageScraper {
+  private parser: CeneoSearchParser;
+  private randomHex: () => string;
+
   constructor(
-    private parser = new CeneoSearchParser(),
-    private metricsService = MetricsService.getInstance(),
-    private randomHex = () => randomBytes(16).toString("hex"),
-    private offerParser = new ShopOfferParser({
+    parser = new CeneoSearchParser(),
+    metricsService = MetricsService.getInstance(),
+    randomHex = () => randomBytes(16).toString("hex"),
+    offerParser = new ShopOfferParser({
       offer: ".product-offers__list__item",
       shop: ".store-logo, .displayed-shop-name",
       price: ".product-offer__product__price .price",
     })
-  ) {}
+  ) {
+    super(BASE_URL, offerParser, metricsService);
+    this.parser = parser;
+    this.randomHex = randomHex;
+  }
 
   async search(query: string, client: OnDemandClient) {
     const url = `${BASE_URL};szukaj-${toSearchQuery(query)}`;
     const html = await this.getPage(url, client);
-    if (!this.parser.isBlocked(html)) return this.read(html);
+    if (!this.parser.isBlocked(html)) return this.reporter.countProducts(this.parser.getProducts(html));
 
     const token = this.parser.getToken(html);
-    if (!token) return this.fail("turnstile");
+    if (!token) return this.reporter.fail("turnstile");
 
-    const unlocked = await this.unlock(token, client) ? await this.getPage(url, client) : html;
+    const unlocked = (await this.unlock(token, client)) ? await this.getPage(url, client) : html;
     if (this.parser.isBlocked(unlocked)) {
-      this.count("unlocks", "failed");
-      return this.fail("blocked");
+      this.reporter.countUnlock("failed");
+      return this.reporter.fail("blocked");
     }
 
-    this.count("unlocks", "ok");
-    return this.read(unlocked);
-  }
-
-  async getOffer(url: string, client: OnDemandClient) {
-    const offers = this.offerParser.getOffers(await this.getPage(url, client), url);
-    if (!offers.length) return this.fail("blocked");
-
-    this.count("responses", "data");
-    return pickOffer(offers);
-  }
-
-  private async getPage(url: string, client: OnDemandClient) {
-    const { status, html } = await client.get(url, { referer: BASE_URL });
-    if (status >= 400) throw new HttpStatusError(status);
-
-    return html;
+    this.reporter.countUnlock("ok");
+    return this.reporter.countProducts(this.parser.getProducts(unlocked));
   }
 
   private async unlock(token: string, client: OnDemandClient) {
@@ -75,23 +63,5 @@ export class CeneoSearchPageScraper implements SearchPageScraper {
     const { status } = await client.post(UNLOCK_URL, form, UNLOCK_HEADERS);
 
     return status < 400;
-  }
-
-  private read(html: string) {
-    const products = this.parser.getProducts(html);
-    this.count("responses", products.length ? "data" : "no_data");
-
-    return products;
-  }
-
-  private fail(outcome: "blocked" | "turnstile"): never {
-    this.count("responses", outcome);
-    throw new OnDemandError(outcome);
-  }
-
-  private count(metric: "responses", outcome: OnDemandResponseOutcome): void;
-  private count(metric: "unlocks", outcome: UnlockOutcome): void;
-  private count(metric: string, outcome: string) {
-    this.metricsService.increment(metric, { outcome });
   }
 }

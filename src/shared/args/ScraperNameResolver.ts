@@ -5,11 +5,16 @@ import { networkInterfaces } from "node:os";
 export class ScraperNameResolver {
   private static instance: ScraperNameResolver;
   private name?: Promise<string | undefined>;
+  private resolver: Resolver;
+  private getInterfaces: typeof networkInterfaces;
 
   private constructor(
-    private resolver = new Resolver({ timeout: 1000, tries: 1 }),
-    private getInterfaces = networkInterfaces
-  ) {}
+    resolver = new Resolver({ timeout: 1000, tries: 1 }),
+    getInterfaces = networkInterfaces
+  ) {
+    this.resolver = resolver;
+    this.getInterfaces = getInterfaces;
+  }
 
   public static getInstance(): ScraperNameResolver {
     if (!ScraperNameResolver.instance) {

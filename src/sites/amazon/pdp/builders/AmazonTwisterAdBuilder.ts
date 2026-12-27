@@ -1,13 +1,12 @@
 import type { Document } from "domhandler";
-import {
-  AmazonAd,
-  AmazonAdBuilder,
-  AmazonAdBuildResult,
-  AmazonCountry,
-} from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdDto } from "@/sites/amazon/pdp/dtos/AmazonAdDtos";
+import type { AmazonCountryDto } from "@/sites/amazon/pdp/dtos/AmazonCountryDtos";
+import type { AmazonAdBuildResult } from "@/sites/amazon/pdp/types/pdp.types";
+import type { AmazonAdBuilderI } from "@/sites/amazon/pdp/interfaces/AmazonAdBuilderI";
+import { toTwisterPath } from "@/sites/amazon/shared/helpers/to-twister-path";
 import { AmazonBuyboxParser } from "@/sites/amazon/pdp/builders/AmazonBuyboxParser";
-import type { StopAt } from "@/shared/http/http.types";
-import { find } from "@/shared/utils/html";
+import type { StopAt } from "@/shared/http/shared/types/http.types";
+import { find } from "@/sites/shared/helpers/html";
 
 const BUYBOX_PART = '"FeatureName" : "desktop_buybox"';
 const BUYBOX_VALUE = /"desktop_buybox"\s*:\s*"/;
@@ -15,11 +14,14 @@ const BUYBOX_VALUE = /"desktop_buybox"\s*:\s*"/;
 // attribute value (not the "-collapsed" one of the accordion header)
 const AFTER_SHIPPER = 'desktop-return-info\\"';
 
-export class AmazonTwisterAdBuilder implements AmazonAdBuilder {
+export class AmazonTwisterAdBuilder implements AmazonAdBuilderI {
   stopAt: StopAt = [BUYBOX_PART, [AFTER_SHIPPER, "&&&"]];
   notFoundIsNoData = true;
+  private buyboxParser: AmazonBuyboxParser;
 
-  constructor(private buyboxParser = new AmazonBuyboxParser()) {}
+  constructor(buyboxParser = new AmazonBuyboxParser()) {
+    this.buyboxParser = buyboxParser;
+  }
 
   // Takes the buy box out of the JSON parts of the response, also when the
   // download stopped inside it
@@ -35,6 +37,17 @@ export class AmazonTwisterAdBuilder implements AmazonAdBuilder {
     return `<div id="desktop_buybox">${this.buyboxParser.trim(buybox)}</div>`;
   }
 
+  build(document: Document): AmazonAdBuildResult {
+    return this.buyboxParser.parse(find("#desktop_buybox", document));
+  }
+
+  buildUrl(country: AmazonCountryDto, ad: AmazonAdDto) {
+    return {
+      url: `${country.tld}/${toTwisterPath(ad.asin)}`,
+      referer: `${country.tld}/dp/${ad.asin}`,
+    };
+  }
+
   // JSON string up to its closing quote or to the end of the text, without an
   // escape sequence cut in half
   private decode(json: string) {
@@ -44,23 +57,5 @@ export class AmazonTwisterAdBuilder implements AmazonAdBuilder {
     }
 
     return JSON.parse(`"${json.slice(0, end > json.length ? json.lastIndexOf("\\") : end)}"`);
-  }
-
-  build(document: Document): AmazonAdBuildResult {
-    return this.buyboxParser.parse(find("#desktop_buybox", document));
-  }
-
-  buildUrl(country: AmazonCountry, ad: AmazonAd) {
-    const query = [
-      `asinList=${ad.asin}`,
-      `id=${ad.asin}`,
-      `parentAsin=${ad.asin}`,
-      "mType=full&json=1&isUDPFlag=1&dpxAjaxFlag=1&isFlushing=2&psc=1",
-    ].join("&");
-
-    return {
-      url: `${country.tld}/gp/twister/ajaxv2?${query}`,
-      referer: `${country.tld}/dp/${ad.asin}`,
-    };
   }
 }

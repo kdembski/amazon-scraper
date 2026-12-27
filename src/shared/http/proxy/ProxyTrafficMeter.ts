@@ -1,6 +1,6 @@
 import type net from "node:net";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import type { Route, Traffic } from "@/shared/http/http.types";
+import type { Route, Traffic } from "@/shared/http/shared/types/http.types";
 
 type TrackedSocket = { host: string; route: Route; read: number; written: number };
 
@@ -9,8 +9,11 @@ export class ProxyTrafficMeter {
   private closed = new Map<string, Traffic>();
   // Country of each shop host, from the labels of its requests
   private countries = new Map<string, string>();
+  private metricsService: MetricsService;
 
-  constructor(private metricsService = MetricsService.getInstance()) {}
+  constructor(metricsService = MetricsService.getInstance()) {
+    this.metricsService = metricsService;
+  }
 
   setCountry(host: string, country: string) {
     this.countries.set(host, country);

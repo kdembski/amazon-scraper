@@ -12,7 +12,14 @@ const record = (list: DirectBlockList, ok: number, blocked: number, route: "dire
   return results;
 };
 
-const setup = () => new DirectBlockList(0.2, MINUTE, 10 * SECOND, 10, 2 * MINUTE);
+const setup = () =>
+  new DirectBlockList({
+    share: 0.2,
+    window: MINUTE,
+    span: 10 * SECOND,
+    minResponses: 10,
+    blockTime: 2 * MINUTE,
+  });
 
 // Records a blocked response, waits span, then the rest; returns the last result
 const spanned = (list: DirectBlockList, ok: number, blocked: number) => {

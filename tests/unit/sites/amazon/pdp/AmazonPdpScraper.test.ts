@@ -56,7 +56,7 @@ describe("AmazonPdpScraper", () => {
     it("loads a batch now and every second", async () => {
       vi.useFakeTimers({ now: new Date("2026-01-15T12:00:00Z") });
       const { api, country, scraper } = setup();
-      country.getCountries.mockResolvedValue(countries);
+      country.get.mockResolvedValue(countries);
       api.get.mockResolvedValue([]);
 
       scraper.execute();
@@ -80,7 +80,7 @@ describe("AmazonPdpScraper", () => {
     it("waits a second after a load finishes before the next one", async () => {
       vi.useFakeTimers({ now: new Date("2026-01-15T12:00:00Z") });
       const { api, country, scraper } = setup();
-      country.getCountries.mockResolvedValue(countries);
+      country.get.mockResolvedValue(countries);
       let finish = () => {};
       api.get
         .mockReturnValueOnce(new Promise((resolve) => (finish = () => resolve([]))))
@@ -103,7 +103,7 @@ describe("AmazonPdpScraper", () => {
     it("logs and counts a failed load instead of rejecting", async () => {
       const error = vi.spyOn(console, "error").mockImplementation(() => {});
       const { country, scraper, increment } = setup();
-      country.getCountries.mockRejectedValue(new Error("down"));
+      country.get.mockRejectedValue(new Error("down"));
 
       await expect(scraper.scrape()).resolves.toBeUndefined();
 
@@ -116,7 +116,7 @@ describe("AmazonPdpScraper", () => {
       ["empty", []],
     ])("counts a loaded batch as %s", async (outcome, loaded) => {
       const { api, country, scraper, increment } = setup();
-      country.getCountries.mockResolvedValue(countries);
+      country.get.mockResolvedValue(countries);
       api.get.mockResolvedValue(loaded);
 
       await scraper.scrape();
@@ -126,7 +126,7 @@ describe("AmazonPdpScraper", () => {
 
     it("scrapes a batch of ads in every country", async () => {
       const { api, country, adExecute, scraper } = setup({ batchSize: 50 });
-      country.getCountries.mockResolvedValue(countries);
+      country.get.mockResolvedValue(countries);
       api.get.mockResolvedValue(ads);
 
       await scraper.scrape();
@@ -142,7 +142,7 @@ describe("AmazonPdpScraper", () => {
       ["twice the concurrency without rps", { concurrency: 3 }, 6],
     ])("loads only while the queue holds less than %s", async (_name, config, lowWater) => {
       const { api, country, queue, scraper } = setup(config);
-      country.getCountries.mockResolvedValue(countries);
+      country.get.mockResolvedValue(countries);
       api.get.mockResolvedValue([]);
       queue.queue.push(...Array.from({ length: lowWater - 1 }, () => vi.fn()));
 
@@ -156,7 +156,7 @@ describe("AmazonPdpScraper", () => {
 
     it("tops the ads in flight up to the batch size once a quarter is missing", async () => {
       const { api, country, scraper } = setup({ batchSize: 100, inFlight: 75 });
-      country.getCountries.mockResolvedValue(countries);
+      country.get.mockResolvedValue(countries);
       api.get.mockResolvedValue([]);
 
       await scraper.scrape();
@@ -169,19 +169,19 @@ describe("AmazonPdpScraper", () => {
 
       await scraper.scrape();
 
-      expect(country.getCountries).not.toHaveBeenCalled();
+      expect(country.get).not.toHaveBeenCalled();
       expect(api.get).not.toHaveBeenCalled();
     });
 
     it.each([
       ["countries", (fakes: Fakes) =>
-        fakes.country.getCountries.mockRejectedValueOnce(new Error("down"))],
+        fakes.country.get.mockRejectedValueOnce(new Error("down"))],
       ["ads", (fakes: Fakes) =>
         fakes.api.get.mockRejectedValueOnce(new Error("down"))],
     ])("tries again after loading %s fails", async (_name, failOnce) => {
       vi.spyOn(console, "error").mockImplementation(() => {});
       const { api, country, adExecute, scraper } = setup();
-      country.getCountries.mockResolvedValue(countries);
+      country.get.mockResolvedValue(countries);
       api.get.mockResolvedValue(ads);
       failOnce({ api, country });
 

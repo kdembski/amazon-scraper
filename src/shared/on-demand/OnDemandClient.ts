@@ -1,15 +1,14 @@
 import { text } from "node:stream/consumers";
-import { HttpStatusError } from "@/shared/http/HttpStatusError";
-import type { Fingerprint, ShopResponse } from "@/shared/http/http.types";
-import { FingerprintGenerator } from "@/shared/http/FingerprintGenerator";
-import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
-import { OnDemandHttp2Endpoint } from "@/shared/http/proxy/OnDemandHttp2Endpoint";
+import type { Fingerprint, ShopResponse } from "@/shared/http/shared/types/http.types";
+import { FingerprintGenerator } from "@/shared/http/shared/FingerprintGenerator";
+import { TokenBucketQueue } from "@/shared/http/client/TokenBucketQueue";
+import { toRedirectUrl } from "@/shared/http/shared/helpers/to-redirect-url";
+import { OnDemandHttp2Endpoint } from "@/shared/on-demand/OnDemandHttp2Endpoint";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import { toRequestOutcome } from "@/shared/metrics/toRequestOutcome";
-import type { PageResponse } from "@/shared/on-demand/on-demand.types";
+import { toRequestOutcome } from "@/shared/metrics/helpers/to-request-outcome";
+import type { PageResponse } from "@/shared/on-demand/types/on-demand.types";
 
 const TIMEOUT_MS = 20 * 1000;
-const MAX_HOPS = 5;
 const LANGUAGE = "pl-PL,pl;q=0.9";
 
 type GetOptions = { referer?: string; headers?: Record<string, string> };
@@ -18,14 +17,23 @@ type SendOptions = { method: string; headers: Record<string, string>; body?: str
 // One proxy IP (or direct without one), one fingerprint and one cookie jar, for one attempt of an on-demand request
 export class OnDemandClient {
   private cookies = new Map<string, Map<string, string>>();
+  private fingerprint: Fingerprint;
+  private endpoint: OnDemandHttp2Endpoint;
+  private metricsService: MetricsService;
+  private queueService: TokenBucketQueue;
 
   constructor(
     proxyUrl?: string,
-    private fingerprint: Fingerprint = new FingerprintGenerator().next(),
-    private endpoint = new OnDemandHttp2Endpoint(proxyUrl, fingerprint),
-    private metricsService = MetricsService.getInstance(),
-    private queueService = TokenBucketQueue.getInstance()
-  ) {}
+    fingerprint: Fingerprint = new FingerprintGenerator().next(),
+    endpoint = new OnDemandHttp2Endpoint(proxyUrl, fingerprint),
+    metricsService = MetricsService.getInstance(),
+    queueService = TokenBucketQueue.getInstance()
+  ) {
+    this.fingerprint = fingerprint;
+    this.endpoint = endpoint;
+    this.metricsService = metricsService;
+    this.queueService = queueService;
+  }
 
   get(url: string, options: GetOptions = {}) {
     return this.queued(() => this.fetchPage(url, options));
@@ -49,12 +57,7 @@ export class OnDemandClient {
       if (response.status < 300 || response.status >= 400) return this.read(response);
 
       response.body.destroy();
-      const location = response.headers.location;
-      const next = location ? new URL(location, target) : undefined;
-      if (!next || next.hostname !== target.hostname || hops >= MAX_HOPS) {
-        throw new HttpStatusError(response.status);
-      }
-      target = next;
+      target = toRedirectUrl(response, target, hops);
     }
   }
 

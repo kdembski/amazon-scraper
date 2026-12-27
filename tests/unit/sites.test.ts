@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createScraper } from "@/sites";
 import { AmazonPdpScraper } from "@/sites/amazon/pdp/AmazonPdpScraper";
 import { AmazonPlpScraper } from "@/sites/amazon/plp/AmazonPlpScraper";
-import type { Site, Type } from "@/shared/args/args.types";
+import type { Site, Type } from "@/shared/args/types/args.types";
 import { ArgsService } from "@/shared/args/ArgsService";
-import { MetricsReporter } from "@/shared/metrics/MetricsReporter";
+import { MetricsReporter } from "@/shared/metrics-reporter/MetricsReporter";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
-import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
+import { TokenBucketQueue } from "@/shared/http/client/TokenBucketQueue";
 import { OnDemandScraper } from "@/shared/on-demand/OnDemandScraper";
 
 vi.mock("@/sites/amazon/pdp/AmazonPdpScraper", () => ({
@@ -38,8 +38,8 @@ const setup = (type: Type, site: Site = "amazon") => {
     start: vi.fn(() => calls.push("start")),
   } as unknown as ScraperConfigService);
   vi.spyOn(ProxyService, "getInstance").mockReturnValue({
-    loadProxies: vi.fn(async () => {
-      calls.push("loadProxies");
+    load: vi.fn(async () => {
+      calls.push("load");
     }),
     start: vi.fn(() => calls.push("proxyRefresh")),
   } as unknown as ProxyService);
@@ -61,7 +61,7 @@ describe("createScraper", () => {
 
     await createScraper();
 
-    expect(calls).toEqual(["queue", "load", "start", "metrics", "loadProxies", "proxyRefresh"]);
+    expect(calls).toEqual(["queue", "load", "start", "metrics", "load", "proxyRefresh"]);
     expect(start).toHaveBeenCalledWith("amazon", "pdp");
   });
 

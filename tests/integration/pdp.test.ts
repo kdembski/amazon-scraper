@@ -1,6 +1,6 @@
 import _ from "lodash";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MAX_FAILED_ATTEMPTS } from "@/shared/utils/RetryBackoff";
+import { MAX_FAILED_ATTEMPTS } from "@/shared/common/utils/RetryBackoff";
 import { NOT_FOUND_TO_DELETE } from "@/sites/amazon/pdp/AmazonCountryPrice";
 import { AmazonPdpScraper } from "@/sites/amazon/pdp/AmazonPdpScraper";
 import { cronJobs } from "@@tests/support/cron";

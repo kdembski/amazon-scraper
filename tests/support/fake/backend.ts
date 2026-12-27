@@ -22,10 +22,13 @@ export class FakeBackend {
   private routes = new Map<string, Route>();
   private events = new EventEmitter();
   private server = http.createServer((req, res) => this.handle(req, res));
+  private host: string;
 
   // host is how the scraper reaches this machine (host.docker.internal
   // from a container)
-  constructor(private host = "127.0.0.1") {}
+  constructor(host = "127.0.0.1") {
+    this.host = host;
+  }
 
   async start() {
     await new Promise<void>((resolve) =>

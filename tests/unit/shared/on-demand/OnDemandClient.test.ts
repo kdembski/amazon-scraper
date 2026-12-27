@@ -2,10 +2,10 @@ import { Readable } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
 import { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import type { Fingerprint } from "@/shared/http/http.types";
-import type { OnDemandHttp2Endpoint } from "@/shared/http/proxy/OnDemandHttp2Endpoint";
-import type { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
-import { timedOut } from "@/shared/http/abort";
+import type { Fingerprint } from "@/shared/http/shared/types/http.types";
+import type { OnDemandHttp2Endpoint } from "@/shared/on-demand/OnDemandHttp2Endpoint";
+import type { TokenBucketQueue } from "@/shared/http/client/TokenBucketQueue";
+import { timedOut } from "@/shared/http/shared/helpers/abort";
 
 type Reply = { status?: number; body?: string; headers?: [string, string][] };
 type Call = { url: string; method: string; headers: Record<string, string>; body?: string };

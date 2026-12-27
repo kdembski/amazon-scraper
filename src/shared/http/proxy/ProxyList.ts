@@ -1,35 +1,26 @@
 import axios from "axios";
 import _ from "lodash";
-import { RetryBackoff } from "@/shared/utils/RetryBackoff";
-import type { ProxyPlan } from "@/shared/http/http.types";
+import { retryForever } from "@/shared/common/helpers/retry-forever";
+import type { ProxyPlan } from "@/shared/http/shared/types/http.types";
 
-interface WebsharePlan {
+type WebsharePlan = {
   id: number;
   status: string;
   proxy_subtype: string;
   bandwidth_limit: number;
-}
+};
 
-interface WebsharePeriod {
+type WebsharePeriod = {
   start_date: string;
   end_date: string;
-}
+};
+
+const MIN_TIME_LEFT_MS = 60 * 60 * 1000;
+const WEBSHARE_URL = "https://proxy.webshare.io/api/v2";
 
 export class ProxyList {
-  private minTimeLeft = 60 * 60 * 1000;
-  private webshareUrl = "https://proxy.webshare.io/api/v2";
-
-  async load(): Promise<ProxyPlan[]> {
-    const retry = new RetryBackoff();
-    while (true) {
-      try {
-        return await this.downloadPlans();
-      } catch (e: any) {
-        console.error("proxies: load failed", e?.message);
-        retry.fail();
-        await retry.wait();
-      }
-    }
+  load(): Promise<ProxyPlan[]> {
+    return retryForever(() => this.downloadPlans(), "proxies: load failed");
   }
 
   private async downloadPlans(): Promise<ProxyPlan[]> {
@@ -58,60 +49,46 @@ export class ProxyList {
     return _.compact([process.env.PROXY_API_KEY, process.env.PROXY_API_KEY2]);
   }
 
-  private getAuth(key: string) {
-    return { headers: { Authorization: `Token ${key}` } };
+  private async get<T>(key: string, path: string, params?: object) {
+    const { data } = await axios.get<T>(`${WEBSHARE_URL}${path}`, {
+      headers: { Authorization: `Token ${key}` },
+      params,
+    });
+    return data;
   }
 
   private async getListToken(key: string) {
-    const response = await axios.get<{ proxy_list_download_token: string }>(
-      `${this.webshareUrl}/proxy/config/`,
-      this.getAuth(key)
-    );
-    return response.data.proxy_list_download_token;
+    const config = await this.get<{ proxy_list_download_token: string }>(key, "/proxy/config/");
+    return config.proxy_list_download_token;
   }
 
-  private async getPeriod(key: string) {
-    const response = await axios.get<WebsharePeriod>(
-      `${this.webshareUrl}/subscription/`,
-      this.getAuth(key)
-    );
-    return response.data;
+  private getPeriod(key: string) {
+    return this.get<WebsharePeriod>(key, "/subscription/");
   }
 
   private async getDatacenterPlans(key: string) {
-    const response = await axios.get<{ results: WebsharePlan[] }>(
-      `${this.webshareUrl}/subscription/plan/`,
-      this.getAuth(key)
-    );
-    return response.data.results.filter(
-      (plan) => plan.status === "active" && plan.proxy_subtype === "default"
-    );
+    const { results } = await this.get<{ results: WebsharePlan[] }>(key, "/subscription/plan/");
+    return results.filter((plan) => plan.status === "active" && plan.proxy_subtype === "default");
   }
 
   private async getUsedBandwidth(key: string, plan: WebsharePlan, period: WebsharePeriod) {
-    const response = await axios.get<{ bandwidth_total: number }>(
-      `${this.webshareUrl}/stats/aggregate/`,
-      {
-        ...this.getAuth(key),
-        params: {
-          plan_id: plan.id,
-          timestamp__gte: period.start_date,
-          timestamp__lte: period.end_date,
-        },
-      }
-    );
-    return response.data.bandwidth_total;
+    const stats = await this.get<{ bandwidth_total: number }>(key, "/stats/aggregate/", {
+      plan_id: plan.id,
+      timestamp__gte: period.start_date,
+      timestamp__lte: period.end_date,
+    });
+    return stats.bandwidth_total;
   }
 
   private getWeight(plan: WebsharePlan, period: WebsharePeriod, used: number) {
     const left = Math.max(0, plan.bandwidth_limit * 1e9 - used);
     const timeLeft = Date.parse(period.end_date) - Date.now();
 
-    return left / Math.max(this.minTimeLeft, timeLeft);
+    return left / Math.max(MIN_TIME_LEFT_MS, timeLeft);
   }
 
   private getPlanListUrl(token: string, plan: WebsharePlan) {
-    return `${this.webshareUrl}/proxy/list/download/${token}/-/any/username/direct/-/?plan_id=${plan.id}`;
+    return `${WEBSHARE_URL}/proxy/list/download/${token}/-/any/username/direct/-/?plan_id=${plan.id}`;
   }
 
   private async downloadList(url: string) {

@@ -1,7 +1,7 @@
 import { rm } from "node:fs/promises";
 import type { BrowserContext, Page } from "playwright-core";
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
-import { sleep } from "@/shared/utils/sleep";
+import { sleep } from "@/shared/common/helpers/sleep";
 import { AllegroSearchParser } from "@/sites/allegro/AllegroSearchParser";
 
 type LaunchOptions = {
@@ -15,7 +15,7 @@ type LaunchOptions = {
 };
 type Launch = (options: LaunchOptions) => Promise<BrowserContext>;
 
-export const DEVICE_CHECK_MS = 15_000;
+const DEVICE_CHECK_MS = 15_000;
 const HOME_URL = "https://allegro.pl/";
 const PAGE_TIMEOUT_MS = 30_000;
 
@@ -28,14 +28,25 @@ export class AllegroBrowser {
   private static instance: AllegroBrowser;
   private context?: Promise<BrowserContext>;
   private last: Promise<unknown> = Promise.resolve();
+  private launch: Launch;
+  private parser: AllegroSearchParser;
+  private removeProfile: (dir: string) => Promise<void>;
+  private env: Record<string, string | undefined>;
+  private wait: typeof sleep;
 
   constructor(
-    private launch: Launch = launchCamoucat,
-    private parser = new AllegroSearchParser(),
-    private removeProfile = (dir: string) => rm(dir, { recursive: true, force: true }),
-    private env: Record<string, string | undefined> = process.env,
-    private wait = sleep
-  ) {}
+    launch: Launch = launchCamoucat,
+    parser = new AllegroSearchParser(),
+    removeProfile = (dir: string) => rm(dir, { recursive: true, force: true }),
+    env: Record<string, string | undefined> = process.env,
+    wait = sleep
+  ) {
+    this.launch = launch;
+    this.parser = parser;
+    this.removeProfile = removeProfile;
+    this.env = env;
+    this.wait = wait;
+  }
 
   public static getInstance(): AllegroBrowser {
     if (!AllegroBrowser.instance) {

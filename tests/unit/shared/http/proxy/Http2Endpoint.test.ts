@@ -1,8 +1,8 @@
 import http2 from "node:http2";
 import zlib from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { FingerprintGenerator } from "@/shared/http/FingerprintGenerator";
-import type { Fingerprint, StreamWindows } from "@/shared/http/http.types";
+import type { FingerprintGenerator } from "@/shared/http/shared/FingerprintGenerator";
+import type { Fingerprint, StreamWindows } from "@/shared/http/shared/types/http.types";
 import { Http2Endpoint } from "@/shared/http/proxy/Http2Endpoint";
 import {
   type H2Handler,

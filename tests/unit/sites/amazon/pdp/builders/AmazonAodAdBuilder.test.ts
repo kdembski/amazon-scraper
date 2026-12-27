@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AmazonAodAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAodAdBuilder";
 import { captchaPage, toDocument } from "@@tests/support/html";
-import { AmazonCountry } from "@/sites/amazon/types/amazon.types";
-import { AmazonAd } from "@/sites/amazon/types/amazon.types";
+import type { AmazonCountryDto } from "@/sites/amazon/pdp/dtos/AmazonCountryDtos";
+import type { AmazonAdDto } from "@/sites/amazon/pdp/dtos/AmazonAdDtos";
 
 const builder = new AmazonAodAdBuilder();
 const build = (body: string) => builder.build(toDocument(body));
@@ -198,8 +198,8 @@ describe("AmazonAodAdBuilder", () => {
   });
 
   it("builds the aod ajax url with the product page as referer", () => {
-    const country = { countryId: 7, tld: "com.be" } as AmazonCountry;
-    const ad = { id: 1, asin: "B0TESTASIN" } as AmazonAd;
+    const country = { countryId: 7, tld: "com.be" } as AmazonCountryDto;
+    const ad = { id: 1, asin: "B0TESTASIN" } as AmazonAdDto;
 
     expect(builder.buildUrl(country, ad)).toEqual({
       url: "com.be/gp/product/ajax/aodAjaxMain/?asin=B0TESTASIN&pc=dp",

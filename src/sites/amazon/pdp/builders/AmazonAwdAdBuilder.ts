@@ -1,23 +1,24 @@
 import type { Document } from "domhandler";
-import {
-  AmazonAd,
-  AmazonAdBuilder,
-  AmazonAdBuildResult,
-  AmazonCountry,
-} from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdDto } from "@/sites/amazon/pdp/dtos/AmazonAdDtos";
+import type { AmazonCountryDto } from "@/sites/amazon/pdp/dtos/AmazonCountryDtos";
+import type { AmazonAdBuildResult } from "@/sites/amazon/pdp/types/pdp.types";
+import type { AmazonAdBuilderI } from "@/sites/amazon/pdp/interfaces/AmazonAdBuilderI";
 import { AmazonBuyboxParser } from "@/sites/amazon/pdp/builders/AmazonBuyboxParser";
-import type { StopAt } from "@/shared/http/http.types";
-import { find } from "@/shared/utils/html";
+import type { StopAt } from "@/shared/http/shared/types/http.types";
+import { find } from "@/sites/shared/helpers/html";
 
 const BUYBOX = 'id="buybox"';
 const AFTER_BUYBOX = 'id="olpLinkWidget_feature_div"';
 // First buy box row after the shipper (not the "-collapsed" accordion header)
 const AFTER_SHIPPER = 'desktop-return-info"';
 
-export class AmazonAwdAdBuilder implements AmazonAdBuilder {
+export class AmazonAwdAdBuilder implements AmazonAdBuilderI {
   stopAt: StopAt = [BUYBOX, [AFTER_SHIPPER, AFTER_BUYBOX]];
+  private buyboxParser: AmazonBuyboxParser;
 
-  constructor(private buyboxParser = new AmazonBuyboxParser()) {}
+  constructor(buyboxParser = new AmazonBuyboxParser()) {
+    this.buyboxParser = buyboxParser;
+  }
 
   // Cuts the header and the related products that come before the buy box
   // and the middle of the buy box
@@ -32,7 +33,7 @@ export class AmazonAwdAdBuilder implements AmazonAdBuilder {
     return this.buyboxParser.parse(find("#buybox", document));
   }
 
-  buildUrl(country: AmazonCountry, ad: AmazonAd) {
+  buildUrl(country: AmazonCountryDto, ad: AmazonAdDto) {
     return {
       url: `${country.tld}/gp/aw/d/${ad.asin}?th=1&psc=1`,
       referer: `${country.tld}/`,

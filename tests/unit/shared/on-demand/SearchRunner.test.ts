@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { SearchRunner } from "@/shared/on-demand/SearchRunner";
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
-import type { SearchPageScraper } from "@/shared/interfaces/SearchPageScraper";
+import type { SearchPageScraperI } from "@/shared/on-demand/interfaces/SearchPageScraperI";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
-import type { FoundProduct, ProductOffer } from "@/shared/on-demand/on-demand.types";
+import type { FoundProduct, ProductOffer } from "@/shared/on-demand/types/on-demand.types";
 
 const client = {} as OnDemandClient;
 const product = (name: string): FoundProduct => ({ name, url: `/${name}` });
@@ -13,7 +13,7 @@ const input = { query: "Tefal PF6118" };
 
 const setup = (result: FoundProduct[] | Error) => {
   const getOffer = vi.fn(async (_url: string): Promise<ProductOffer | undefined> => shopOffer);
-  const pageScraper: SearchPageScraper = {
+  const pageScraper: SearchPageScraperI = {
     getOffer,
     search: vi.fn(async () => {
       if (result instanceof Error) throw result;

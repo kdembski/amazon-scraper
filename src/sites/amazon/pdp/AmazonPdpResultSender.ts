@@ -1,29 +1,31 @@
-import { AmazonPdpPrice } from "@/sites/amazon/types/amazon.types";
+import type { AmazonPdpPrice, AmazonPdpResultDto } from "@/sites/amazon/pdp/dtos/AmazonPdpResultDtos";
 import { BatchSender } from "@/shared/backend/BatchSender";
-
-type AmazonPdpResult = { id: number; prices?: AmazonPdpPrice[]; missingRouteIds?: number[] };
 
 const MAX_BATCH_SIZE = 1000;
 
 export class AmazonPdpResultSender {
   private static instance: AmazonPdpResultSender;
+  private sender: BatchSender<AmazonPdpResultDto>;
 
   constructor(
-    private sender = new BatchSender<AmazonPdpResult>(
+    sender = new BatchSender<AmazonPdpResultDto>(
       "amazon/ads/batch",
       AmazonPdpResultSender.toBody,
       MAX_BATCH_SIZE
     )
-  ) {}
+  ) {
+    this.sender = sender;
+  }
 
-  static getInstance() {
+  public static getInstance(): AmazonPdpResultSender {
     if (!AmazonPdpResultSender.instance) {
       AmazonPdpResultSender.instance = new AmazonPdpResultSender();
     }
+
     return AmazonPdpResultSender.instance;
   }
 
-  static toBody(results: AmazonPdpResult[]) {
+  static toBody(results: AmazonPdpResultDto[]) {
     return {
       prices: results
         .filter((result) => result.prices)

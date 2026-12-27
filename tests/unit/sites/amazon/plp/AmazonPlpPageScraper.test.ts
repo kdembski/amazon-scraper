@@ -17,7 +17,7 @@ const parse = (url: string) => ({
 
 const setup = (reply: (price: string, number: number) => Reply = () => ({})) => {
   const sender = fakeAmazonPlpAdSender();
-  const fetch = vi.fn(async (url: string, _referer: string, _build?: unknown, _stopAt?: string[]) => {
+  const fetch = vi.fn(async ({ url }: { url: string; referer: string; stopAt?: string[] }) => {
     const { price, number } = parse(url);
     const { lastPage = 1, asins = [`B0${price}P${number}`], failed = 0, givenUp } = reply(price, number);
     if (givenUp) return { failed: PLP_MAX_FAILED_ATTEMPTS };
@@ -30,7 +30,7 @@ const setup = (reply: (price: string, number: number) => Reply = () => ({})) => 
     { increment } as unknown as MetricsService
   );
   const crawl = new AmazonPlpCrawl("electronics", sender.service);
-  const requests = () => fetch.mock.calls.map(([url]) => parse(url));
+  const requests = () => fetch.mock.calls.map(([{ url }]) => parse(url));
   return { sender, fetch, increment, scraper, crawl, requests };
 };
 
@@ -70,11 +70,11 @@ describe("AmazonPlpPageScraper", () => {
 
     await scraper.execute(crawl);
 
-    expect(fetch.mock.calls.map(([url]) => url)).toEqual(
+    expect(fetch.mock.calls.map(([{ url }]) => url)).toEqual(
       seeds.map((price) => `pl/s?i=electronics&rh=p_36%3A${price}&s=date-desc-rank`)
     );
-    expect(fetch.mock.calls[0][1]).toBe("pl/b?node=50000000000");
-    expect(fetch.mock.calls[0][3]).toEqual(["s-pagination-item", "MAIN-FEEDBACK"]);
+    expect(fetch.mock.calls[0][0].referer).toBe("pl/b?node=50000000000");
+    expect(fetch.mock.calls[0][0].stopAt).toEqual(["s-pagination-item", "MAIN-FEEDBACK"]);
   });
 
   it("splits a range with 400 pages and skips its further pages", async () => {

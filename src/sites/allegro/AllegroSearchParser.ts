@@ -1,7 +1,9 @@
 import { parseDocument } from "htmlparser2";
 import _ from "lodash";
-import { findAll, text } from "@/shared/utils/html";
-import type { FoundProduct } from "@/shared/on-demand/on-demand.types";
+import { getJsonNodes } from "@/sites/shared/helpers/get-json-nodes";
+import { find } from "@/sites/shared/helpers/html";
+import type { FoundProduct } from "@/shared/on-demand/types/on-demand.types";
+import { toProductDetails } from "@/sites/shared/helpers/to-product-details";
 
 type OfferNode = {
   offerId?: unknown;
@@ -26,7 +28,7 @@ const ADDITIONAL_IMAGES = 2;
 export class AllegroSearchParser {
   getProducts(html: string): FoundProduct[] {
     const products = new Map<string, FoundProduct>();
-    for (const node of this.getNodes(html)) {
+    for (const node of getJsonNodes<OfferNode>(html, BOX_SELECTOR)) {
       const product = this.getProduct(node);
       if (product && !products.has(product.url)) products.set(product.url, product);
     }
@@ -34,7 +36,7 @@ export class AllegroSearchParser {
   }
 
   isListing(html: string) {
-    return findAll(BOX_SELECTOR, parseDocument(html)).length > 0;
+    return !!find(BOX_SELECTOR, parseDocument(html));
   }
 
   isCaptcha(html: string) {
@@ -43,25 +45,6 @@ export class AllegroSearchParser {
 
   isDeviceCheck(html: string) {
     return html.includes("captcha-delivery.com") && !this.isCaptcha(html);
-  }
-
-  private getNodes(html: string) {
-    const nodes: OfferNode[] = [];
-    const collect = (value: unknown) => {
-      if (typeof value !== "object" || value === null) return;
-
-      nodes.push(value as OfferNode);
-      Object.values(value).forEach(collect);
-    };
-
-    for (const script of findAll(BOX_SELECTOR, parseDocument(html))) {
-      try {
-        collect(JSON.parse(text(script) ?? ""));
-      } catch {
-        continue;
-      }
-    }
-    return nodes;
   }
 
   // Sponsored offers are ads, often loosely matching the query; an offer listed also organically is kept
@@ -77,7 +60,7 @@ export class AllegroSearchParser {
     const product: FoundProduct = { name, url, offer: { price: amount, marketplace: "allegro", url } };
     if (typeof mainThumbnail === "string") product.image = this.resize(mainThumbnail);
 
-    return { ...product, ..._.omitBy(this.getDetails(node), _.isUndefined) };
+    return { ...product, ...this.getDetails(node) };
   }
 
   // photos[0] is the main thumbnail
@@ -85,20 +68,19 @@ export class AllegroSearchParser {
     const additionalImages = (photos ?? [])
       .slice(1, 1 + ADDITIONAL_IMAGES)
       .flatMap(({ medium }) => (typeof medium === "string" ? this.resize(medium) : []));
-    const average = Number(productReview?.rating?.average);
     const count = productReview?.rating?.count;
-    const recentlyBought = Number(/^\d+/.exec(String(productPopularity?.label))?.[0]);
     const params = (parameters ?? []).flatMap(({ name, values }) =>
       typeof name === "string" && Array.isArray(values) ? { name, values: values.filter(_.isString) } : []
     );
 
-    return {
-      additionalImages: additionalImages.length ? additionalImages : undefined,
-      rating: average > 0 && typeof count === "number" && count > 0 ? { average, count } : undefined,
-      recentlyBought: recentlyBought > 0 ? recentlyBought : undefined,
-      offerCount: typeof productOffersCount === "number" && productOffersCount > 0 ? productOffersCount : undefined,
-      parameters: params.length ? params : undefined,
-    };
+    return toProductDetails({
+      additionalImages,
+      average: Number(productReview?.rating?.average),
+      count: typeof count === "number" ? count : undefined,
+      recentlyBought: Number(/^\d+/.exec(String(productPopularity?.label))?.[0]),
+      offerCount: typeof productOffersCount === "number" ? productOffersCount : undefined,
+      parameters: params,
+    });
   }
 
   private resize(image: string) {

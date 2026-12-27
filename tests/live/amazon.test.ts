@@ -1,16 +1,17 @@
 import { existsSync } from "node:fs";
 import { parseDocument } from "htmlparser2";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { AmazonCaptchaDetector } from "@/sites/amazon/AmazonCaptchaDetector";
+import { AmazonCaptchaDetector } from "@/sites/amazon/shared/AmazonCaptchaDetector";
 import { AmazonAodAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAodAdBuilder";
 import { AmazonAwdAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAwdAdBuilder";
 import { AmazonTwisterAdBuilder } from "@/sites/amazon/pdp/builders/AmazonTwisterAdBuilder";
 import { AmazonPlpBuilder } from "@/sites/amazon/plp/AmazonPlpBuilder";
-import { AmazonService } from "@/sites/amazon/AmazonService";
+import { AmazonService } from "@/sites/amazon/shared/AmazonService";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
-import { TokenBucketQueue } from "@/shared/http/TokenBucketQueue";
-import type { StopAt } from "@/shared/http/http.types";
-import { AmazonAdBuilder, AmazonAdBuildResult } from "@/sites/amazon/types/amazon.types";
+import { TokenBucketQueue } from "@/shared/http/client/TokenBucketQueue";
+import type { StopAt } from "@/shared/http/shared/types/http.types";
+import type { AmazonAdBuildResult } from "@/sites/amazon/pdp/types/pdp.types";
+import type { AmazonAdBuilderI } from "@/sites/amazon/pdp/interfaces/AmazonAdBuilderI";
 import { buildAd, buildAmazonCountry } from "@@tests/support/factories";
 
 // Real Amazon through the real webshare proxies (PROXY_LIST_TOKEN from .env).
@@ -56,7 +57,7 @@ const captchaDetector = new AmazonCaptchaDetector();
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const fetchPage = (url: string, referer: string, stopAt?: StopAt) => {
-  return amazon.get<string>(url, referer, { stopAt }) as Promise<string>;
+  return amazon.get(url, referer, { stopAt }) as Promise<string>;
 };
 
 // Asks again through another random proxy when blocked, with a growing pause
@@ -83,7 +84,7 @@ const scrape = async (
   return { blocked };
 };
 
-const scrapeAll = (builder: AmazonAdBuilder, codes: string[], retryInvalid = false) =>
+const scrapeAll = (builder: AmazonAdBuilderI, codes: string[], retryInvalid = false) =>
   Promise.all(
     asins.flatMap((asin) =>
       codes.map(async (code): Promise<Result> => {
@@ -124,7 +125,7 @@ describe("live Amazon", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    await ProxyService.getInstance().loadProxies();
+    await ProxyService.getInstance().load();
     amazon = AmazonService.getInstance();
     TokenBucketQueue.getInstance().concurrency = 4;
   });

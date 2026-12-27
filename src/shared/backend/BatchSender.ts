@@ -1,24 +1,36 @@
 import { randomUUID } from "crypto";
 import { ApiService } from "@/shared/backend/ApiService";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import type { RequestOutcome } from "@/shared/metrics/metrics.types";
-import { toRequestOutcome } from "@/shared/metrics/toRequestOutcome";
-import { RetryBackoff } from "@/shared/utils/RetryBackoff";
+import type { RequestOutcome } from "@/shared/metrics/types/metrics.types";
+import { toRequestOutcome } from "@/shared/metrics/helpers/to-request-outcome";
+import { RetryBackoff } from "@/shared/common/utils/RetryBackoff";
 
 // Buffers items for one backend path and posts them together
 export class BatchSender<T> {
   private buffer: T[] = [];
   private timer?: ReturnType<typeof setTimeout>;
   private flushing = false;
+  private path: string;
+  private toBody: (items: T[]) => unknown;
+  private maxSize: number;
+  private flushInterval: number;
+  private apiService: ApiService;
+  private metricsService: MetricsService;
 
   constructor(
-    private path: string,
-    private toBody: (items: T[]) => unknown,
-    private maxSize: number,
-    private flushInterval = 5000,
-    private apiService = ApiService.getInstance(),
-    private metricsService = MetricsService.getInstance()
+    path: string,
+    toBody: (items: T[]) => unknown,
+    maxSize: number,
+    flushInterval = 5000,
+    apiService = ApiService.getInstance(),
+    metricsService = MetricsService.getInstance()
   ) {
+    this.path = path;
+    this.toBody = toBody;
+    this.maxSize = maxSize;
+    this.flushInterval = flushInterval;
+    this.apiService = apiService;
+    this.metricsService = metricsService;
     metricsService.gauge("backend_buffer", () => this.buffer.length);
   }
 

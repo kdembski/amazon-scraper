@@ -1,32 +1,44 @@
-import { AmazonPageReader } from "@/sites/amazon/AmazonPageReader";
-import { AmazonService } from "@/sites/amazon/AmazonService";
+import { AmazonPageReader } from "@/sites/amazon/shared/AmazonPageReader";
+import { AmazonService } from "@/sites/amazon/shared/AmazonService";
 import { AmazonAodAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAodAdBuilder";
 import { AmazonAwdAdBuilder } from "@/sites/amazon/pdp/builders/AmazonAwdAdBuilder";
 import { AmazonTwisterAdBuilder } from "@/sites/amazon/pdp/builders/AmazonTwisterAdBuilder";
 import type { AmazonCountryPrice } from "@/sites/amazon/pdp/AmazonCountryPrice";
-import { AmazonAd, AmazonAdBuilder, AmazonCountryOutcome } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdDto } from "@/sites/amazon/pdp/dtos/AmazonAdDtos";
+import type { AmazonCountryOutcome } from "@/sites/amazon/pdp/types/pdp.types";
+import type { AmazonAdBuilderI } from "@/sites/amazon/pdp/interfaces/AmazonAdBuilderI";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import { ItemOutcome } from "@/shared/metrics/metrics.types";
+import type { ItemOutcome } from "@/sites/amazon/shared/types/amazon.types";
 
 type FetchResult =
   | { ok: true; data: string }
   | { ok: false; status?: number };
 
 export class AmazonPdpCountryScraper {
+  private amazonService: AmazonService;
+  private builders: Record<string, AmazonAdBuilderI>;
+  private metricsService: MetricsService;
+  private pageReader: AmazonPageReader;
+
   constructor(
-    private amazonService = AmazonService.getInstance(),
-    private builders: Record<string, AmazonAdBuilder> = {
+    amazonService = AmazonService.getInstance(),
+    builders: Record<string, AmazonAdBuilderI> = {
       aod: new AmazonAodAdBuilder(),
       twister: new AmazonTwisterAdBuilder(),
       awd: new AmazonAwdAdBuilder(),
     },
-    private metricsService = MetricsService.getInstance(),
-    private pageReader = new AmazonPageReader("pdp", "parse_error", metricsService)
-  ) {}
+    metricsService = MetricsService.getInstance(),
+    pageReader = new AmazonPageReader("pdp", "parse_error", metricsService)
+  ) {
+    this.amazonService = amazonService;
+    this.builders = builders;
+    this.metricsService = metricsService;
+    this.pageReader = pageReader;
+  }
 
   async execute(
     price: AmazonCountryPrice,
-    ad: AmazonAd,
+    ad: AmazonAdDto,
     isCancelled: () => boolean
   ): Promise<AmazonCountryOutcome | undefined> {
     const builder = this.builders[price.route!.pdpSource] ?? this.builders.aod;
@@ -54,15 +66,15 @@ export class AmazonPdpCountryScraper {
   }
 
   private async fetch(
-    builder: AmazonAdBuilder,
-    ad: AmazonAd,
+    builder: AmazonAdBuilderI,
+    ad: AmazonAdDto,
     price: AmazonCountryPrice,
     isCancelled: () => boolean
   ): Promise<FetchResult> {
     const { url, referer } = builder.buildUrl(price.country, ad);
 
     try {
-      const data = await this.amazonService.get<string>(url, referer, {
+      const data = await this.amazonService.get(url, referer, {
         proxyType: price.route!.proxyType,
         stopAt: builder.stopAt,
         isCancelled,
@@ -76,7 +88,7 @@ export class AmazonPdpCountryScraper {
   private toOutcome(
     result: FetchResult,
     price: AmazonCountryPrice,
-    builder: AmazonAdBuilder
+    builder: AmazonAdBuilderI
   ): ItemOutcome | undefined {
     if (!result.ok) {
       if (result.status !== 404) return;

@@ -1,11 +1,11 @@
-import { timedOut } from "@/shared/http/abort";
-import type { OnDemandRunner } from "@/shared/interfaces/OnDemandRunner";
+import { timedOut } from "@/shared/http/shared/helpers/abort";
+import type { OnDemandRunnerI } from "@/shared/on-demand/interfaces/OnDemandRunnerI";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
 import type { OnDemandResultSender } from "@/shared/on-demand/OnDemandResultSender";
-import { toOnDemandErrorCode } from "@/shared/on-demand/toOnDemandErrorCode";
-import type { OnDemandRequest } from "@/shared/on-demand/on-demand.types";
+import { toOnDemandErrorCode } from "@/shared/on-demand/helpers/to-on-demand-error-code";
+import type { OnDemandRequestDto } from "@/shared/on-demand/dtos/OnDemandDtos";
 
 export const ON_DEMAND_SEND_MARGIN_MS = 1000;
 export const ON_DEMAND_MAX_ATTEMPTS = 6;
@@ -15,18 +15,28 @@ type Deadline = { passed: boolean };
 // One on-demand request: attempts on new proxies (or direct) until one succeeds, within the deadline
 export class OnDemandRequestScraper {
   inFlight = 0;
+  private runner: OnDemandRunnerI;
+  private resultSender: OnDemandResultSender;
+  private pool: OnDemandProxyPool;
+  private metricsService: MetricsService;
+  private createClient: (proxyUrl?: string) => OnDemandClient;
 
   constructor(
-    private runner: OnDemandRunner,
-    private resultSender: OnDemandResultSender,
-    private pool = OnDemandProxyPool.getInstance(),
-    private metricsService = MetricsService.getInstance(),
-    private createClient = (proxyUrl?: string) => new OnDemandClient(proxyUrl)
+    runner: OnDemandRunnerI,
+    resultSender: OnDemandResultSender,
+    pool = OnDemandProxyPool.getInstance(),
+    metricsService = MetricsService.getInstance(),
+    createClient = (proxyUrl?: string) => new OnDemandClient(proxyUrl)
   ) {
+    this.runner = runner;
+    this.resultSender = resultSender;
+    this.pool = pool;
+    this.metricsService = metricsService;
+    this.createClient = createClient;
     metricsService.gauge("on_demand_in_flight", () => this.inFlight);
   }
 
-  async execute({ id, input, timeoutMs }: OnDemandRequest) {
+  async execute({ id, input, timeoutMs }: OnDemandRequestDto) {
     this.inFlight++;
     const startedAt = Date.now();
     const deadline: Deadline = { passed: false };

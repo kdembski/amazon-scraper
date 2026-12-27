@@ -1,37 +1,47 @@
 import { CronJob } from "cron";
-import _ from "lodash";
 import type net from "node:net";
-import { codedError } from "@/shared/http/abort";
 import type { Http2Endpoint } from "@/shared/http/proxy/Http2Endpoint";
 import { Http2SessionPool } from "@/shared/http/proxy/Http2SessionPool";
 import { ProxyList } from "@/shared/http/proxy/ProxyList";
+import { ProxyPlans } from "@/shared/http/proxy/ProxyPlans";
 import { ProxyRouteSelector } from "@/shared/http/proxy/ProxyRouteSelector";
 import { ProxyTrafficMeter } from "@/shared/http/proxy/ProxyTrafficMeter";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import { tcpPing } from "@/shared/utils/tcpPing";
-import type { ProxyPlan, Route } from "@/shared/http/http.types";
-import type { DirectBlockOutcome } from "@/shared/metrics/metrics.types";
+import { tcpPing } from "@/shared/common/helpers/tcp-ping";
+import type { Route } from "@/shared/http/shared/types/http.types";
+import type { DirectBlockOutcome } from "@/shared/metrics/types/metrics.types";
 
 // IPv6 address of one.one.one.one, reachable only when the server has IPv6
 const IPV6_PING_HOST = "2606:4700:4700::1111";
 
 export class ProxyService {
   private static instance: ProxyService;
-  private plans: ProxyPlan[] = [];
   private urls = new Set<string>();
-  private totalWeight = 0;
   private loading?: Promise<void>;
+  private meter: ProxyTrafficMeter;
+  private pool: Http2SessionPool;
+  private list: ProxyList;
+  private pingIpv6: () => ReturnType<typeof tcpPing>;
+  private routes: ProxyRouteSelector;
+  private plans: ProxyPlans;
 
   private constructor(
-    private meter = new ProxyTrafficMeter(),
-    private pool = new Http2SessionPool((socket, host, route) =>
+    meter = new ProxyTrafficMeter(),
+    pool = new Http2SessionPool((socket, host, route) =>
       meter.track(socket, host, route)
     ),
-    private list = new ProxyList(),
-    private pingIpv6 = () => tcpPing(IPV6_PING_HOST, 443, 2000),
-    private routes = new ProxyRouteSelector(pool),
-    metricsService = MetricsService.getInstance()
+    list = new ProxyList(),
+    pingIpv6 = () => tcpPing(IPV6_PING_HOST, 443, 2000),
+    routes = new ProxyRouteSelector(pool),
+    metricsService = MetricsService.getInstance(),
+    plans = new ProxyPlans()
   ) {
+    this.meter = meter;
+    this.pool = pool;
+    this.list = list;
+    this.pingIpv6 = pingIpv6;
+    this.routes = routes;
+    this.plans = plans;
     metricsService.gauge("open_connections", () => pool.countConnections());
   }
 
@@ -50,7 +60,7 @@ export class ProxyService {
     if (direct) return direct;
 
     const url =
-      this.pool.takeLastFree(host, (url) => this.urls.has(url)) ?? this.getRandomProxy();
+      this.pool.takeLastFree(host, (url) => this.urls.has(url)) ?? this.plans.pick();
 
     return this.pool.get(url);
   }
@@ -67,40 +77,23 @@ export class ProxyService {
     this.meter.track(socket, host, route);
   }
 
-  private getRandomProxy() {
-    const { urls } = this.pickPlan();
-    if (!urls.length) throw codedError("No proxies loaded", "ERR_NO_PROXY");
-
-    return urls[Math.floor(Math.random() * urls.length)];
-  }
-
-  // Plan with a chance proportional to its weight; any plan when all are 0
-  private pickPlan() {
-    let left = Math.random() * this.totalWeight;
-    const plan = this.plans.find((plan) => (left -= plan.weight) < 0);
-    if (plan) return plan;
-
-    return this.plans[Math.floor(Math.random() * this.plans.length)] ?? { urls: [] };
-  }
-
   collectTraffic() {
     return this.meter.collect();
   }
 
   start() {
-    new CronJob("0 0 */1 * * *", () => this.loadProxies()).start();
+    new CronJob("0 0 */1 * * *", () => this.load()).start();
   }
 
-  loadProxies() {
+  load() {
     this.loading ??= Promise.all([this.list.load(), this.pingIpv6()])
       .then(([plans, ipv6]) => {
-        this.plans = plans.filter((plan) => plan.urls.length);
-        this.urls = new Set(this.plans.flatMap((plan) => plan.urls));
-        this.totalWeight = _.sumBy(this.plans, "weight");
+        this.plans.set(plans);
+        this.urls = new Set(this.plans.urls);
         this.pool.retain([...this.urls]);
         this.routes.directFamilies = ipv6 === undefined ? [4] : [4, 6];
         console.log(
-          `Proxies: datacenter ${this.urls.size} (${this.describePlans()}), ` +
+          `Proxies: datacenter ${this.urls.size} (${this.plans.describe()}), ` +
             `direct IPv${this.routes.directFamilies.join("+IPv")}`
         );
       })
@@ -109,14 +102,5 @@ export class ProxyService {
       });
 
     return this.loading;
-  }
-
-  private describePlans() {
-    return this.plans
-      .map((plan) => {
-        const share = this.totalWeight ? plan.weight / this.totalWeight : 0;
-        return `${plan.urls.length} ${Math.round(share * 100)}%`;
-      })
-      .join(", ");
   }
 }

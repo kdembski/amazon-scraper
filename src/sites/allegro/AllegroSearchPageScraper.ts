@@ -1,32 +1,36 @@
-import type { SearchPageScraper } from "@/shared/interfaces/SearchPageScraper";
+import type { SearchPageScraperI } from "@/shared/on-demand/interfaces/SearchPageScraperI";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import type { OnDemandResponseOutcome } from "@/shared/metrics/metrics.types";
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
-import { toSearchQuery } from "@/shared/on-demand/toSearchQuery";
+import { OnDemandPageReporter } from "@/shared/on-demand/OnDemandPageReporter";
+import { toSearchQuery } from "@/sites/shared/helpers/to-search-query";
 import { AllegroBrowser } from "@/sites/allegro/AllegroBrowser";
 import { AllegroSearchParser } from "@/sites/allegro/AllegroSearchParser";
 
 const LISTING_URL = "https://allegro.pl/listing?string=";
 
 // Reads through AllegroBrowser, not the on-demand client: Allegro needs a real browser
-export class AllegroSearchPageScraper implements SearchPageScraper {
+export class AllegroSearchPageScraper implements SearchPageScraperI {
+  private browser: AllegroBrowser;
+  private parser: AllegroSearchParser;
+  private reporter: OnDemandPageReporter;
+
   constructor(
-    private browser = AllegroBrowser.getInstance(),
-    private parser = new AllegroSearchParser(),
-    private metricsService = MetricsService.getInstance()
-  ) {}
+    browser = AllegroBrowser.getInstance(),
+    parser = new AllegroSearchParser(),
+    metricsService = MetricsService.getInstance(),
+    reporter = new OnDemandPageReporter(metricsService)
+  ) {
+    this.browser = browser;
+    this.parser = parser;
+    this.reporter = reporter;
+  }
 
   async search(query: string) {
     // New items only, like the shops on Ceneo and Skąpiec
     const html = await this.getPage(`${LISTING_URL}${toSearchQuery(query)}&stan=nowe`);
-    if (!this.parser.isListing(html)) {
-      this.count("blocked");
-      throw new OnDemandError("blocked");
-    }
+    if (!this.parser.isListing(html)) return this.reporter.fail("blocked");
 
-    const products = this.parser.getProducts(html);
-    this.count(products.length ? "data" : "no_data");
-    return products;
+    return this.reporter.countProducts(this.parser.getProducts(html));
   }
 
   // Every product carries its offer from the listing
@@ -38,12 +42,8 @@ export class AllegroSearchPageScraper implements SearchPageScraper {
     try {
       return await this.browser.getPage(url);
     } catch (e) {
-      if (e instanceof OnDemandError) this.count(e.code === "captcha" ? "captcha" : "blocked");
+      if (e instanceof OnDemandError) this.reporter.countResponse(e.code === "captcha" ? "captcha" : "blocked");
       throw e;
     }
-  }
-
-  private count(outcome: OnDemandResponseOutcome) {
-    this.metricsService.increment("responses", { outcome });
   }
 }

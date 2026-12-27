@@ -1,4 +1,4 @@
-import type { MetricLabels, MetricRow } from "@/shared/metrics/metrics.types";
+import type { MetricLabels, MetricRow } from "@/shared/metrics/types/metrics.types";
 
 export class MetricsService {
   private static instance: MetricsService;
@@ -7,10 +7,11 @@ export class MetricsService {
 
   private constructor() {}
 
-  static getInstance() {
+  public static getInstance(): MetricsService {
     if (!MetricsService.instance) {
       MetricsService.instance = new MetricsService();
     }
+
     return MetricsService.instance;
   }
 

@@ -2,10 +2,13 @@ import { EventEmitter } from "node:events";
 import http2 from "node:http2";
 import type tls from "node:tls";
 import _ from "lodash";
-import { raceAbort, timedOut } from "@/shared/http/abort";
-import { FingerprintGenerator } from "@/shared/http/FingerprintGenerator";
-import type { Fingerprint, Route, ShopResponse, StreamWindows } from "@/shared/http/http.types";
+import { raceAbort, timedOut } from "@/shared/http/shared/helpers/abort";
+import { FingerprintGenerator } from "@/shared/http/shared/FingerprintGenerator";
+import type { Fingerprint, Route, ShopResponse, StreamWindows } from "@/shared/http/shared/types/http.types";
+import { LOCAL_WINDOW_SIZE, SESSION_IDLE_MS } from "@/shared/http/proxy/http2.constants";
 import { Http2StreamSender } from "@/shared/http/proxy/Http2StreamSender";
+
+const CONNECT_TIMEOUT_MS = 20 * 1000;
 
 type Session = {
   fingerprint: Fingerprint;
@@ -20,21 +23,39 @@ type Session = {
 export class Http2Endpoint extends EventEmitter {
   private sessions = new Map<string, Session[]>();
   private sender = new Http2StreamSender();
+  route: Route;
+  private connect: (
+    host: string,
+    fingerprint: Fingerprint,
+    signal: AbortSignal
+  ) => Promise<tls.TLSSocket>;
+  private maxStreams: number;
+  private windows?: StreamWindows;
+  private fingerprints: FingerprintGenerator;
+  private idleTimeout: number;
+  private maxAge: number;
 
   constructor(
-    public route: Route,
-    private connect: (
+    route: Route,
+    connect: (
       host: string,
       fingerprint: Fingerprint,
       signal: AbortSignal
     ) => Promise<tls.TLSSocket>,
-    private maxStreams: number,
-    private windows?: StreamWindows,
-    private fingerprints = new FingerprintGenerator(),
-    private idleTimeout = 15 * 1000,
-    private maxAge = 10 * 60 * 1000
+    maxStreams: number,
+    windows?: StreamWindows,
+    fingerprints = new FingerprintGenerator(),
+    idleTimeout = SESSION_IDLE_MS,
+    maxAge = 10 * 60 * 1000
   ) {
     super();
+    this.route = route;
+    this.connect = connect;
+    this.maxStreams = maxStreams;
+    this.windows = windows;
+    this.fingerprints = fingerprints;
+    this.idleTimeout = idleTimeout;
+    this.maxAge = maxAge;
   }
 
   async request(
@@ -107,8 +128,7 @@ export class Http2Endpoint extends EventEmitter {
     return this.list(host).find(
       (session) =>
         this.isFresh(session) &&
-        !session.client?.closed &&
-        !session.client?.destroyed &&
+        !this.isClosed(session) &&
         session.streams < this.capacity(session)
     );
   }
@@ -124,7 +144,11 @@ export class Http2Endpoint extends EventEmitter {
   }
 
   private isUsable(session: Session) {
-    return !!session.client && !session.client.closed && !session.client.destroyed;
+    return !!session.client && !this.isClosed(session);
+  }
+
+  private isClosed({ client }: Session) {
+    return !!client && (client.closed || client.destroyed);
   }
 
   private open(host: string) {
@@ -147,7 +171,7 @@ export class Http2Endpoint extends EventEmitter {
   }
 
   private async establish(host: string, fingerprint: Fingerprint, aborted: AbortSignal) {
-    const signal = AbortSignal.any([AbortSignal.timeout(20_000), aborted]);
+    const signal = AbortSignal.any([AbortSignal.timeout(CONNECT_TIMEOUT_MS), aborted]);
     const socket = await this.connect(host, fingerprint, signal);
 
     if (aborted.aborted) {
@@ -164,7 +188,7 @@ export class Http2Endpoint extends EventEmitter {
   }
 
   private attach(host: string, session: Session, client: http2.ClientHttp2Session) {
-    client.once("connect", () => client.setLocalWindowSize(15663105));
+    client.once("connect", () => client.setLocalWindowSize(LOCAL_WINDOW_SIZE));
     client.on("error", () => this.remove(host, session));
     client.on("goaway", (code: number) => {
       if (code !== http2.constants.NGHTTP2_NO_ERROR) console.warn(`HTTP/2 GOAWAY ${host} code ${code}`);

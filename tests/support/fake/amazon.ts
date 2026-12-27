@@ -47,10 +47,13 @@ export class FakeAmazon {
   private site!: http2.Http2SecureServer;
   private sockets = new Set<Socket>();
   private port = 0;
+  private host: string;
 
   // host is how the scraper reaches this machine (host.docker.internal
   // from a container)
-  constructor(private host = "127.0.0.1") {}
+  constructor(host = "127.0.0.1") {
+    this.host = host;
+  }
 
   async start() {
     this.site = http2.createSecureServer(

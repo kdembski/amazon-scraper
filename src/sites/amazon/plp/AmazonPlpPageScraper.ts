@@ -4,7 +4,7 @@ import { AmazonPlpCrawl } from "@/sites/amazon/plp/AmazonPlpCrawl";
 import { AmazonPlpPageFetcher } from "@/sites/amazon/plp/AmazonPlpPageFetcher";
 import { AmazonPriceRange } from "@/sites/amazon/plp/AmazonPriceRange";
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import { ItemOutcome } from "@/shared/metrics/metrics.types";
+import type { ItemOutcome } from "@/sites/amazon/shared/types/amazon.types";
 
 // Amazon shows at most this many pages of a search, a range with as many is cut off
 const MAX_PAGES = 400;
@@ -33,12 +33,19 @@ const SEEDS = [
 
 export class AmazonPlpPageScraper {
   private lastPages = new Map<string, number>();
+  private fetcher: AmazonPlpPageFetcher;
+  private builder: AmazonPlpBuilder;
+  private metricsService: MetricsService;
 
   constructor(
-    private fetcher = new AmazonPlpPageFetcher(),
-    private builder = new AmazonPlpBuilder(),
-    private metricsService = MetricsService.getInstance()
-  ) {}
+    fetcher = new AmazonPlpPageFetcher(),
+    builder = new AmazonPlpBuilder(),
+    metricsService = MetricsService.getInstance()
+  ) {
+    this.fetcher = fetcher;
+    this.builder = builder;
+    this.metricsService = metricsService;
+  }
 
   async execute(crawl: AmazonPlpCrawl) {
     await Promise.all(SEEDS.map((range) => this.scrapeRange(crawl, range)));
@@ -90,12 +97,12 @@ export class AmazonPlpPageScraper {
     const url = `pl/s?i=${crawl.category}&rh=${range.toFilter()}&s=date-desc-rank${page}`;
     const referer = `pl/b?node=${Math.floor(Math.random() * 100000000000)}`;
 
-    const result = await this.fetcher.fetch(
+    const result = await this.fetcher.fetch({
       url,
       referer,
-      (document) => this.builder.build(document, crawl.category),
-      this.builder.stopAt
-    );
+      build: (document) => this.builder.build(document, crawl.category),
+      stopAt: this.builder.stopAt,
+    });
     if (!result.page) {
       this.countItem("given_up", result.failed);
       return;

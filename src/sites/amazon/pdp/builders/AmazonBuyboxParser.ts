@@ -1,8 +1,8 @@
 import type { Element } from "domhandler";
 import _ from "lodash";
-import type { AmazonAdBuildResult } from "@/sites/amazon/types/amazon.types";
+import type { AmazonAdBuildResult } from "@/sites/amazon/pdp/types/pdp.types";
 import { AmazonPriceParser } from "@/sites/amazon/pdp/builders/AmazonPriceParser";
-import { find, findAll, text } from "@/shared/utils/html";
+import { find, findAll, text } from "@/sites/shared/helpers/html";
 
 const SUBSCRIPTION_ROWS = ["snsAccordionRowMiddle", "subscriptionPrice"];
 const CART_PRICE = "input[name='items[0.base][customerVisiblePrice][amount]']";
@@ -15,7 +15,11 @@ const KEEP_WHOLE = ["priceNotAvailable", ...SUBSCRIPTION_ROWS];
 
 // Product page buy box (twister fragment, gp/aw/d)
 export class AmazonBuyboxParser {
-  constructor(private priceParser = new AmazonPriceParser()) {}
+  private priceParser: AmazonPriceParser;
+
+  constructor(priceParser = new AmazonPriceParser()) {
+    this.priceParser = priceParser;
+  }
 
   // Cuts the middle of the buy box html (delivery, quantity, cart buttons)
   // between the price and the offer rows with the shipper

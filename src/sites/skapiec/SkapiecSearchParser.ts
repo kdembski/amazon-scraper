@@ -1,7 +1,8 @@
 import { textContent } from "domutils";
 import { parseDocument } from "htmlparser2";
-import { findAll, text } from "@/shared/utils/html";
-import type { FoundProduct } from "@/shared/on-demand/on-demand.types";
+import { getJsonNodes } from "@/sites/shared/helpers/get-json-nodes";
+import type { FoundProduct } from "@/shared/on-demand/types/on-demand.types";
+import { toProductDetails } from "@/sites/shared/helpers/to-product-details";
 
 type JsonLdNode = {
   "@type"?: string;
@@ -29,22 +30,7 @@ export class SkapiecSearchParser {
   }
 
   private getNodes(html: string) {
-    const nodes: JsonLdNode[] = [];
-    const collect = (value: unknown) => {
-      if (typeof value !== "object" || value === null) return;
-
-      nodes.push(value as JsonLdNode);
-      Object.values(value).forEach(collect);
-    };
-
-    for (const script of findAll('script[type="application/ld+json"]', parseDocument(html))) {
-      try {
-        collect(JSON.parse(text(script) ?? ""));
-      } catch {
-        continue;
-      }
-    }
-    return nodes;
+    return getJsonNodes<JsonLdNode>(html, 'script[type="application/ld+json"]');
   }
 
   private getProduct({ name, url, image, offers, aggregateRating }: JsonLdNode): FoundProduct | undefined {
@@ -53,12 +39,11 @@ export class SkapiecSearchParser {
     const product: FoundProduct = { name: textContent(parseDocument(name)), url };
     if (typeof image === "string") product.image = image.replace(/^http:/, "https:");
 
-    const average = Number(aggregateRating?.ratingValue);
-    const count = Number(aggregateRating?.ratingCount);
-    if (average > 0 && count > 0) product.rating = { average, count };
-
-    const offerCount = Number(offers.offerCount);
-    if (offerCount > 0) product.offerCount = offerCount;
-    return product;
+    const details = toProductDetails({
+      average: Number(aggregateRating?.ratingValue),
+      count: Number(aggregateRating?.ratingCount),
+      offerCount: Number(offers.offerCount),
+    });
+    return { ...product, ...details };
   }
 }
