@@ -78,9 +78,8 @@ export class AmazonCountryPrice {
     this.deleted = outcome === "deleted";
   }
 
-  toPdpPrice(adId: number): AmazonPdpPrice {
+  toPdpPrice(): AmazonPdpPrice {
     return {
-      adId,
       countryId: this.country.countryId,
       value: this.value,
       shippedByAmazon: this.shippedByAmazon,

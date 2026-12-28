@@ -56,8 +56,8 @@ export class AmazonPdpScraper implements SiteScraperI {
 
     try {
       const countries = await this.countryService.get();
-      const ads = await this.apiService.get<AmazonAdDto[]>(
-        `amazon/ads/scrap?batchSize=${missing}`
+      const ads = await this.apiService.send<AmazonAdDto[]>(
+        `amazon/ads/claim?batchSize=${missing}`
       );
       this.metricsService.increment("batch_load", { outcome: ads.length ? "ok" : "empty" });
       ads.forEach((ad) => this.adScraper.execute(ad, countries));

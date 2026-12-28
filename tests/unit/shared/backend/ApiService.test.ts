@@ -53,8 +53,8 @@ describe("ApiService", () => {
       const service = setup();
       client.get.mockResolvedValue({ data: { ok: true } });
 
-      await expect(service.get("amazon/ads/scrap")).resolves.toEqual({ ok: true });
-      expect(client.get).toHaveBeenCalledWith("amazon/ads/scrap", {});
+      await expect(service.get("amazon/countries/scraped")).resolves.toEqual({ ok: true });
+      expect(client.get).toHaveBeenCalledWith("amazon/countries/scraped", {});
     });
 
     it("passes the request config to axios", async () => {
@@ -70,7 +70,7 @@ describe("ApiService", () => {
       const service = setup();
       client.get.mockRejectedValue(new Error("down"));
 
-      await expect(service.get("amazon/ads/scrap")).rejects.toThrow("down");
+      await expect(service.get("amazon/countries/scraped")).rejects.toThrow("down");
     });
   });
 

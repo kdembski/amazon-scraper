@@ -32,6 +32,6 @@ export class AmazonCountryService {
   }
 
   async load() {
-    this.countries = await this.apiService.get<AmazonCountryDto[]>("amazon/countries/scrap");
+    this.countries = await this.apiService.get<AmazonCountryDto[]>("amazon/countries/scraped");
   }
 }

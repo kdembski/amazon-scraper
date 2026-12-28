@@ -35,41 +35,41 @@ describe("AmazonPlpScraper", () => {
 
   it("scrapes the next category right after the previous one finishes", async () => {
     const { api, pageExecute, finishers, scraper } = setup();
-    api.get.mockResolvedValue(electronics);
+    api.send.mockResolvedValue(electronics);
 
     scraper.execute();
     await flush();
 
-    expect(api.get).toHaveBeenCalledWith("amazon/ads/categories/scrap");
+    expect(api.send).toHaveBeenCalledWith("amazon/ads/categories/claim");
     expect(pageExecute).toHaveBeenCalledWith(expect.objectContaining({ category: "electronics" }));
-    expect(api.get).toHaveBeenCalledTimes(1);
+    expect(api.send).toHaveBeenCalledTimes(1);
 
     finishers[0]();
     await flush();
 
-    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(api.send).toHaveBeenCalledTimes(2);
     expect(pageExecute).toHaveBeenCalledTimes(2);
   });
 
   it("asks for the category again a minute after loading fails", async () => {
     const { api, pageExecute, scraper } = setup();
-    api.get.mockRejectedValueOnce(new Error("down")).mockResolvedValue(electronics);
+    api.send.mockRejectedValueOnce(new Error("down")).mockResolvedValue(electronics);
 
     scraper.execute();
     await flush();
-    expect(api.get).toHaveBeenCalledTimes(1);
+    expect(api.send).toHaveBeenCalledTimes(1);
 
     await vi.advanceTimersByTimeAsync(59 * 1000);
-    expect(api.get).toHaveBeenCalledTimes(1);
+    expect(api.send).toHaveBeenCalledTimes(1);
 
     await vi.advanceTimersByTimeAsync(1000);
-    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(api.send).toHaveBeenCalledTimes(2);
     expect(pageExecute).toHaveBeenCalledWith(expect.objectContaining({ category: "electronics" }));
   });
 
   it("asks for the category again a minute after scraping it fails", async () => {
     const { api, pageExecute, scraper } = setup();
-    api.get.mockResolvedValue(electronics);
+    api.send.mockResolvedValue(electronics);
     pageExecute.mockRejectedValueOnce(new Error("down"));
 
     scraper.execute();

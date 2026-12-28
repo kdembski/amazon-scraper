@@ -38,9 +38,9 @@ export class AmazonAdPrices {
     return this.prices.filter((price) => !price.complete && price.route?.priority === priority);
   }
 
-  toResult(adId: number) {
+  toResult() {
     return {
-      prices: this.withPrice.map((price) => price.toPdpPrice(adId)),
+      prices: this.withPrice.map((price) => price.toPdpPrice()),
       missingRouteIds: this.prices.flatMap((price) => price.missingRouteIds),
     };
   }

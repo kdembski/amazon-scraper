@@ -27,7 +27,7 @@ describe("live Allegro search", () => {
     scraper = await spawnScraper(
       ["-s", "allegro", "-t", "search"],
       ({ backend }) =>
-        backend.onSequence("GET", "allegro/search/scrap", [
+        backend.onSequence("POST", "allegro/search/claim", [
           { body: [{ id: "r1", input: { query: "bosch wiertarka" } }] },
           { body: [] },
         ]),

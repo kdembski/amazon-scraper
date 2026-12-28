@@ -21,8 +21,8 @@ describe("PDP process", () => {
     scraper = await spawnScraper([], ({ backend, amazon }) => {
       backend.on("GET", "scrapers/e2e/config", { concurrency: 5, rps: 0, batchSize: 10 });
       backend
-        .on("GET", "amazon/countries/scrap", countries)
-        .onSequence("GET", "amazon/ads/scrap", [{ body: [ad] }, { body: [] }]);
+        .on("GET", "amazon/countries/scraped", countries)
+        .onSequence("POST", "amazon/ads/claim", [{ body: [ad] }, { body: [] }]);
       amazon.respondPerCountry({
         de: [aodPage({ price: "24,99", shipsFrom: "Amazon" })],
         fr: [aodPage({ price: "25,49", shipsFrom: "Amazon.fr" })],
@@ -33,8 +33,8 @@ describe("PDP process", () => {
 
     expect(sent.body).toEqual({
       prices: [
-        { adId: 7, countryId: 1, value: 24.99, shippedByAmazon: true },
-        { adId: 7, countryId: 2, value: 25.49, shippedByAmazon: true },
+        { countryId: 1, value: 24.99, shippedByAmazon: true },
+        { countryId: 2, value: 25.49, shippedByAmazon: true },
       ],
     });
     expect(scraper.amazon.rejectedTunnels).toBe(0);
@@ -43,8 +43,8 @@ describe("PDP process", () => {
   it("deletes an ad that no longer exists", async () => {
     scraper = await spawnScraper([], ({ backend, amazon }) => {
       backend
-        .on("GET", "amazon/countries/scrap", countries)
-        .onSequence("GET", "amazon/ads/scrap", [{ body: [ad] }, { body: [] }]);
+        .on("GET", "amazon/countries/scraped", countries)
+        .onSequence("POST", "amazon/ads/claim", [{ body: [ad] }, { body: [] }]);
       amazon.respond(() => ({ status: 404 }));
     });
 
@@ -55,8 +55,8 @@ describe("PDP process", () => {
   it("keeps running and loads the batch again after the backend fails", async () => {
     scraper = await spawnScraper([], ({ backend, amazon }) => {
       backend
-        .on("GET", "amazon/countries/scrap", countries)
-        .onSequence("GET", "amazon/ads/scrap", [
+        .on("GET", "amazon/countries/scraped", countries)
+        .onSequence("POST", "amazon/ads/claim", [
           { status: 500 },
           { body: [ad] },
           { body: [] },

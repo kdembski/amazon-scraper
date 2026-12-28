@@ -31,7 +31,6 @@ const offers = {
 };
 
 const price = (countryId: number, value: number, shipper: string) => ({
-  adId: ad.id,
   countryId,
   value,
   shippedByAmazon: shipper === "Amazon",
@@ -43,8 +42,8 @@ describe("PDP", () => {
   beforeEach(async () => {
     world = await startWorld();
     world.backend
-      .on("GET", "amazon/countries/scrap", countries)
-      .onSequence("GET", "amazon/ads/scrap", [{ body: [ad] }, { body: [] }]);
+      .on("GET", "amazon/countries/scraped", countries)
+      .onSequence("POST", "amazon/ads/claim", [{ body: [ad] }, { body: [] }]);
   });
 
   afterEach(() => stopWorld(world));
@@ -62,7 +61,7 @@ describe("PDP", () => {
     const sent = await world.backend.waitForPrices(7);
 
     expect(sent.headers.authorization).toBe("Bearer it-token");
-    expect(world.backend.find("GET", "amazon/ads/scrap")[0].query.get("batchSize")).toBe("10");
+    expect(world.backend.find("POST", "amazon/ads/claim")[0].query.get("batchSize")).toBe("10");
     expect(sent.body).toEqual({
       prices: [
         price(1, 24.99, "Amazon"),
@@ -92,7 +91,7 @@ describe("PDP", () => {
 
 
   it("scrapes twister countries and leaves out one with a 404", async () => {
-    world.backend.on("GET", "amazon/countries/scrap", [
+    world.backend.on("GET", "amazon/countries/scraped", [
       buildAmazonCountry({ countryId: 1, tld: "de", pdpSource: "twister" }),
       buildAmazonCountry({ countryId: 2, tld: "fr", pdpSource: "twister" }),
       buildAmazonCountry({ countryId: 3, tld: "it" }),
@@ -124,7 +123,7 @@ describe("PDP", () => {
   });
 
   it("skips the routes the backend remembers the ASIN missing in", async () => {
-    world.backend.onSequence("GET", "amazon/ads/scrap", [
+    world.backend.onSequence("POST", "amazon/ads/claim", [
       { body: [{ ...ad, skipRouteIds: [2] }] },
       { body: [] },
     ]);
@@ -140,7 +139,7 @@ describe("PDP", () => {
   });
 
   it("reports the routes with a final 404 as missing", async () => {
-    world.backend.on("GET", "amazon/countries/scrap", [
+    world.backend.on("GET", "amazon/countries/scraped", [
       buildAmazonCountry({ countryId: 1, tld: "de" }),
       buildAmazonCountry({ countryId: 2, tld: "fr", active: false }),
       buildAmazonCountry({ countryId: 3, tld: "it", pdpSource: "twister" }),
@@ -157,7 +156,7 @@ describe("PDP", () => {
   });
 
   it("falls back to the gp/aw/d route after a 404 on the twister route", async () => {
-    world.backend.on("GET", "amazon/countries/scrap", [
+    world.backend.on("GET", "amazon/countries/scraped", [
       buildAmazonCountry({ countryId: 1, tld: "de" }),
       buildAmazonCountry({
         countryId: 2,
@@ -187,7 +186,7 @@ describe("PDP", () => {
   });
 
   it("falls back to the twister route after the final 404 on the AOD route", async () => {
-    world.backend.on("GET", "amazon/countries/scrap", [
+    world.backend.on("GET", "amazon/countries/scraped", [
       buildAmazonCountry({ countryId: 1, tld: "de" }),
       buildAmazonCountry({
         countryId: 2,
@@ -279,7 +278,7 @@ describe("PDP", () => {
   });
 
   it("leaves out a country where the product does not exist", async () => {
-    world.backend.on("GET", "amazon/countries/scrap", [
+    world.backend.on("GET", "amazon/countries/scraped", [
       ...countries,
       buildAmazonCountry({ countryId: 4, tld: "es" }),
     ]);
@@ -307,7 +306,7 @@ describe("PDP", () => {
   });
 
   it("deletes the ad when every active country is gone", async () => {
-    world.backend.on("GET", "amazon/countries/scrap", [
+    world.backend.on("GET", "amazon/countries/scraped", [
       buildAmazonCountry({ countryId: 1, tld: "de" }),
       buildAmazonCountry({ countryId: 2, tld: "fr", active: false }),
     ]);
@@ -323,7 +322,7 @@ describe("PDP", () => {
 
   it("loads the next batch on a later tick", async () => {
     const next = buildAd({ id: 8, asin: "B0NEXTASIN" });
-    world.backend.onSequence("GET", "amazon/ads/scrap", [
+    world.backend.onSequence("POST", "amazon/ads/claim", [
       { body: [ad] },
       { body: [next] },
       { body: [] },
@@ -338,11 +337,11 @@ describe("PDP", () => {
     const sent = await world.backend.waitForPrices(8);
 
     expect(sent.body.prices.map((p: any) => p.value)).toEqual([9.99, 9.99, 9.99]);
-    expect(world.backend.find("GET", "amazon/countries/scrap")).toHaveLength(1);
+    expect(world.backend.find("GET", "amazon/countries/scraped")).toHaveLength(1);
   });
 
   it("loads the batch again after the backend fails", async () => {
-    world.backend.onSequence("GET", "amazon/ads/scrap", [
+    world.backend.onSequence("POST", "amazon/ads/claim", [
       { status: 500 },
       { body: [ad] },
       { body: [] },
@@ -358,7 +357,7 @@ describe("PDP", () => {
 
   it("keeps at most concurrency requests in flight", async () => {
     world.backend.on("GET", "scrapers/it/config", { concurrency: 2, rps: 0, batchSize: 10 });
-    world.backend.on("GET", "amazon/countries/scrap", sixCountries);
+    world.backend.on("GET", "amazon/countries/scraped", sixCountries);
     world.amazon.respond(() => ({ body: aodPage({ price: "1,00" }), delay: 100 }));
     scrape();
 
@@ -370,7 +369,7 @@ describe("PDP", () => {
 
   it("sends the prices once 5 countries have one and drops the queued requests", async () => {
     world.backend.on("GET", "scrapers/it/config", { concurrency: 1, rps: 0, batchSize: 10 });
-    world.backend.on("GET", "amazon/countries/scrap", sixCountries);
+    world.backend.on("GET", "amazon/countries/scraped", sixCountries);
     world.amazon.respond(() => aodPage({ price: "1,00" }));
     scrape();
 
@@ -385,7 +384,7 @@ describe("PDP", () => {
     world.backend.on("GET", "scrapers/it/config", { concurrency: 1, rps: 0, batchSize: 10 });
     world.backend.on(
       "GET",
-      "amazon/countries/scrap",
+      "amazon/countries/scraped",
       sixCountries.map((country, i) => ({
         ...country,
         routes: country.routes.map((route) => ({ ...route, priority: i < 3 ? 0 : 1 })),
@@ -410,7 +409,7 @@ describe("PDP", () => {
 
   it("starts at most rps requests per second", async () => {
     world.backend.on("GET", "scrapers/it/config", { concurrency: 10, rps: 2, batchSize: 10 });
-    world.backend.on("GET", "amazon/countries/scrap", sixCountries);
+    world.backend.on("GET", "amazon/countries/scraped", sixCountries);
     world.amazon.respond(() => aodPage());
     scrape();
 

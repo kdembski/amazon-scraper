@@ -37,7 +37,7 @@ describe("PLP", () => {
 
   // The category is scraped once, asking for the next one fails
   const serveCategory = (scrapedAt: string | null = null) =>
-    world.backend.onSequence("GET", "amazon/ads/categories/scrap", [
+    world.backend.onSequence("POST", "amazon/ads/categories/claim", [
       { body: category(scrapedAt) },
       { status: 500 },
     ]);
@@ -199,7 +199,7 @@ describe("PLP", () => {
   });
 
   it("scrapes the next category once the previous one is done", async () => {
-    world.backend.onSequence("GET", "amazon/ads/categories/scrap", [
+    world.backend.onSequence("POST", "amazon/ads/categories/claim", [
       { body: category() },
       { body: { id: 2, name: "toys", scrapedAt: null } },
       { status: 500 },
@@ -214,7 +214,7 @@ describe("PLP", () => {
     const electronics = searches().filter(({ url }) => url.includes("i=electronics"));
     expect(toys).toHaveLength(PRICE_RANGES);
     expect(_.max(electronics.map(({ at }) => at))).toBeLessThanOrEqual(_.min(toys.map(({ at }) => at))!);
-    expect(world.backend.find("GET", "amazon/ads/categories/scrap")).toHaveLength(3);
+    expect(world.backend.find("POST", "amazon/ads/categories/claim")).toHaveLength(3);
   });
 
   it("reports metrics every minute", async () => {

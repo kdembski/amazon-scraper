@@ -38,7 +38,7 @@ describe("On-demand", () => {
   });
 
   const serve = (path: string, input: unknown) =>
-    world.backend.onSequence("GET", `${path}/scrap`, [{ body: [{ id: "r1", input }] }, { body: [] }]);
+    world.backend.onSequence("POST", `${path}/claim`, [{ body: [{ id: "r1", input }] }, { body: [] }]);
 
   const run = async (site: string, type: string) => {
     const { scraper } = await bootScraper(["-s", site, "-t", type]);

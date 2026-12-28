@@ -85,23 +85,23 @@ describe("AmazonAdPrices", () => {
     it("holds prices of countries that have a value", () => {
       const prices = pricesOf(at(1, { value: 19.99, shippedByAmazon: true }), at(2), at(3, { value: 21.5 }));
 
-      expect(prices.toResult(7)).toEqual({
+      expect(prices.toResult()).toEqual({
         prices: [
-          { adId: 7, countryId: 1, value: 19.99, shippedByAmazon: true },
-          { adId: 7, countryId: 3, value: 21.5, shippedByAmazon: false },
+          { countryId: 1, value: 19.99, shippedByAmazon: true },
+          { countryId: 3, value: 21.5, shippedByAmazon: false },
         ],
         missingRouteIds: [],
       });
     });
 
     it("is empty when no country has a price", () => {
-      expect(pricesOf(at(1), at(2)).toResult(7)).toEqual({ prices: [], missingRouteIds: [] });
+      expect(pricesOf(at(1), at(2)).toResult()).toEqual({ prices: [], missingRouteIds: [] });
     });
 
     it("holds the routes the ad is missing in", () => {
       const prices = pricesOf(at(1, { missingRouteIds: [10, 11] }), at(2), at(3, { missingRouteIds: [30] }));
 
-      expect(prices.toResult(7).missingRouteIds).toEqual([10, 11, 30]);
+      expect(prices.toResult().missingRouteIds).toEqual([10, 11, 30]);
     });
   });
 });
