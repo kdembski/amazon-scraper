@@ -37,10 +37,6 @@ describe("AmazonPdpScraper", () => {
   const countries = [buildAmazonCountry({ countryId: 1 }), buildAmazonCountry({ countryId: 2 })];
   const ads = [buildAd({ id: 1 }), buildAd({ id: 2 })];
 
-  it("is the amazon site", () => {
-    expect(setup().scraper.site).toBe("amazon");
-  });
-
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-01-15T12:00:00Z"));

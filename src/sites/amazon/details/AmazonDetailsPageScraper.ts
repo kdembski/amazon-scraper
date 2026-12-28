@@ -1,11 +1,10 @@
 import type { Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
 import { HttpStatusError } from "@/shared/http/shared/HttpStatusError";
+import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import type { OnDemandRunnerI } from "@/shared/on-demand/interfaces/OnDemandRunnerI";
-import { MetricsService } from "@/shared/metrics/MetricsService";
 import { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { OnDemandPageReporter } from "@/shared/on-demand/OnDemandPageReporter";
-import { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
 import { find, findAll } from "@/sites/shared/helpers/html";
 import { AmazonCaptchaDetector } from "@/sites/amazon/shared/AmazonCaptchaDetector";
 import { AmazonDetailsBuilder } from "@/sites/amazon/details/AmazonDetailsBuilder";
@@ -26,16 +25,15 @@ export class AmazonDetailsPageScraper implements OnDemandRunnerI {
   private parser: AmazonDetailsParser;
   private builder: AmazonDetailsBuilder;
   private captchaDetector: AmazonCaptchaDetector;
-  private createClient: () => OnDemandClient;
+  private createClient: (signal?: AbortSignal) => OnDemandClient;
   private reporter: OnDemandPageReporter;
 
   constructor(
     parser = new AmazonDetailsParser(),
     builder = new AmazonDetailsBuilder(),
     captchaDetector = new AmazonCaptchaDetector(),
-    metricsService = MetricsService.getInstance(),
-    createClient = () => new OnDemandClient(OnDemandProxyPool.getInstance().getUrl(true)),
-    reporter = new OnDemandPageReporter(metricsService)
+    reporter = new OnDemandPageReporter(),
+    createClient = (signal?: AbortSignal) => new OnDemandClient(ProxyService.getInstance().getProxyUrl(true), signal)
   ) {
     this.parser = parser;
     this.builder = builder;
@@ -60,7 +58,7 @@ export class AmazonDetailsPageScraper implements OnDemandRunnerI {
 
     for (let fetch = 1; fetch <= MAX_PAGE_FETCHES; fetch++) {
       try {
-        const page = await this.getProductPage(url, origin, fetch === 1 ? client : this.createClient());
+        const page = await this.getProductPage(url, origin, fetch === 1 ? client : this.createClient(client.signal));
         if (!page || this.parser.hasFacts(page)) return page;
 
         fullest = this.size(page) > this.size(fullest) ? page : fullest;

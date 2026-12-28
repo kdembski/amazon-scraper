@@ -1,15 +1,17 @@
 import { randomUUID } from "crypto";
+import _ from "lodash";
 import { ApiService } from "@/shared/backend/ApiService";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import type { RequestOutcome } from "@/shared/metrics/types/metrics.types";
 import { toRequestOutcome } from "@/shared/metrics/helpers/to-request-outcome";
 import { RetryBackoff } from "@/shared/common/utils/RetryBackoff";
+import { Shutdown } from "@/shared/common/utils/Shutdown";
 
 // Buffers items for one backend path and posts them together
 export class BatchSender<T> {
   private buffer: T[] = [];
   private timer?: ReturnType<typeof setTimeout>;
-  private flushing = false;
+  private flushing?: Promise<void>;
   private path: string;
   private toBody: (items: T[]) => unknown;
   private maxSize: number;
@@ -23,7 +25,8 @@ export class BatchSender<T> {
     maxSize: number,
     flushInterval = 5000,
     apiService = ApiService.getInstance(),
-    metricsService = MetricsService.getInstance()
+    metricsService = MetricsService.getInstance(),
+    shutdown = Shutdown.getInstance()
   ) {
     this.path = path;
     this.toBody = toBody;
@@ -32,6 +35,7 @@ export class BatchSender<T> {
     this.apiService = apiService;
     this.metricsService = metricsService;
     metricsService.gauge("backend_buffer", () => this.buffer.length);
+    shutdown.add(() => this.drain());
   }
 
   add(item: T) {
@@ -41,6 +45,12 @@ export class BatchSender<T> {
       return;
     }
     this.arm();
+  }
+
+  // Sends all that is buffered now and waits for the batch already on its way
+  private async drain() {
+    const batches = _.chunk(this.buffer.splice(0), this.maxSize);
+    await Promise.all([this.flushing, ...batches.map((items) => this.send(items))]);
   }
 
   private arm() {
@@ -53,10 +63,9 @@ export class BatchSender<T> {
     this.timer = undefined;
     if (this.flushing || !this.buffer.length) return;
 
-    this.flushing = true;
-    const items = this.buffer.splice(0, this.maxSize);
-    await this.send(items);
-    this.flushing = false;
+    this.flushing = this.send(this.buffer.splice(0, this.maxSize));
+    await this.flushing;
+    this.flushing = undefined;
 
     if (this.buffer.length >= this.maxSize) {
       this.flush();

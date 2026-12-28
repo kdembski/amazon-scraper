@@ -1,6 +1,5 @@
 import { MetricsService } from "@/shared/metrics/MetricsService";
-import type { OnDemandResponseOutcome, UnlockOutcome } from "@/shared/metrics/types/metrics.types";
-import type { FoundProduct } from "@/shared/on-demand/types/on-demand.types";
+import type { FoundProduct, OnDemandResponseOutcome, UnlockOutcome } from "@/shared/on-demand/types/on-demand.types";
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
 
 // Counts the pages and unlock attempts of an on-demand site

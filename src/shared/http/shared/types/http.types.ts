@@ -22,6 +22,9 @@ export type IpFamily = 4 | 6;
 // How a shop connection goes out: through a proxy or directly over IPv4 / IPv6
 export type Route = "proxy" | `direct${IpFamily}`;
 
+// Why a direct family gets blocked for a host: 403 / 429, 503 / captcha
+export type DirectBlockOutcome = "blocked" | "throttled";
+
 export type OnConnect = (socket: net.Socket, host: string, route: Route) => void;
 
 export type Traffic = {

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { MetricsService } from "@/shared/metrics/MetricsService";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
+import { OnDemandPageReporter } from "@/shared/on-demand/OnDemandPageReporter";
 import { toSearchQuery } from "@/sites/shared/helpers/to-search-query";
 import { CeneoSearchParser } from "@/sites/ceneo/CeneoSearchParser";
 import { ComparisonSearchPageScraper } from "@/sites/shared/ComparisonSearchPageScraper";
@@ -9,14 +9,15 @@ import { ShopOfferParser } from "@/sites/shared/ShopOfferParser";
 const BASE_URL = "https://www.ceneo.pl/";
 const UNLOCK_URL = "https://www.ceneo.pl/Generate/F";
 
+// Lower case, to replace the same headers of the fingerprint
 const UNLOCK_HEADERS = {
-  Accept: "*/*",
-  "X-Requested-With": "XMLHttpRequest",
-  Origin: "https://www.ceneo.pl",
-  Referer: BASE_URL,
-  "Sec-Fetch-Dest": "empty",
-  "Sec-Fetch-Mode": "cors",
-  "Sec-Fetch-Site": "same-origin",
+  accept: "*/*",
+  "x-requested-with": "XMLHttpRequest",
+  origin: "https://www.ceneo.pl",
+  referer: BASE_URL,
+  "sec-fetch-dest": "empty",
+  "sec-fetch-mode": "cors",
+  "sec-fetch-site": "same-origin",
 };
 
 // Ceneo answers an unknown IP with a block page whose script posts a browser hash to /Generate/F;
@@ -27,7 +28,7 @@ export class CeneoSearchPageScraper extends ComparisonSearchPageScraper {
 
   constructor(
     parser = new CeneoSearchParser(),
-    metricsService = MetricsService.getInstance(),
+    reporter = new OnDemandPageReporter(),
     randomHex = () => randomBytes(16).toString("hex"),
     offerParser = new ShopOfferParser({
       offer: ".product-offers__list__item",
@@ -35,7 +36,7 @@ export class CeneoSearchPageScraper extends ComparisonSearchPageScraper {
       price: ".product-offer__product__price .price",
     })
   ) {
-    super(BASE_URL, offerParser, metricsService);
+    super(BASE_URL, offerParser, reporter);
     this.parser = parser;
     this.randomHex = randomHex;
   }

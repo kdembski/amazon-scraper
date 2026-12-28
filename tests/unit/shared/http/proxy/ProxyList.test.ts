@@ -9,6 +9,7 @@ const PLANS_URL = "https://proxy.webshare.io/api/v2/subscription/plan/";
 const CONFIG_URL = "https://proxy.webshare.io/api/v2/proxy/config/";
 const SUBSCRIPTION_URL = "https://proxy.webshare.io/api/v2/subscription/";
 const STATS_URL = "https://proxy.webshare.io/api/v2/stats/aggregate/";
+const TIMEOUT = 30 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse("2026-11-10T00:00:00Z");
 const PERIOD = { start_date: "2026-11-02T00:00:00Z", end_date: "2026-12-02T00:00:00Z" };
@@ -23,7 +24,7 @@ const plan = (id: number, proxy_subtype: string, status = "active", bandwidth_li
   bandwidth_limit,
 });
 
-const auth = (key: string) => ({ headers: { Authorization: `Token ${key}` } });
+const auth = (key: string) => ({ headers: { Authorization: `Token ${key}` }, timeout: TIMEOUT });
 const keyOf = (config: unknown) =>
   (config as ReturnType<typeof auth>).headers.Authorization.replace("Token ", "");
 
@@ -76,7 +77,7 @@ describe("ProxyList", () => {
     ]);
     expect(get).toHaveBeenCalledWith(CONFIG_URL, auth("key2"));
     expect(get).toHaveBeenCalledWith(SUBSCRIPTION_URL, auth("key2"));
-    expect(get).toHaveBeenCalledWith(listUrl(2, "token-key2"));
+    expect(get).toHaveBeenCalledWith(listUrl(2, "token-key2"), { timeout: TIMEOUT });
   });
 
   it("downloads the list of every active datacenter plan only", async () => {
@@ -88,9 +89,9 @@ describe("ProxyList", () => {
     expect(await new ProxyList().load()).toEqual([
       { urls: ["http://u1:p1@1.1.1.1:8080"], weight: expect.any(Number) },
     ]);
-    expect(get).toHaveBeenCalledWith(listUrl(1));
-    expect(get).not.toHaveBeenCalledWith(listUrl(2));
-    expect(get).not.toHaveBeenCalledWith(listUrl(3));
+    expect(get).toHaveBeenCalledWith(listUrl(1), { timeout: TIMEOUT });
+    expect(get).not.toHaveBeenCalledWith(listUrl(2), expect.anything());
+    expect(get).not.toHaveBeenCalledWith(listUrl(3), expect.anything());
   });
 
   it("weighs a plan by the bandwidth left per ms until the period ends", async () => {
@@ -134,7 +135,7 @@ describe("ProxyList", () => {
       { urls: ["http://user:pass@1.1.1.1:8080"], weight: 1 },
     ]);
     expect(get).toHaveBeenCalledTimes(1);
-    expect(get).toHaveBeenCalledWith("http://127.0.0.1:9000/proxies");
+    expect(get).toHaveBeenCalledWith("http://127.0.0.1:9000/proxies", { timeout: TIMEOUT });
   });
 
   it.each([

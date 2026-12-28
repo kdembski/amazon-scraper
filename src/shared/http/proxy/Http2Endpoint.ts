@@ -31,7 +31,7 @@ export class Http2Endpoint extends EventEmitter {
   ) => Promise<tls.TLSSocket>;
   private maxStreams: number;
   private windows?: StreamWindows;
-  private fingerprints: FingerprintGenerator;
+  private fingerprints: Pick<FingerprintGenerator, "next">;
   private idleTimeout: number;
   private maxAge: number;
 
@@ -44,7 +44,7 @@ export class Http2Endpoint extends EventEmitter {
     ) => Promise<tls.TLSSocket>,
     maxStreams: number,
     windows?: StreamWindows,
-    fingerprints = new FingerprintGenerator(),
+    fingerprints: Pick<FingerprintGenerator, "next"> = new FingerprintGenerator(),
     idleTimeout = SESSION_IDLE_MS,
     maxAge = 10 * 60 * 1000
   ) {
@@ -62,7 +62,8 @@ export class Http2Endpoint extends EventEmitter {
     host: string,
     path: string,
     headers: [string, string][],
-    signal: AbortSignal
+    signal: AbortSignal,
+    body?: string
   ): Promise<ShopResponse> {
     if (signal.aborted) throw timedOut();
 
@@ -82,6 +83,7 @@ export class Http2Endpoint extends EventEmitter {
         host,
         path,
         headers,
+        body,
         fingerprint: session.fingerprint,
         windows: this.windows,
         signal,

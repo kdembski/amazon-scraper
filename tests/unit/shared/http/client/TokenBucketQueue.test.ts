@@ -212,6 +212,22 @@ describe("TokenBucketQueue", () => {
       expect(queue.length).toBe(2);
     });
 
+    it("spends no token on requests cancelled while queued", async () => {
+      const queue = setup({ concurrency: 100, rps: 2 });
+      const live = Array.from({ length: 3 }, () => deferred());
+      const cancelled = vi.fn(async () => {});
+      live.slice(0, 2).forEach((request) => queue.request(request.callback));
+      Array.from({ length: 20 }, () => queue.request(cancelled, () => true));
+      queue.request(live[2].callback);
+      queue.start();
+
+      await vi.advanceTimersByTimeAsync(520);
+
+      expect(cancelled).toHaveBeenCalledTimes(20);
+      expect(queue.pending).toBe(3);
+      expect(queue.length).toBe(0);
+    });
+
     it("refills tokens over time", async () => {
       const queue = setup({ concurrency: 100, rps: 2 });
       const requests = Array.from({ length: 5 }, () => deferred());

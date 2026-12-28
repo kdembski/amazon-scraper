@@ -35,7 +35,7 @@ describe("ApiService", () => {
     expect(ApiService.getInstance()).toBe(service);
   });
 
-  it("sends every request to API_URL with the token over one keep-alive agent", () => {
+  it("sends every request to API_URL with the token over one keep-alive agent, with a 30 s timeout", () => {
     setup();
 
     expect(create).toHaveBeenCalledTimes(1);
@@ -43,6 +43,7 @@ describe("ApiService", () => {
     expect(config).toMatchObject({
       baseURL: "http://api.test",
       headers: { Authorization: "Bearer api-token" },
+      timeout: 30_000,
     });
     expect(config.httpAgent).toBeInstanceOf(http.Agent);
     expect(config.httpAgent.keepAlive).toBe(true);
@@ -75,13 +76,12 @@ describe("ApiService", () => {
   });
 
   describe("send", () => {
-    it("posts with a 30 s timeout and returns the data", async () => {
+    it("posts and returns the data", async () => {
       const service = setup();
       client.post.mockResolvedValue({ data: { count: 2 } });
 
       await expect(service.send("amazon/ads", [{ a: 1 }])).resolves.toEqual({ count: 2 });
       expect(client.post).toHaveBeenCalledWith("amazon/ads", [{ a: 1 }], {
-        timeout: 30_000,
         headers: undefined,
       });
     });
@@ -93,7 +93,6 @@ describe("ApiService", () => {
       await service.send("amazon/ads/batch", {}, "batch-1");
 
       expect(client.post).toHaveBeenCalledWith("amazon/ads/batch", {}, {
-        timeout: 30_000,
         headers: { "Idempotency-Key": "batch-1" },
       });
     });

@@ -1,5 +1,5 @@
-import { MetricsService } from "@/shared/metrics/MetricsService";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
+import { OnDemandPageReporter } from "@/shared/on-demand/OnDemandPageReporter";
 import { toSearchQuery } from "@/sites/shared/helpers/to-search-query";
 import { ComparisonSearchPageScraper } from "@/sites/shared/ComparisonSearchPageScraper";
 import { ShopOfferParser } from "@/sites/shared/ShopOfferParser";
@@ -12,14 +12,14 @@ export class SkapiecSearchPageScraper extends ComparisonSearchPageScraper {
 
   constructor(
     parser = new SkapiecSearchParser(),
-    metricsService = MetricsService.getInstance(),
+    reporter = new OnDemandPageReporter(),
     offerParser = new ShopOfferParser({
       offer: ".product-offer",
       shop: ".product-offer__logo_and_rating__logo",
       price: ".product-offer__pricing-and-cta__price",
     })
   ) {
-    super(BASE_URL, offerParser, metricsService);
+    super(BASE_URL, offerParser, reporter);
     this.parser = parser;
   }
 

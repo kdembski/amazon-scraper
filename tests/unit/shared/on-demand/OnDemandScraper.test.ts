@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OnDemandScraper } from "@/shared/on-demand/OnDemandScraper";
-import type { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
+import { Shutdown } from "@/shared/common/utils/Shutdown";
 import type { OnDemandRequestScraper } from "@/shared/on-demand/OnDemandRequestScraper";
 import type { OnDemandRunnerI } from "@/shared/on-demand/interfaces/OnDemandRunnerI";
 import type { OnDemandRequestDto } from "@/shared/on-demand/dtos/OnDemandDtos";
@@ -17,28 +17,24 @@ const setup = (batchSize = 3) => {
       return new Promise<void>(() => {});
     }),
   };
-  const pool = { load: vi.fn(), start: vi.fn() };
   const api = { send: vi.fn<(path: string) => Promise<OnDemandRequestDto[]>>(async () => []) };
   const config = { get: vi.fn(() => ({ concurrency: 10, rps: 0, batchSize })) };
+  const shutdown = new Shutdown();
   const scraper = new OnDemandScraper(
     "ceneo",
     "search",
     {} as OnDemandRunnerI,
     requestScraper as unknown as OnDemandRequestScraper,
-    pool as unknown as OnDemandProxyPool,
     api as unknown as ApiService,
-    config as unknown as ScraperConfigService
+    config as unknown as ScraperConfigService,
+    shutdown
   );
-  return { scraper, requestScraper, pool, api };
+  return { scraper, requestScraper, api, shutdown };
 };
 
 describe("OnDemandScraper", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
-
-  it("is the given site", () => {
-    expect(setup().scraper.site).toBe("ceneo");
-  });
 
   it("asks for as many requests as there are free slots and executes each", async () => {
     const { scraper, requestScraper, api } = setup(3);
@@ -73,14 +69,23 @@ describe("OnDemandScraper", () => {
     expect(api.send).toHaveBeenCalledTimes(2);
   });
 
-  it("loads the proxies and starts their refresh before polling every second", async () => {
-    const { scraper, pool, api } = setup();
+  it("claims nothing once the shutdown started", async () => {
+    const { scraper, api, shutdown } = setup();
+
+    void scraper.execute();
+    await vi.advanceTimersByTimeAsync(0);
+    await shutdown.run();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(api.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("polls every second", async () => {
+    const { scraper, api } = setup();
 
     void scraper.execute();
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(pool.load).toHaveBeenCalled();
-    expect(pool.start).toHaveBeenCalled();
     expect(api.send).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1000);
     expect(api.send).toHaveBeenCalledTimes(2);

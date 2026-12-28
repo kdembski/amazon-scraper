@@ -37,7 +37,7 @@ export async function spawnScraper(
     NAME: "e2e",
   };
 
-  const { child, cleanup } = container ? runContainer(args, env, container) : runNode(args, env);
+  const { child, cleanup, terminate } = container ? runContainer(args, env, container) : runNode(args, env);
 
   let output = "";
   child.stdout!.on("data", (data) => (output += data));
@@ -57,6 +57,8 @@ export async function spawnScraper(
     amazon,
     child,
     stop,
+    // SIGTERM, as docker stop sends it
+    terminate,
     // stdout and stderr so far, for failure messages
     output: () => output,
   };
@@ -68,7 +70,7 @@ function runNode(args: string[], env: Record<string, string>) {
     stdio: ["ignore", "pipe", "pipe"],
   });
 
-  return { child, cleanup: () => child.kill() };
+  return { child, cleanup: () => child.kill(), terminate: () => child.kill("SIGTERM") };
 }
 
 function runContainer(
@@ -103,5 +105,8 @@ function runContainer(
   const cleanup = () => {
     execFileSync("docker", ["rm", "-f", name], { stdio: "ignore" });
   };
-  return { child, cleanup };
+  const terminate = () => {
+    execFileSync("docker", ["kill", "--signal", "SIGTERM", name], { stdio: "ignore" });
+  };
+  return { child, cleanup, terminate };
 }

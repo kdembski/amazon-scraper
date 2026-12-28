@@ -3,6 +3,7 @@ import { CeneoSearchPageScraper } from "@/sites/ceneo/CeneoSearchPageScraper";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import type { PageResponse } from "@/shared/on-demand/types/on-demand.types";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
+import { OnDemandPageReporter } from "@/shared/on-demand/OnDemandPageReporter";
 
 const results = '<div class="cat-prod-row" data-productid="1" data-productminprice="313.41"><strong class="cat-prod-row__name">Transcend</strong></div>';
 const notFound = '<div class="not-found"></div>';
@@ -15,14 +16,16 @@ const logo = (name: string) => `<a class="store-logo go-to-shop" href="/Click/Of
 
 const page = (html: string, status = 200): PageResponse => ({ status, html });
 
+const { signal } = new AbortController();
+
 const setup = (...gets: PageResponse[]) => {
   const client = {
     get: vi.fn(async () => gets.shift() ?? page(notFound)),
     post: vi.fn(async () => page("")),
   };
   const metrics = { increment: vi.fn() };
-  const search = new CeneoSearchPageScraper(undefined, metrics as unknown as MetricsService, () => "h");
-  return { search, client, metrics, run: (query = "Transcend SDC500S") => search.search(query, client as unknown as OnDemandClient), getOffer: () => search.getOffer("https://www.ceneo.pl/1", client as unknown as OnDemandClient) };
+  const search = new CeneoSearchPageScraper(undefined, new OnDemandPageReporter(metrics as unknown as MetricsService), () => "h");
+  return { search, client, metrics, run: (query = "Transcend SDC500S") => search.search(query, client as unknown as OnDemandClient), getOffer: () => search.getOffer("https://www.ceneo.pl/1", client as unknown as OnDemandClient, signal) };
 };
 
 describe("CeneoSearchPageScraper", () => {
@@ -53,11 +56,13 @@ describe("CeneoSearchPageScraper", () => {
       "https://www.ceneo.pl/Generate/F",
       { Hash: "h", __RequestVerificationToken: "t" },
       expect.objectContaining({
-        "X-Requested-With": "XMLHttpRequest",
-        Origin: "https://www.ceneo.pl",
-        Referer: "https://www.ceneo.pl/",
-        "Sec-Fetch-Mode": "cors",
-        "Sec-Fetch-Site": "same-origin",
+        accept: "*/*",
+        "x-requested-with": "XMLHttpRequest",
+        origin: "https://www.ceneo.pl",
+        referer: "https://www.ceneo.pl/",
+        "sec-fetch-dest": "empty",
+        "sec-fetch-mode": "cors",
+        "sec-fetch-site": "same-origin",
       })
     );
     expect(client.get).toHaveBeenCalledTimes(2);
@@ -99,7 +104,7 @@ describe("CeneoSearchPageScraper", () => {
     expect(await getOffer()).toEqual({ price: 1163.72, marketplace: "allegro", url: "https://www.ceneo.pl/1" });
     expect(await getOffer()).toEqual({ price: 99, marketplace: "other", url: "https://www.ceneo.pl/1" });
     expect(await getOffer()).toBeUndefined();
-    expect(client.get).toHaveBeenCalledWith("https://www.ceneo.pl/1", { referer: "https://www.ceneo.pl/" });
+    expect(client.get).toHaveBeenCalledWith("https://www.ceneo.pl/1", { referer: "https://www.ceneo.pl/", signal });
     expect(metrics.increment).toHaveBeenCalledWith("responses", { outcome: "data" });
   });
 

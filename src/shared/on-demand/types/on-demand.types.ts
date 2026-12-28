@@ -7,6 +7,10 @@ export type OnDemandErrorCode =
   | "parse_error"
   | `http_${number}`;
 
+// A site page and an unlock attempt
+export type OnDemandResponseOutcome = "data" | "no_data" | "captcha" | "blocked" | "turnstile";
+export type UnlockOutcome = "ok" | "failed";
+
 export type PageResponse = { status: number; html: string };
 
 export type ProductOffer = { price: number; marketplace: string; url: string };

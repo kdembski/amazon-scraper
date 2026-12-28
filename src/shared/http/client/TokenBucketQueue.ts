@@ -1,8 +1,10 @@
 import { MetricsService } from "@/shared/metrics/MetricsService";
 
+type Entry = { callback: () => Promise<void>; isCancelled?: () => boolean };
+
 export class TokenBucketQueue {
   private static instance: TokenBucketQueue;
-  private queue: (() => any)[] = [];
+  private queue: Entry[] = [];
   pending = 0;
   private tokens;
   private lastRefill = Date.now();
@@ -44,13 +46,15 @@ export class TokenBucketQueue {
     this.lastRefill = Date.now();
   }
 
-  async request(callback: () => Promise<void>) {
+  // A request cancelled while queued still runs its callback, but spends no token
+  async request(callback: Entry["callback"], isCancelled?: Entry["isCancelled"]) {
+    const entry = { callback, isCancelled };
     if (!this.canStart()) {
-      this.queue.push(callback);
+      this.queue.push(entry);
       return;
     }
 
-    return this.run(callback);
+    return this.run(entry);
   }
 
   private async next() {
@@ -60,8 +64,8 @@ export class TokenBucketQueue {
     await this.run(next).catch((e) => console.error(e));
   }
 
-  private async run(callback: () => any) {
-    if (this.rps) this.tokens--;
+  private async run({ callback, isCancelled }: Entry) {
+    if (this.rps && !isCancelled?.()) this.tokens--;
 
     this.pending++;
     try {
