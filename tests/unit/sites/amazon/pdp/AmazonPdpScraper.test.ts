@@ -57,14 +57,14 @@ describe("AmazonPdpScraper", () => {
       vi.useFakeTimers({ now: new Date("2026-01-15T12:00:00Z") });
       const { api, country, scraper } = setup();
       country.get.mockResolvedValue(countries);
-      api.get.mockResolvedValue([]);
+      api.send.mockResolvedValue([]);
 
       scraper.execute();
       await vi.advanceTimersByTimeAsync(0);
-      expect(api.get).toHaveBeenCalledTimes(1);
+      expect(api.send).toHaveBeenCalledTimes(1);
 
       await vi.advanceTimersByTimeAsync(1000);
-      expect(api.get).toHaveBeenCalledTimes(2);
+      expect(api.send).toHaveBeenCalledTimes(2);
     });
 
     it("starts the country refresh once", async () => {
@@ -82,20 +82,20 @@ describe("AmazonPdpScraper", () => {
       const { api, country, scraper } = setup();
       country.get.mockResolvedValue(countries);
       let finish = () => {};
-      api.get
+      api.send
         .mockReturnValueOnce(new Promise((resolve) => (finish = () => resolve([]))))
         .mockResolvedValue([]);
 
       scraper.execute();
       await vi.advanceTimersByTimeAsync(10 * 1000);
-      expect(api.get).toHaveBeenCalledTimes(1);
+      expect(api.send).toHaveBeenCalledTimes(1);
 
       finish();
       await vi.advanceTimersByTimeAsync(999);
-      expect(api.get).toHaveBeenCalledTimes(1);
+      expect(api.send).toHaveBeenCalledTimes(1);
 
       await vi.advanceTimersByTimeAsync(1);
-      expect(api.get).toHaveBeenCalledTimes(2);
+      expect(api.send).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -117,7 +117,7 @@ describe("AmazonPdpScraper", () => {
     ])("counts a loaded batch as %s", async (outcome, loaded) => {
       const { api, country, scraper, increment } = setup();
       country.get.mockResolvedValue(countries);
-      api.get.mockResolvedValue(loaded);
+      api.send.mockResolvedValue(loaded);
 
       await scraper.scrape();
 
@@ -127,12 +127,12 @@ describe("AmazonPdpScraper", () => {
     it("scrapes a batch of ads in every country", async () => {
       const { api, country, adExecute, scraper } = setup({ batchSize: 50 });
       country.get.mockResolvedValue(countries);
-      api.get.mockResolvedValue(ads);
+      api.send.mockResolvedValue(ads);
 
       await scraper.scrape();
       await flush();
 
-      expect(api.get).toHaveBeenCalledWith("amazon/ads/scrap?batchSize=50");
+      expect(api.send).toHaveBeenCalledWith("amazon/ads/claim?batchSize=50");
       expect(adExecute).toHaveBeenCalledWith(ads[0], countries);
       expect(adExecute).toHaveBeenCalledWith(ads[1], countries);
     });
@@ -143,25 +143,25 @@ describe("AmazonPdpScraper", () => {
     ])("loads only while the queue holds less than %s", async (_name, config, lowWater) => {
       const { api, country, queue, scraper } = setup(config);
       country.get.mockResolvedValue(countries);
-      api.get.mockResolvedValue([]);
+      api.send.mockResolvedValue([]);
       queue.queue.push(...Array.from({ length: lowWater - 1 }, () => vi.fn()));
 
       await scraper.scrape();
-      expect(api.get).toHaveBeenCalledTimes(1);
+      expect(api.send).toHaveBeenCalledTimes(1);
 
       queue.queue.push(vi.fn());
       await scraper.scrape();
-      expect(api.get).toHaveBeenCalledTimes(1);
+      expect(api.send).toHaveBeenCalledTimes(1);
     });
 
     it("tops the ads in flight up to the batch size once a quarter is missing", async () => {
       const { api, country, scraper } = setup({ batchSize: 100, inFlight: 75 });
       country.get.mockResolvedValue(countries);
-      api.get.mockResolvedValue([]);
+      api.send.mockResolvedValue([]);
 
       await scraper.scrape();
 
-      expect(api.get).toHaveBeenCalledWith("amazon/ads/scrap?batchSize=25");
+      expect(api.send).toHaveBeenCalledWith("amazon/ads/claim?batchSize=25");
     });
 
     it("waits while less than a quarter of the batch is missing", async () => {
@@ -170,19 +170,19 @@ describe("AmazonPdpScraper", () => {
       await scraper.scrape();
 
       expect(country.get).not.toHaveBeenCalled();
-      expect(api.get).not.toHaveBeenCalled();
+      expect(api.send).not.toHaveBeenCalled();
     });
 
     it.each([
       ["countries", (fakes: Fakes) =>
         fakes.country.get.mockRejectedValueOnce(new Error("down"))],
       ["ads", (fakes: Fakes) =>
-        fakes.api.get.mockRejectedValueOnce(new Error("down"))],
+        fakes.api.send.mockRejectedValueOnce(new Error("down"))],
     ])("tries again after loading %s fails", async (_name, failOnce) => {
       vi.spyOn(console, "error").mockImplementation(() => {});
       const { api, country, adExecute, scraper } = setup();
       country.get.mockResolvedValue(countries);
-      api.get.mockResolvedValue(ads);
+      api.send.mockResolvedValue(ads);
       failOnce({ api, country });
 
       await scraper.scrape();

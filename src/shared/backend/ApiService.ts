@@ -29,7 +29,7 @@ export class ApiService {
     return (await this.client.get<T>(path, config)).data;
   }
 
-  async send<T>(path: string, data: unknown, idempotencyKey?: string) {
+  async send<T>(path: string, data?: unknown, idempotencyKey?: string) {
     const headers = idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined;
     return (await this.client.post<T>(path, data, { timeout: SEND_TIMEOUT_MS, headers })).data;
   }

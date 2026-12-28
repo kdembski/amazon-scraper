@@ -55,8 +55,8 @@ export class OnDemandScraper implements SiteScraperI {
     if (missing <= 0) return;
 
     try {
-      const requests = await this.apiService.get<OnDemandRequestDto[]>(
-        `${this.path}/scrap?batchSize=${missing}`
+      const requests = await this.apiService.send<OnDemandRequestDto[]>(
+        `${this.path}/claim?batchSize=${missing}`
       );
       requests.forEach((request) => this.requestScraper.execute(request));
     } catch (e: any) {

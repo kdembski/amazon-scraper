@@ -94,7 +94,7 @@ export class AmazonPdpAdScraper {
 
     if (!prices.isDecided) return;
 
-    const result = prices.toResult(ad.id);
+    const result = prices.toResult();
     this.resultSender.prices(ad.id, result.prices, result.missingRouteIds);
     return result.prices.length ? "prices" : "empty";
   }

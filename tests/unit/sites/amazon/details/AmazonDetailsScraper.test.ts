@@ -7,12 +7,12 @@ import { AmazonDetailsScraper } from "@/sites/amazon/details/AmazonDetailsScrape
 describe("AmazonDetailsScraper", () => {
   it("polls amazon/details as amazon", async () => {
     vi.spyOn(ScraperConfigService.getInstance(), "get").mockReturnValue({ concurrency: 10, rps: 0, batchSize: 2 });
-    const get = vi.spyOn(ApiService.getInstance(), "get").mockResolvedValue([]);
+    const send = vi.spyOn(ApiService.getInstance(), "send").mockResolvedValue([]);
     const scraper = new AmazonDetailsScraper({} as OnDemandRunnerI);
 
     await scraper.scrape();
 
     expect(scraper.site).toBe("amazon");
-    expect(get).toHaveBeenCalledWith("amazon/details/scrap?batchSize=2");
+    expect(send).toHaveBeenCalledWith("amazon/details/claim?batchSize=2");
   });
 });

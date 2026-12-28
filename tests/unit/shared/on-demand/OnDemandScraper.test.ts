@@ -18,7 +18,7 @@ const setup = (batchSize = 3) => {
     }),
   };
   const pool = { load: vi.fn(), start: vi.fn() };
-  const api = { get: vi.fn<(path: string) => Promise<OnDemandRequestDto[]>>(async () => []) };
+  const api = { send: vi.fn<(path: string) => Promise<OnDemandRequestDto[]>>(async () => []) };
   const config = { get: vi.fn(() => ({ concurrency: 10, rps: 0, batchSize })) };
   const scraper = new OnDemandScraper(
     "ceneo",
@@ -42,35 +42,35 @@ describe("OnDemandScraper", () => {
 
   it("asks for as many requests as there are free slots and executes each", async () => {
     const { scraper, requestScraper, api } = setup(3);
-    api.get.mockResolvedValueOnce([request("r1")]);
+    api.send.mockResolvedValueOnce([request("r1")]);
 
     await scraper.scrape();
     await scraper.scrape();
 
-    expect(api.get).toHaveBeenNthCalledWith(1, "ceneo/search/scrap?batchSize=3");
-    expect(api.get).toHaveBeenNthCalledWith(2, "ceneo/search/scrap?batchSize=2");
+    expect(api.send).toHaveBeenNthCalledWith(1, "ceneo/search/claim?batchSize=3");
+    expect(api.send).toHaveBeenNthCalledWith(2, "ceneo/search/claim?batchSize=2");
     expect(requestScraper.execute).toHaveBeenCalledWith(request("r1"));
   });
 
   it("skips the batch load when every slot is busy", async () => {
     const { scraper, api } = setup(1);
-    api.get.mockResolvedValueOnce([request("r1")]);
+    api.send.mockResolvedValueOnce([request("r1")]);
 
     await scraper.scrape();
     await scraper.scrape();
 
-    expect(api.get).toHaveBeenCalledTimes(1);
+    expect(api.send).toHaveBeenCalledTimes(1);
   });
 
   it("keeps polling after a failed batch load", async () => {
     const { scraper, api } = setup();
-    api.get.mockRejectedValueOnce(new Error("down"));
+    api.send.mockRejectedValueOnce(new Error("down"));
     vi.spyOn(console, "error").mockImplementation(() => {});
 
     await scraper.scrape();
     await scraper.scrape();
 
-    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(api.send).toHaveBeenCalledTimes(2);
   });
 
   it("loads the proxies and starts their refresh before polling every second", async () => {
@@ -81,8 +81,8 @@ describe("OnDemandScraper", () => {
 
     expect(pool.load).toHaveBeenCalled();
     expect(pool.start).toHaveBeenCalled();
-    expect(api.get).toHaveBeenCalledTimes(1);
+    expect(api.send).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1000);
-    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(api.send).toHaveBeenCalledTimes(2);
   });
 });

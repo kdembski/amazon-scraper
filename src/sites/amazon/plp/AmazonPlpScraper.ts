@@ -25,8 +25,8 @@ export class AmazonPlpScraper implements SiteScraperI {
 
   async scrape() {
     try {
-      const category = await this.apiService.get<AmazonAdCategoryDto>(
-        "amazon/ads/categories/scrap"
+      const category = await this.apiService.send<AmazonAdCategoryDto>(
+        "amazon/ads/categories/claim"
       );
       await this.pageScraper.execute(new AmazonPlpCrawl(category.name));
     } catch {

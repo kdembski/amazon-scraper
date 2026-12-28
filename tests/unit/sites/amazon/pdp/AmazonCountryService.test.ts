@@ -33,7 +33,7 @@ describe("AmazonCountryService", () => {
     api.get.mockResolvedValue(countries);
 
     await expect(service.get()).resolves.toEqual(countries);
-    expect(api.get).toHaveBeenCalledWith("amazon/countries/scrap");
+    expect(api.get).toHaveBeenCalledWith("amazon/countries/scraped");
   });
 
   it("serves loaded countries from the cache", async () => {
@@ -61,7 +61,7 @@ describe("AmazonCountryService", () => {
     expect(cronJobs[0].start).toHaveBeenCalled();
 
     await cronJobs[0].onTick();
-    expect(api.get).toHaveBeenCalledWith("amazon/countries/scrap");
+    expect(api.get).toHaveBeenCalledWith("amazon/countries/scraped");
   });
 
   it("keeps the loaded countries when a reload fails", async () => {

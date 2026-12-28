@@ -52,7 +52,6 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 const sent = (countryIds: number[]) =>
   countryIds.map((countryId) => ({
-    adId: 7,
     countryId,
     value: 10,
     shippedByAmazon: false,

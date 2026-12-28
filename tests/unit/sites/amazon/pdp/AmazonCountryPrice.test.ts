@@ -111,8 +111,8 @@ describe("AmazonCountryPrice", () => {
     const price = priceIn();
     price.setResult(19.99, true);
 
-    expect(price.toPdpPrice(7)).toEqual({ adId: 7, countryId: 4, value: 19.99, shippedByAmazon: true });
+    expect(price.toPdpPrice()).toEqual({ countryId: 4, value: 19.99, shippedByAmazon: true });
     price.setResult(10);
-    expect(price.toPdpPrice(7).shippedByAmazon).toBe(false);
+    expect(price.toPdpPrice().shippedByAmazon).toBe(false);
   });
 });

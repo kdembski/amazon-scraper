@@ -7,13 +7,13 @@ import { SkapiecSearchScraper } from "@/sites/skapiec/SkapiecSearchScraper";
 describe("SkapiecSearchScraper", () => {
   it("polls skapiec/search as skapiec", async () => {
     vi.spyOn(ScraperConfigService.getInstance(), "get").mockReturnValue({ concurrency: 10, rps: 0, batchSize: 2 });
-    const get = vi.spyOn(ApiService.getInstance(), "get").mockResolvedValue([]);
+    const send = vi.spyOn(ApiService.getInstance(), "send").mockResolvedValue([]);
     const scraper = new SkapiecSearchScraper({} as OnDemandRunnerI);
 
     await scraper.scrape();
 
     expect(scraper.site).toBe("skapiec");
-    expect(get).toHaveBeenCalledWith("skapiec/search/scrap?batchSize=2");
+    expect(send).toHaveBeenCalledWith("skapiec/search/claim?batchSize=2");
   });
 
   it("searches direct", () => {
