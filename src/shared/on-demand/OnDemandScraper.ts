@@ -3,22 +3,22 @@ import { ApiService } from "@/shared/backend/ApiService";
 import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import type { OnDemandRunnerI } from "@/shared/on-demand/interfaces/OnDemandRunnerI";
 import type { SiteScraperI } from "@/shared/common/interfaces/SiteScraperI";
-import { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
 import { OnDemandRequestScraper } from "@/shared/on-demand/OnDemandRequestScraper";
 import { OnDemandResultSender } from "@/shared/on-demand/OnDemandResultSender";
 import type { OnDemandRequestDto } from "@/shared/on-demand/dtos/OnDemandDtos";
 import { sleep } from "@/shared/common/helpers/sleep";
+import { Shutdown } from "@/shared/common/utils/Shutdown";
 
 const POLL_INTERVAL_MS = 1000;
 
 // Pulls on-demand requests of one site and type from the backend at <site>/<type>; each site's scraper extends it
 export class OnDemandScraper implements SiteScraperI {
   private path: string;
-  site: Site;
+  private site: Site;
   private requestScraper: OnDemandRequestScraper;
-  private pool: OnDemandProxyPool;
   private apiService: ApiService;
   private configService: ScraperConfigService;
+  private shutdown: Shutdown;
 
   constructor(
     site: Site,
@@ -28,23 +28,20 @@ export class OnDemandScraper implements SiteScraperI {
       runner,
       new OnDemandResultSender(`${site}/${type}`)
     ),
-    pool = OnDemandProxyPool.getInstance(),
     apiService = ApiService.getInstance(),
-    configService = ScraperConfigService.getInstance()
+    configService = ScraperConfigService.getInstance(),
+    shutdown = Shutdown.getInstance()
   ) {
     this.site = site;
     this.requestScraper = requestScraper;
-    this.pool = pool;
     this.apiService = apiService;
     this.configService = configService;
+    this.shutdown = shutdown;
     this.path = `${site}/${type}`;
   }
 
   async execute() {
-    await this.pool.load();
-    this.pool.start();
-
-    while (true) {
+    while (!this.shutdown.isStarted) {
       await this.scrape();
       await sleep(POLL_INTERVAL_MS);
     }

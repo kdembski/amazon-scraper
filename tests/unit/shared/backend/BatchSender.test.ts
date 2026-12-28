@@ -2,21 +2,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BatchSender } from "@/shared/backend/BatchSender";
 import type { ApiService } from "@/shared/backend/ApiService";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
+import { Shutdown } from "@/shared/common/utils/Shutdown";
 import { MAX_FAILED_ATTEMPTS } from "@/shared/common/utils/RetryBackoff";
 
 const setup = ({ maxSize = 10 } = {}) => {
   const send = vi.fn().mockResolvedValue(undefined);
   const increment = vi.fn();
   const gauge = vi.fn();
+  const shutdown = new Shutdown();
   const sender = new BatchSender<number>(
     "amazon/ads",
     (items) => ({ items }),
     maxSize,
     5000,
     { send } as unknown as ApiService,
-    { increment, gauge } as unknown as MetricsService
+    { increment, gauge } as unknown as MetricsService,
+    shutdown
   );
-  return { sender, send, increment, gauge };
+  return { sender, send, increment, gauge, shutdown };
 };
 
 const withoutKey = (send: ReturnType<typeof vi.fn>) =>
@@ -105,6 +108,27 @@ describe("BatchSender", () => {
 
     await vi.advanceTimersByTimeAsync(5000);
     expect(send.mock.calls.map(([, body]) => body.items)).toEqual([[1, 2], [3, 4], [5]]);
+  });
+
+  it("sends the buffer on shutdown and waits for it and the batch already on its way", async () => {
+    const { sender, send, shutdown } = setup({ maxSize: 2 });
+    const finishers: (() => void)[] = [];
+    send.mockImplementation(() => new Promise<void>((resolve) => finishers.push(resolve)));
+    const done = vi.fn();
+
+    [1, 2, 3, 4, 5].forEach((item) => sender.add(item));
+    shutdown.run().then(done);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(send.mock.calls.map(([, body]) => body.items)).toEqual([[1, 2], [3, 4], [5]]);
+    finishers.slice(1).forEach((finish) => finish());
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).not.toHaveBeenCalled();
+
+    finishers[0]();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toHaveBeenCalled();
+    expect(send).toHaveBeenCalledTimes(3);
   });
 
   it("retries a network error and a 500 until it succeeds", async () => {

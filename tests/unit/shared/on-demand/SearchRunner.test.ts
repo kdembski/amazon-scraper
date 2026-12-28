@@ -12,7 +12,7 @@ const offer = (name: string) => ({ name, ...shopOffer });
 const input = { query: "Tefal PF6118" };
 
 const setup = (result: FoundProduct[] | Error) => {
-  const getOffer = vi.fn(async (_url: string): Promise<ProductOffer | undefined> => shopOffer);
+  const getOffer = vi.fn(async (_url: string, _client: OnDemandClient, _signal: AbortSignal): Promise<ProductOffer | undefined> => shopOffer);
   const pageScraper: SearchPageScraperI = {
     getOffer,
     search: vi.fn(async () => {
@@ -31,7 +31,7 @@ describe("SearchRunner", () => {
     expect(await runner.execute(input, client)).toEqual({ offers: names.map(offer) });
     expect(pageScraper.search).toHaveBeenCalledWith("Tefal PF6118", client);
     expect(getOffer).toHaveBeenCalledTimes(30);
-    expect(getOffer).toHaveBeenCalledWith("/P0", client);
+    expect(getOffer).toHaveBeenCalledWith("/P0", client, expect.any(AbortSignal));
   });
 
   it("keeps products with repeated names", async () => {
@@ -110,6 +110,7 @@ describe("SearchRunner", () => {
     const result = runner.execute(input, client);
     await vi.waitFor(() => expect(getOffer).toHaveBeenCalledTimes(2));
     abort.abort();
+    expect(getOffer.mock.calls[0][2].aborted).toBe(true);
 
     expect(await result).toEqual({ offers: [offer("Lexar")] });
   });

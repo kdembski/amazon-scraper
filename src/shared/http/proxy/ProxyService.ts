@@ -8,8 +8,7 @@ import { ProxyRouteSelector } from "@/shared/http/proxy/ProxyRouteSelector";
 import { ProxyTrafficMeter } from "@/shared/http/proxy/ProxyTrafficMeter";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { tcpPing } from "@/shared/common/helpers/tcp-ping";
-import type { Route } from "@/shared/http/shared/types/http.types";
-import type { DirectBlockOutcome } from "@/shared/metrics/types/metrics.types";
+import type { DirectBlockOutcome, Route } from "@/shared/http/shared/types/http.types";
 
 // IPv6 address of one.one.one.one, reachable only when the server has IPv6
 const IPV6_PING_HOST = "2606:4700:4700::1111";
@@ -63,6 +62,13 @@ export class ProxyService {
       this.pool.takeLastFree(host, (url) => this.urls.has(url)) ?? this.plans.pick();
 
     return this.pool.get(url);
+  }
+
+  // Random proxy for a client of its own; undefined = direct, NO_DIRECT (integration and e2e tests) keeps the proxy
+  getProxyUrl(direct = false) {
+    if (direct && !process.env.NO_DIRECT) return;
+
+    return this.plans.pick();
   }
 
   report(endpoint: Http2Endpoint, host: string, outcome?: DirectBlockOutcome) {

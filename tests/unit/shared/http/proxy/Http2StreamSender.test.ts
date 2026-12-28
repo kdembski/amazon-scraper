@@ -72,6 +72,32 @@ describe("Http2StreamSender", () => {
     ]);
   });
 
+  it("sends a body as a POST with its length", async () => {
+    let raw: string[] = [];
+    const client = await open(async (stream, _headers, rawHeaders) => {
+      raw = rawHeaders;
+      respond(stream, await readBody(stream));
+    });
+
+    const response = await new Http2StreamSender().send(
+      client,
+      { host, path: "/f", headers: [["user-agent", "own"]], body: "a=ż", fingerprint, signal: new AbortController().signal },
+      vi.fn()
+    );
+
+    expect(await readBody(response.body)).toBe("a=ż");
+    expect(raw).toEqual([
+      ":method", "POST",
+      ":authority", host,
+      ":scheme", "https",
+      ":path", "/f",
+      "user-agent", "own",
+      "content-length", "4",
+      "accept-encoding", "gzip, deflate, br, zstd",
+      "priority", "u=1, i",
+    ]);
+  });
+
   it.each([
     ["deflate", zlib.deflateSync],
     ["zstd", zlib.zstdCompressSync],

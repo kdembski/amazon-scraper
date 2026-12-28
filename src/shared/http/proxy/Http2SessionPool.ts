@@ -3,8 +3,7 @@ import { DirectBlockList } from "@/shared/http/proxy/DirectBlockList";
 import { FreeProxyTracker } from "@/shared/http/proxy/FreeProxyTracker";
 import { Http2Endpoint } from "@/shared/http/proxy/Http2Endpoint";
 import { ShopConnector } from "@/shared/http/proxy/ShopConnector";
-import type { IpFamily, OnConnect, Route } from "@/shared/http/shared/types/http.types";
-import type { DirectBlockOutcome } from "@/shared/metrics/types/metrics.types";
+import type { DirectBlockOutcome, IpFamily, OnConnect, Route } from "@/shared/http/shared/types/http.types";
 
 const PROXY_MAX_STREAMS = 1;
 const PROXY_WINDOWS = { status: 64, body: 16 * 1024 };

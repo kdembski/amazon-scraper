@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
+import { OnDemandPageReporter } from "@/shared/on-demand/OnDemandPageReporter";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import { ComparisonSearchPageScraper } from "@/sites/shared/ComparisonSearchPageScraper";
 import { ShopOfferParser } from "@/sites/shared/ShopOfferParser";
@@ -13,12 +14,14 @@ class TestPageScraper extends ComparisonSearchPageScraper {
   }
 }
 
+const { signal } = new AbortController();
+
 const setup = (html: string, status = 200) => {
   const client = { get: vi.fn(async () => ({ status, html })) };
   const metrics = { increment: vi.fn() };
   const offerParser = new ShopOfferParser({ offer: "li", shop: "b", price: "i" });
-  const scraper = new TestPageScraper(BASE_URL, offerParser, metrics as unknown as MetricsService);
-  return { client, metrics, getOffer: () => scraper.getOffer(URL, client as unknown as OnDemandClient) };
+  const scraper = new TestPageScraper(BASE_URL, offerParser, new OnDemandPageReporter(metrics as unknown as MetricsService));
+  return { client, metrics, getOffer: () => scraper.getOffer(URL, client as unknown as OnDemandClient, signal) };
 };
 
 describe("ComparisonSearchPageScraper", () => {
@@ -26,7 +29,7 @@ describe("ComparisonSearchPageScraper", () => {
     const { client, metrics, getOffer } = setup("<li><b>Amazon.pl</b><i>10 zł</i></li><li><b>Allegro</b><i>12,50 zł</i></li>");
 
     expect(await getOffer()).toEqual({ price: 12.5, marketplace: "allegro", url: URL });
-    expect(client.get).toHaveBeenCalledWith(URL, { referer: BASE_URL });
+    expect(client.get).toHaveBeenCalledWith(URL, { referer: BASE_URL, signal });
     expect(metrics.increment).toHaveBeenCalledWith("responses", { outcome: "data" });
   });
 

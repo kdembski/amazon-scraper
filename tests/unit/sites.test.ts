@@ -11,15 +11,11 @@ import { TokenBucketQueue } from "@/shared/http/client/TokenBucketQueue";
 import { OnDemandScraper } from "@/shared/on-demand/OnDemandScraper";
 
 vi.mock("@/sites/amazon/pdp/AmazonPdpScraper", () => ({
-  AmazonPdpScraper: vi.fn(function (this: { site: string }) {
-    this.site = "amazon";
-  }),
+  AmazonPdpScraper: vi.fn(),
 }));
 
 vi.mock("@/sites/amazon/plp/AmazonPlpScraper", () => ({
-  AmazonPlpScraper: vi.fn(function (this: { site: string }) {
-    this.site = "amazon";
-  }),
+  AmazonPlpScraper: vi.fn(),
 }));
 
 const setup = (type: Type, site: Site = "amazon") => {
@@ -100,12 +96,12 @@ describe("createScraper", () => {
     ["allegro", "search", "allegro/search"],
     ["amazon", "details", "amazon/details"],
   ] as const)("returns the on-demand scraper of %s %s", async (site, type, path) => {
-    setup(type, site);
+    const { start } = setup(type, site);
 
     const scraper = await createScraper();
 
     expect(scraper).toBeInstanceOf(OnDemandScraper);
-    expect(scraper.site).toBe(site);
+    expect(start).toHaveBeenCalledWith(site, type);
     expect((scraper as unknown as { path: string }).path).toBe(path);
   });
 });

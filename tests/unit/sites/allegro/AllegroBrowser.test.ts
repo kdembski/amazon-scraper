@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { Shutdown } from "@/shared/common/utils/Shutdown";
 import { AllegroBrowser } from "@/sites/allegro/AllegroBrowser";
 
 const LISTING = `<script type="application/json" data-serialize-box-id="x">{}</script>`;
@@ -16,6 +17,7 @@ const fakeContext = (contents: string[]) => {
     pages: () => [page],
     newPage: vi.fn(async () => page),
     on: vi.fn((event: string, listener: () => void) => (listeners[event] = listener)),
+    once: vi.fn((event: string, listener: () => void) => (listeners[event] = listener)),
     close: vi.fn(async () => undefined),
   };
   return { page, context, emit: (event: string) => listeners[event]?.() };
@@ -26,8 +28,9 @@ const setup = (contents: string[] = [], env: Record<string, string> = {}) => {
   const launch = vi.fn(async () => fake.context);
   const removeProfile = vi.fn(async () => undefined);
   const wait = vi.fn(async () => undefined);
-  const browser = new AllegroBrowser(launch as never, undefined, removeProfile, env, wait);
-  return { ...fake, launch, removeProfile, wait, browser };
+  const shutdown = new Shutdown();
+  const browser = new AllegroBrowser(launch as never, undefined, removeProfile, env, wait, shutdown);
+  return { ...fake, shutdown, launch, removeProfile, wait, browser };
 };
 
 const urls = (page: { goto: ReturnType<typeof vi.fn> }) => page.goto.mock.calls.map(([url]) => url);
@@ -127,6 +130,34 @@ describe("AllegroBrowser", () => {
     release();
     await Promise.all([first, second]);
     expect(urls(page).at(-1)).toBe("https://allegro.pl/listing?string=b");
+  });
+
+  it("skips a page whose signal aborted while it waited, keeping the browser open", async () => {
+    const { browser, context, page } = setup();
+    const aborter = new AbortController();
+
+    const first = browser.getPage("https://allegro.pl/listing?string=a");
+    const second = browser.getPage("https://allegro.pl/listing?string=b", aborter.signal);
+    aborter.abort();
+
+    await expect(second).rejects.toMatchObject({ code: "ETIMEDOUT" });
+    await first;
+    expect(urls(page)).not.toContain("https://allegro.pl/listing?string=b");
+    expect(context.close).not.toHaveBeenCalled();
+  });
+
+  it("holds the shutdown until the browser has closed, without closing it itself", async () => {
+    const { browser, context, emit, shutdown } = setup();
+    const done = vi.fn();
+    await browser.getPage("https://allegro.pl/listing?string=a");
+
+    const run = shutdown.run().then(done);
+    await vi.waitFor(() => expect(context.once).toHaveBeenCalled());
+    expect(done).not.toHaveBeenCalled();
+    emit("close");
+    await run;
+
+    expect(context.close).not.toHaveBeenCalled();
   });
 
   it("closes the browser after a failed page and launches it again with the same profile", async () => {

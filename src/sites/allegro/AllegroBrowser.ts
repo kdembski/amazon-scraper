@@ -1,7 +1,9 @@
 import { rm } from "node:fs/promises";
 import type { BrowserContext, Page } from "playwright-core";
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
+import { timedOut } from "@/shared/http/shared/helpers/abort";
 import { sleep } from "@/shared/common/helpers/sleep";
+import { Shutdown } from "@/shared/common/utils/Shutdown";
 import { AllegroSearchParser } from "@/sites/allegro/AllegroSearchParser";
 
 type LaunchOptions = {
@@ -39,13 +41,15 @@ export class AllegroBrowser {
     parser = new AllegroSearchParser(),
     removeProfile = (dir: string) => rm(dir, { recursive: true, force: true }),
     env: Record<string, string | undefined> = process.env,
-    wait = sleep
+    wait = sleep,
+    shutdown = Shutdown.getInstance()
   ) {
     this.launch = launch;
     this.parser = parser;
     this.removeProfile = removeProfile;
     this.env = env;
     this.wait = wait;
+    shutdown.add(() => this.waitForClose());
   }
 
   public static getInstance(): AllegroBrowser {
@@ -56,8 +60,13 @@ export class AllegroBrowser {
     return AllegroBrowser.instance;
   }
 
-  getPage(url: string): Promise<string> {
-    const run = this.last.then(() => this.read(url));
+  // Skips the page when the signal aborted while it waited for its turn
+  getPage(url: string, signal?: AbortSignal): Promise<string> {
+    const run = this.last.then(() => {
+      if (signal?.aborted) throw timedOut();
+
+      return this.read(url);
+    });
     this.last = run.catch(() => undefined);
     return run;
   }
@@ -65,6 +74,12 @@ export class AllegroBrowser {
   async reset() {
     await this.close();
     await this.removeProfile(this.getProfileDir());
+  }
+
+  // Playwright closes the browser on SIGTERM itself, a second close would kill it before it saves the profile
+  private async waitForClose() {
+    const context = await this.context;
+    if (context) await new Promise((resolve) => context.once("close", resolve));
   }
 
   private async close() {

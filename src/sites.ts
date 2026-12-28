@@ -37,7 +37,7 @@ export async function createScraper(): Promise<SiteScraperI> {
   configService.start();
 
   const scraper = create();
-  MetricsReporter.getInstance().start(scraper.site, type);
+  MetricsReporter.getInstance().start(site, type);
   const proxyService = ProxyService.getInstance();
   await proxyService.load();
   proxyService.start();

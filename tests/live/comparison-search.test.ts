@@ -1,7 +1,7 @@
 import { existsSync } from "fs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { SearchOutputDto } from "@/shared/on-demand/dtos/SearchDtos";
-import { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
+import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import { OnDemandRequestScraper } from "@/shared/on-demand/OnDemandRequestScraper";
 import type { OnDemandResultSender } from "@/shared/on-demand/OnDemandResultSender";
 import { SearchRunner } from "@/shared/on-demand/SearchRunner";
@@ -16,7 +16,7 @@ describe("live comparison search", () => {
   beforeAll(async () => {
     if (!process.env.PROXY_API_KEY) throw new Error("PROXY_API_KEY is missing, set it in .env");
 
-    await OnDemandProxyPool.getInstance().load();
+    await ProxyService.getInstance().load();
   });
 
   it.each([

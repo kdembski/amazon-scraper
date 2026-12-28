@@ -76,6 +76,25 @@ describe("ProxyService", () => {
     resetSingleton(ProxyService);
   });
 
+  it.each([
+    [false, undefined, true],
+    [true, undefined, false],
+    [true, "1", true],
+  ])("gives a proxy url for direct %s with NO_DIRECT %s: %s", async (direct, noDirect, isProxy) => {
+    vi.stubEnv("NO_DIRECT", noDirect);
+    const { service } = setup();
+    await service.load();
+
+    const url = service.getProxyUrl(direct);
+
+    if (isProxy) expect([...urls, ...otherUrls]).toContain(url);
+    else expect(url).toBeUndefined();
+  });
+
+  it("throws ERR_NO_PROXY for a proxy url before loading", () => {
+    expect(() => setup().service.getProxyUrl()).toThrow(expect.objectContaining({ code: "ERR_NO_PROXY" }));
+  });
+
   it("reloads the proxy list every hour once started", async () => {
     const { list, service } = setup();
     expect(cronJobs).toHaveLength(0);

@@ -5,12 +5,14 @@
 
 <img width="1303" height="777" alt="2" src="https://github.com/user-attachments/assets/6a73cde5-d70a-4ee3-85e0-c708a0695e8b" />
 
-Stateless worker that scrapes Amazon through rotating proxies. It gets work from the backend (`API_URL`) and sends results back.
+Stateless worker that scrapes Amazon, Ceneo, Skąpiec and Allegro, through rotating proxies or directly. It gets work from the backend (`API_URL`) and sends results back.
 
-Modes (`-t`):
+Modes (`-t`), each for the sites (`-s`, default `amazon`) in brackets:
 
-- `pdp` (default): price and shipper for each ASIN in each country.
-- `plp`: category listings on amazon.pl, sends new ASINs.
+- `pdp` (default; `amazon`): price and shipper for each ASIN in each country.
+- `plp` (`amazon`): category listings on amazon.pl, sends new ASINs.
+- `details` (`amazon`): on-demand product details of one ASIN.
+- `search` (`ceneo`, `skapiec`, `allegro`): on-demand search, sends the offers of the products found.
 
 ## Stack
 

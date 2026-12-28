@@ -8,6 +8,8 @@ type StreamRequest = {
   host: string;
   path: string;
   headers: [string, string][];
+  // Sent with POST; GET without one
+  body?: string;
   fingerprint: Fingerprint;
   windows?: StreamWindows;
   signal: AbortSignal;
@@ -19,12 +21,14 @@ export class Http2StreamSender {
       let stream: http2.ClientHttp2Stream;
 
       try {
-        stream = client.request(this.buildHeaders(request), { endStream: true });
+        stream = client.request(this.buildHeaders(request), { endStream: request.body === undefined });
       } catch (error) {
         onClose();
         reject(error);
         return;
       }
+
+      if (request.body !== undefined) stream.end(request.body);
 
       let body: Readable | undefined;
       let widened = false;
@@ -62,16 +66,19 @@ export class Http2StreamSender {
     } catch {}
   }
 
-  private buildHeaders({ host, path, headers, fingerprint }: StreamRequest) {
+  private buildHeaders({ host, path, headers, body, fingerprint }: StreamRequest): http2.OutgoingHttpHeaders {
+    const isPost = body !== undefined;
+
     return Object.fromEntries([
-      [":method", "GET"],
+      [":method", isPost ? "POST" : "GET"],
       [":authority", host],
       [":scheme", "https"],
       [":path", path],
       ...fingerprint.headers,
       ...headers,
+      ...(isPost ? [["content-length", String(Buffer.byteLength(body))]] : []),
       ["accept-encoding", ACCEPT_ENCODING],
-      ["priority", "u=0, i"],
+      ["priority", isPost ? "u=1, i" : "u=0, i"],
     ]);
   }
 

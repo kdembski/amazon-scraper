@@ -7,19 +7,20 @@ import { ScraperConfigService } from "@/shared/backend/ScraperConfigService";
 import { TokenBucketQueue } from "@/shared/http/client/TokenBucketQueue";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { sleep } from "@/shared/common/helpers/sleep";
+import { Shutdown } from "@/shared/common/utils/Shutdown";
 
 const POLL_INTERVAL_MS = 1000;
 const QUEUE_SECONDS = 5;
 const MIN_LOAD_SHARE = 4;
 
 export class AmazonPdpScraper implements SiteScraperI {
-  readonly site = "amazon";
   private apiService: ApiService;
   private queueService: TokenBucketQueue;
   private adScraper: AmazonPdpAdScraper;
   private countryService: AmazonCountryService;
   private configService: ScraperConfigService;
   private metricsService: MetricsService;
+  private shutdown: Shutdown;
 
   constructor(
     apiService = ApiService.getInstance(),
@@ -27,7 +28,8 @@ export class AmazonPdpScraper implements SiteScraperI {
     adScraper = new AmazonPdpAdScraper(),
     countryService = AmazonCountryService.getInstance(),
     configService = ScraperConfigService.getInstance(),
-    metricsService = MetricsService.getInstance()
+    metricsService = MetricsService.getInstance(),
+    shutdown = Shutdown.getInstance()
   ) {
     this.apiService = apiService;
     this.queueService = queueService;
@@ -35,12 +37,13 @@ export class AmazonPdpScraper implements SiteScraperI {
     this.countryService = countryService;
     this.configService = configService;
     this.metricsService = metricsService;
+    this.shutdown = shutdown;
   }
 
   async execute() {
     this.countryService.start();
 
-    while (true) {
+    while (!this.shutdown.isStarted) {
       await this.scrape();
       await sleep(POLL_INTERVAL_MS);
     }

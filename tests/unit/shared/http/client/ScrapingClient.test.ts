@@ -121,6 +121,15 @@ describe("ScrapingClient", () => {
       expect(proxy.report).toHaveBeenCalledWith(endpoint, "www.amazon.de", undefined);
     });
 
+    it("reports no response for a timeout or a network error", async () => {
+      const { service, request, proxy } = setup("direct4");
+      request.mockRejectedValue(Object.assign(new Error("aborted"), { code: "ETIMEDOUT" }));
+
+      await expect(service.get(url)).rejects.toThrow("aborted");
+
+      expect(proxy.report).not.toHaveBeenCalled();
+    });
+
     it("reports a success as ok", async () => {
       const { service, endpoint, request, proxy } = setup();
       request.mockResolvedValue(respond(200, "<html>"));

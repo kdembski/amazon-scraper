@@ -73,6 +73,14 @@ describe("On-demand", () => {
     expect(search.url).toBe("/;szukaj-Transcend+SDC500S");
     expect(unlock.body).toMatch(/^Hash=[0-9a-f]{32}&__RequestVerificationToken=tok$/);
     expect(again.headers.cookie).toBe("ceneo=ok");
+    expect(unlock.headers).toMatchObject({
+      accept: "*/*",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-mode": "cors",
+      "content-length": String(unlock.body.length),
+      "user-agent": search.headers["user-agent"],
+    });
+    expect(world.backend.find("GET", "proxies")).toHaveLength(1);
   });
 
   it("serves a Skąpiec search", async () => {

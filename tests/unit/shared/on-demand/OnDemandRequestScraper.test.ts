@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ON_DEMAND_SEND_MARGIN_MS, OnDemandRequestScraper } from "@/shared/on-demand/OnDemandRequestScraper";
 import { OnDemandError } from "@/shared/on-demand/OnDemandError";
-import type { OnDemandProxyPool } from "@/shared/on-demand/OnDemandProxyPool";
+import type { ProxyService } from "@/shared/http/proxy/ProxyService";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import type { OnDemandResultSender } from "@/shared/on-demand/OnDemandResultSender";
 import type { OnDemandRunnerI } from "@/shared/on-demand/interfaces/OnDemandRunnerI";
@@ -12,14 +12,14 @@ const request = { id: "r1", input: { queries: ["a"] } };
 const setup = (execute: OnDemandRunnerI["execute"], direct?: boolean, maxAttempts?: number) => {
   let picks = 0;
   const runner = { execute: vi.fn(execute), direct, maxAttempts };
-  const pool = { getUrl: vi.fn((direct?: boolean) => (direct ? undefined : `http://proxy${++picks}`)) };
+  const proxyService = { getProxyUrl: vi.fn((direct?: boolean) => (direct ? undefined : `http://proxy${++picks}`)) };
   const resultSender = { ok: vi.fn(), failed: vi.fn() };
   const metrics = { increment: vi.fn(), gauge: vi.fn() };
-  const createClient = vi.fn((url?: string) => ({ url }) as unknown as OnDemandClient);
+  const createClient = vi.fn((url: string | undefined, _signal: AbortSignal) => ({ url }) as unknown as OnDemandClient);
   const requestScraper = new OnDemandRequestScraper(
     runner,
     resultSender as unknown as OnDemandResultSender,
-    pool as unknown as OnDemandProxyPool,
+    proxyService as unknown as ProxyService,
     metrics as unknown as MetricsService,
     createClient
   );
@@ -37,7 +37,7 @@ describe("OnDemandRequestScraper", () => {
 
     await requestScraper.execute(request);
 
-    expect(createClient).toHaveBeenCalledWith("http://proxy1");
+    expect(createClient).toHaveBeenCalledWith("http://proxy1", expect.any(AbortSignal));
     expect(runner.execute).toHaveBeenCalledWith({ queries: ["a"] }, { url: "http://proxy1" });
     expect(resultSender.ok).toHaveBeenCalledWith("r1", { offers: [] });
   });
@@ -47,7 +47,7 @@ describe("OnDemandRequestScraper", () => {
 
     await requestScraper.execute(request);
 
-    expect(createClient).toHaveBeenCalledWith(undefined);
+    expect(createClient).toHaveBeenCalledWith(undefined, expect.any(AbortSignal));
   });
 
   it("retries a failed attempt on a client of a new proxy", async () => {
@@ -99,6 +99,17 @@ describe("OnDemandRequestScraper", () => {
 
     expect(resultSender.failed).toHaveBeenCalledWith("r1", "timeout");
     expect(requestScraper.inFlight).toBe(0);
+  });
+
+  it("aborts the client's signal at the deadline", async () => {
+    const { requestScraper, createClient } = setup(() => new Promise(() => {}));
+
+    void requestScraper.execute({ ...request, timeoutMs: 10_000 });
+    const [, signal] = createClient.mock.calls[0];
+    expect(signal.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(10_000 - ON_DEMAND_SEND_MARGIN_MS);
+
+    expect(signal.aborted).toBe(true);
   });
 
   it("has no deadline without timeoutMs", async () => {

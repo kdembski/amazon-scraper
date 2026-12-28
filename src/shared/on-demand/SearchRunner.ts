@@ -34,7 +34,7 @@ export class SearchRunner implements OnDemandRunnerI {
     if (own) return { ...product, ...own };
 
     const signal = AbortSignal.timeout(PRODUCT_TIMEOUT_MS);
-    const offer = await raceAbort(this.pageScraper.getOffer(url, client), signal);
+    const offer = await raceAbort(this.pageScraper.getOffer(url, client, signal), signal);
 
     return offer && { ...product, ...offer };
   }

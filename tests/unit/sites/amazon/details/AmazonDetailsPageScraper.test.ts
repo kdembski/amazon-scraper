@@ -3,6 +3,7 @@ import { AmazonDetailsPageScraper, MAX_PAGE_FETCHES } from "@/sites/amazon/detai
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import type { PageResponse } from "@/shared/on-demand/types/on-demand.types";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
+import { OnDemandPageReporter } from "@/shared/on-demand/OnDemandPageReporter";
 import { captchaPage, interstitialPage } from "@@tests/support/html";
 
 const product =
@@ -32,11 +33,11 @@ const page = (html: string, status = 200): PageResponse => ({ status, html });
 const noTwister = page("", 404);
 
 const setup = (...gets: PageResponse[]) => {
-  const client = { get: vi.fn(async () => gets.shift() ?? page(product)) };
+  const client = { get: vi.fn(async () => gets.shift() ?? page(product)), signal: new AbortController().signal };
   const metrics = { increment: vi.fn() };
   // New clients share the queue of answers, so the calls stay in one order
-  const createClient = vi.fn(() => client as unknown as OnDemandClient);
-  const runner = new AmazonDetailsPageScraper(undefined, undefined, undefined, metrics as unknown as MetricsService, createClient);
+  const createClient = vi.fn((_signal?: AbortSignal) => client as unknown as OnDemandClient);
+  const runner = new AmazonDetailsPageScraper(undefined, undefined, undefined, new OnDemandPageReporter(metrics as unknown as MetricsService), createClient);
   return { client, metrics, createClient, run: () => runner.execute(input, client as unknown as OnDemandClient) };
 };
 
@@ -81,6 +82,7 @@ describe("AmazonDetailsPageScraper", () => {
     expect(await run()).toEqual(output("Typ: MLC"));
     expect(client.get).toHaveBeenCalledTimes(3);
     expect(createClient).toHaveBeenCalledTimes(1);
+    expect(createClient).toHaveBeenCalledWith(client.signal);
   });
 
   it("returns the richest page after the last fetch without facts", async () => {

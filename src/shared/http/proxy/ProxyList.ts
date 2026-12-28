@@ -15,6 +15,7 @@ type WebsharePeriod = {
   end_date: string;
 };
 
+const TIMEOUT_MS = 30 * 1000;
 const MIN_TIME_LEFT_MS = 60 * 60 * 1000;
 const WEBSHARE_URL = "https://proxy.webshare.io/api/v2";
 
@@ -53,6 +54,7 @@ export class ProxyList {
     const { data } = await axios.get<T>(`${WEBSHARE_URL}${path}`, {
       headers: { Authorization: `Token ${key}` },
       params,
+      timeout: TIMEOUT_MS,
     });
     return data;
   }
@@ -92,7 +94,7 @@ export class ProxyList {
   }
 
   private async downloadList(url: string) {
-    const { data } = await axios.get<string>(url);
+    const { data } = await axios.get<string>(url, { timeout: TIMEOUT_MS });
     return data
       .split(/\r?\n/)
       .filter((line) => !!line)

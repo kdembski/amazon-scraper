@@ -3,6 +3,7 @@ import { SkapiecSearchPageScraper } from "@/sites/skapiec/SkapiecSearchPageScrap
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import type { PageResponse } from "@/shared/on-demand/types/on-demand.types";
 import type { MetricsService } from "@/shared/metrics/MetricsService";
+import { OnDemandPageReporter } from "@/shared/on-demand/OnDemandPageReporter";
 
 const results = (count: number, products: unknown[] = []) =>
   `<script type="application/ld+json">${JSON.stringify({
@@ -16,11 +17,13 @@ const shopOffer = (shop: string, price: string) =>
 
 const page = (html: string, status = 200): PageResponse => ({ status, html });
 
+const { signal } = new AbortController();
+
 const setup = (...gets: PageResponse[]) => {
   const client = { get: vi.fn(async () => gets.shift() ?? page(results(0))) };
   const metrics = { increment: vi.fn() };
-  const search = new SkapiecSearchPageScraper(undefined, metrics as unknown as MetricsService);
-  return { client, metrics, run: (query = "karta SD 128GB") => search.search(query, client as unknown as OnDemandClient), getOffer: () => search.getOffer("https://www.skapiec.pl/site/cat/1/comp/1", client as unknown as OnDemandClient) };
+  const search = new SkapiecSearchPageScraper(undefined, new OnDemandPageReporter(metrics as unknown as MetricsService));
+  return { client, metrics, run: (query = "karta SD 128GB") => search.search(query, client as unknown as OnDemandClient), getOffer: () => search.getOffer("https://www.skapiec.pl/site/cat/1/comp/1", client as unknown as OnDemandClient, signal) };
 };
 
 describe("SkapiecSearchPageScraper", () => {
@@ -60,7 +63,7 @@ describe("SkapiecSearchPageScraper", () => {
     expect(await getOffer()).toEqual({ price: 1039.1, marketplace: "allegro", url: "https://www.skapiec.pl/site/cat/1/comp/1" });
     expect(await getOffer()).toEqual({ price: 499.9, marketplace: "other", url: "https://www.skapiec.pl/site/cat/1/comp/1" });
     expect(await getOffer()).toBeUndefined();
-    expect(client.get).toHaveBeenCalledWith("https://www.skapiec.pl/site/cat/1/comp/1", { referer: "https://www.skapiec.pl/" });
+    expect(client.get).toHaveBeenCalledWith("https://www.skapiec.pl/site/cat/1/comp/1", { referer: "https://www.skapiec.pl/", signal });
   });
 
   it("throws blocked for a product page without offers", async () => {

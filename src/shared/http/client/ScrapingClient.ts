@@ -9,8 +9,8 @@ import { toRedirectUrl } from "@/shared/http/shared/helpers/to-redirect-url";
 import { MetricsService } from "@/shared/metrics/MetricsService";
 import { toNetworkError } from "@/shared/http/client/helpers/to-network-error";
 import { toRequestOutcome } from "@/shared/metrics/helpers/to-request-outcome";
-import type { Route, ScrapingRequest, ShopResponse, StopAt } from "@/shared/http/shared/types/http.types";
-import type { DirectBlockOutcome, MetricLabels, RequestOutcome } from "@/shared/metrics/types/metrics.types";
+import type { DirectBlockOutcome, Route, ScrapingRequest, ShopResponse, StopAt } from "@/shared/http/shared/types/http.types";
+import type { MetricLabels, RequestOutcome } from "@/shared/metrics/types/metrics.types";
 
 const BLOCK_STATUSES: Record<number, DirectBlockOutcome> = {
   403: "blocked",
@@ -53,7 +53,7 @@ export class ScrapingClient {
       this.queueService.request(async () => {
         await this.execute(url, request).then(resolve, reject);
         await setImmediate();
-      });
+      }, request.isCancelled);
     });
   }
 
@@ -76,7 +76,7 @@ export class ScrapingClient {
       this.record("ok", route, labels, startedAt);
       return data;
     } catch (e: any) {
-      this.report(endpoint, host, BLOCK_STATUSES[e?.status], labels);
+      if (e?.status) this.report(endpoint, host, BLOCK_STATUSES[e.status], labels);
       const outcome = toRequestOutcome(e);
       this.record(outcome, route, labels, startedAt);
       if (outcome === "network") {
