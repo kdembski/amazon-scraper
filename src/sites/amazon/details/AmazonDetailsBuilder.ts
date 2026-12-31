@@ -6,7 +6,7 @@ export const MAX_OTHER_LENGTH = 4000;
 // Fact names per attribute, the first found wins
 const BRAND = ["Marka", "Nazwa marki"];
 const MODEL = ["Nazwa modelu", "Numer modelu", "Numer modelu produktu", "Numer części", "Model"];
-const QUANTITY = ["Liczba sztuk", "Liczba elementów", "Liczba jednostek", "Liczba produktów"];
+const QUANTITY = ["Liczba jednostek", "Liczba sztuk", "Liczba produktów", "Liczba elementów"];
 const COLOR = ["Kolor"];
 const SIZE = ["Rozmiar"];
 const WEIGHT = ["Masa elementu", "Waga produktu", "Waga przedmiotu"];

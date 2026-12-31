@@ -67,7 +67,7 @@ describe("AmazonDetailsBuilder", () => {
       ["Pojemność", "Pojemność pamięci", "Pojemność pamięci masowej", "Pojemność użytkowa", "Objętość produktu", "Objętość elementu"],
     ],
     ["gtin", ["Globalny Numer Jednostki Handlowej", "EAN", "UPC"]],
-    ["quantity", ["Liczba sztuk", "Liczba elementów", "Liczba jednostek", "Liczba produktów"]],
+    ["quantity", ["Liczba jednostek", "Liczba sztuk", "Liczba produktów", "Liczba elementów"]],
   ])("reads %s from each of its facts in order, the next when the previous is missing", (attribute, labels) => {
     const values = labels.map((_, i) => String(i + 2));
     for (let i = 0; i < labels.length; i++) {
@@ -103,6 +103,15 @@ describe("AmazonDetailsBuilder", () => {
     ];
 
     expect(builder.build(page(facts))).toMatchObject({ quantity: 1, other: "Liczba jednostek: 750 Mililitry" });
+  });
+
+  it("keeps a piece count that differs from the unit count in other", () => {
+    const facts: [string, string][] = [
+      ["Liczba sztuk", "8"],
+      ["Liczba jednostek", "1 sztuk"],
+    ];
+
+    expect(builder.build(page(facts))).toMatchObject({ quantity: 1, other: "Liczba sztuk: 8" });
   });
 
   it("keeps out of other the facts of an attribute with its value, the others stay", () => {
