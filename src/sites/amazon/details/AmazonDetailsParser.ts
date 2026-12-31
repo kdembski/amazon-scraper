@@ -5,9 +5,9 @@ import { detach, find, findAll } from "@/sites/shared/helpers/html";
 import type { AmazonDetailsFact, AmazonDetailsPage } from "@/sites/amazon/details/types/details.types";
 
 // Section ids differ between the desktop and mobile pages and the twister features; each page has some of them
-const FACT_SECTIONS = [
-  "productOverview_feature_div",
-  "productFactsDesktopExpander",
+const SUMMARY_SECTIONS = ["productOverview_feature_div", "productFactsDesktopExpander"];
+
+const DETAIL_SECTIONS = [
   "voyagerNorthstarATFData_feature_div",
   "prodDetails",
   "detailBullets_feature_div",
@@ -45,18 +45,24 @@ export class AmazonDetailsParser {
   }
 
   private read(document: Document): AmazonDetailsPage {
-    const facts = FACT_SECTIONS.flatMap((id) => findAll(`#${id}`, document)).flatMap((section) => this.getFacts(section));
+    const details = this.getSectionFacts(DETAIL_SECTIONS, document);
+    const facts = [...this.getSectionFacts(SUMMARY_SECTIONS, document), ...details];
     const texts = TEXT_SECTIONS.flatMap((id) => findAll(`#${id}`, document)).flatMap((section) => this.getTexts(section));
 
     return {
-      facts: _.uniqBy(
-        facts.filter((fact) => !SKIPPED_FACTS.has(fact.name)),
-        ({ name, value }) => `${name}\n${value}`
-      ),
+      facts: _.uniqBy(facts, ({ name, value }) => `${name}\n${value}`),
       texts: [...new Set(texts)],
       byline: this.getByline(document),
       used: this.isUsed(document),
+      detailed: details.length > 0,
     };
+  }
+
+  private getSectionFacts(ids: string[], document: Document) {
+    return ids
+      .flatMap((id) => findAll(`#${id}`, document))
+      .flatMap((section) => this.getFacts(section))
+      .filter((fact) => !SKIPPED_FACTS.has(fact.name));
   }
 
   private getTwisterFeatures(response: string) {

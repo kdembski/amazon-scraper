@@ -6,6 +6,7 @@ const page = (facts: [string, string][], rest: Partial<AmazonDetailsPage> = {}):
   facts: facts.map(([name, value]) => ({ name, value })),
   texts: [],
   byline: "",
+  detailed: true,
   used: false,
   ...rest,
 });

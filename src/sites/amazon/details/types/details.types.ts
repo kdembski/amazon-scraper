@@ -5,4 +5,6 @@ export type AmazonDetailsPage = {
   texts: string[];
   byline: string;
   used: boolean;
+  // Has facts of a full detail section, not only of the summary a truncated page keeps
+  detailed: boolean;
 };

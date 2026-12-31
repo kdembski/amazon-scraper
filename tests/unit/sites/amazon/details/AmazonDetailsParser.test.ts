@@ -120,6 +120,7 @@ describe("AmazonDetailsParser", () => {
       texts: [],
       byline: "",
       used: false,
+      detailed: false,
     });
   });
 
@@ -168,11 +169,18 @@ describe("AmazonDetailsParser", () => {
       texts: [],
       byline: "",
       used: true,
+      detailed: true,
     });
   });
 
   it("gives an empty page for a twister answer without the features", () => {
-    expect(parser.getTwisterPage("<html>captcha</html>")).toEqual({ facts: [], texts: [], byline: "", used: false });
+    expect(parser.getTwisterPage("<html>captcha</html>")).toEqual({
+      facts: [],
+      texts: [],
+      byline: "",
+      used: false,
+      detailed: false,
+    });
   });
 
   it.each([
@@ -180,6 +188,24 @@ describe("AmazonDetailsParser", () => {
     ['<a id="bylineInfo">Marka: Y</a><div id="feature-bullets"><li>Z</li></div>', false],
   ])("tells whether %s carries facts", (html, expected) => {
     expect(parser.hasFacts(parser.getPage(html))).toBe(expected);
+  });
+
+  it.each([
+    ["productOverview_feature_div", false],
+    ["productFactsDesktopExpander", false],
+    ["voyagerNorthstarATFData_feature_div", true],
+    ["prodDetails", true],
+    ["detailBullets_feature_div", true],
+    ["attribute_item_details_content", true],
+    ["attribute_features_and_specs_content", true],
+    ["attribute_measurements_content", true],
+    ["attribute_style_content", true],
+  ])("tells whether the facts of #%s make a detailed page", (id, expected) => {
+    expect(parser.getPage(`<div id="${id}"><table>${row("Typ", "MLC")}</table></div>`).detailed).toBe(expected);
+  });
+
+  it("does not take a detail section with only listing rows as detailed", () => {
+    expect(parser.getPage(`<div id="prodDetails"><table>${row("ASIN", "B0X")}</table></div>`).detailed).toBe(false);
   });
 
   it.each([

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AmazonDetailsPageScraper, MAX_PAGE_FETCHES } from "@/sites/amazon/details/AmazonDetailsPageScraper";
 import type { OnDemandClient } from "@/shared/on-demand/OnDemandClient";
 import type { PageResponse } from "@/shared/on-demand/types/on-demand.types";
@@ -9,6 +9,8 @@ import { captchaPage, interstitialPage } from "@@tests/support/html";
 const product =
   '<span id="productTitle">Transcend</span><div id="prodDetails"><table><tr><th>Typ</th><td>MLC</td></tr></table></div>';
 const summary = '<span id="productTitle">Transcend</span><div id="feature-bullets"><li>MLC</li></div>';
+const truncated = (...rows: string[]) =>
+  `<span id="productTitle">T</span><div id="productOverview_feature_div"><table>${rows.map((value) => `<tr><td>Kolor</td><td>${value}</td></tr>`).join("")}</table></div>`;
 const twister = `{"Value":{"content":{"detailBullets_feature_div":"<li>Producent : Transcend</li>"}}}`;
 const captchaWithKeywords = `<form method="get" action="/errors/validateCaptcha"><input type="hidden" name="amzn" value="x" /><input name="field-keywords" value="ABC" /></form>`;
 const input = { asin: "B07CZC6XHS", tld: "pl" };
@@ -42,6 +44,8 @@ const setup = (...gets: PageResponse[]) => {
 };
 
 describe("AmazonDetailsPageScraper", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it("runs direct", () => {
     expect(new AmazonDetailsPageScraper().direct).toBe(true);
   });
@@ -98,7 +102,7 @@ describe("AmazonDetailsPageScraper", () => {
     expect(await run()).toEqual(output("Typ: MLC"));
     expect(client.get).toHaveBeenCalledTimes(3);
     expect(createClient).toHaveBeenCalledTimes(1);
-    expect(createClient).toHaveBeenCalledWith(client.signal);
+    expect(createClient).toHaveBeenCalledWith(expect.any(AbortSignal));
   });
 
   it("returns the richest page after the last fetch without facts", async () => {
@@ -109,6 +113,64 @@ describe("AmazonDetailsPageScraper", () => {
     expect(await run()).toEqual(output("MLC"));
     expect(client.get).toHaveBeenCalledTimes(1 + MAX_PAGE_FETCHES);
     expect(createClient).toHaveBeenCalledTimes(MAX_PAGE_FETCHES - 1);
+  });
+
+  it("returns the twister details also when they come from the summary only", async () => {
+    const { client, run } = setup(
+      page(`{"Value":{"content":{"productOverview_feature_div":"<table><tr><td>Typ</td><td>MLC</td></tr></table>"}}}`)
+    );
+
+    expect(await run()).toEqual(output("Typ: MLC"));
+    expect(client.get).toHaveBeenCalledTimes(1);
+  });
+
+  it("fetches a truncated page again until it carries the full details", async () => {
+    const { client, createClient, run } = setup(noTwister, page(truncated("a")), page(truncated("a")), page(product));
+
+    expect(await run()).toEqual(output("Typ: MLC"));
+    expect(client.get).toHaveBeenCalledTimes(4);
+    expect(createClient).toHaveBeenCalledTimes(2);
+  });
+
+  it("returns the truncated page with the most facts after the last fetch", async () => {
+    const longTexts = `<span id="productTitle">T</span><div id="feature-bullets"><li>${"x".repeat(100)}</li></div>`;
+    const pages = [truncated("a"), longTexts, truncated("b", "c"), truncated("d"), longTexts, longTexts];
+    const { client, run } = setup(noTwister, ...pages.map((html) => page(html)));
+
+    expect((await run()).color).toBe("b");
+    expect(client.get).toHaveBeenCalledTimes(1 + MAX_PAGE_FETCHES);
+  });
+
+  it("keeps the truncated page when a further fetch answers 404", async () => {
+    const { run } = setup(noTwister, page(truncated("a")), page("", 404));
+
+    expect((await run()).color).toBe("a");
+  });
+
+  it("starts no further fetch after the time for them", async () => {
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort());
+    const { client, run } = setup(noTwister, page(truncated("a")), page(product));
+
+    expect((await run()).color).toBe("a");
+    expect(client.get).toHaveBeenCalledTimes(2);
+  });
+
+  it("ends a further fetch in progress when the time for them passes", async () => {
+    const time = new AbortController();
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(time.signal);
+    const { createClient, run } = setup(noTwister, page(truncated("a")));
+    createClient.mockImplementation((signal) => {
+      const get = () => {
+        return new Promise((_, reject) => {
+          signal?.addEventListener("abort", () => reject(new Error("aborted")));
+          time.abort();
+        });
+      };
+      return { get, signal } as unknown as OnDemandClient;
+    });
+
+    expect((await run()).color).toBe("a");
+    expect(createClient).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the page when a further fetch fails", async () => {
