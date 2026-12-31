@@ -1,5 +1,6 @@
 import type { Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
+import _ from "lodash";
 import { HttpStatusError } from "@/shared/http/shared/HttpStatusError";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
 import type { OnDemandRunnerI } from "@/shared/on-demand/interfaces/OnDemandRunnerI";
@@ -15,10 +16,13 @@ import { toTwisterPath } from "@/sites/amazon/shared/helpers/to-twister-path";
 
 export const MAX_PAGE_FETCHES = 6;
 
-const EMPTY_PAGE: AmazonDetailsPage = { facts: [], texts: [], byline: "", used: false };
+// Leaves the rest of the backend's 30 s to the other attempts and to sending the page already fetched
+const PAGE_FETCHES_TIMEOUT_MS = 10 * 1000;
+
+const EMPTY_PAGE: AmazonDetailsPage = { facts: [], texts: [], byline: "", used: false, detailed: false };
 
 // Twister first (only products with variants have it, the others answer 404), then the product page until it
-// carries facts, each further fetch in a new client: a session that got the page without facts keeps
+// carries the full details, each further fetch in a new client: a session that got the page without facts keeps
 // getting it. A captcha form is answered once per page fetch. Direct: proxy IPs get the page without its details.
 export class AmazonDetailsPageScraper implements OnDemandRunnerI {
   readonly direct = true;
@@ -27,6 +31,8 @@ export class AmazonDetailsPageScraper implements OnDemandRunnerI {
   private captchaDetector: AmazonCaptchaDetector;
   private createClient: (signal?: AbortSignal) => OnDemandClient;
   private reporter: OnDemandPageReporter;
+  // Inputs past twister: a retry of the request passes the same object
+  private pastTwister = new WeakSet<AmazonDetailsInputDto>();
 
   constructor(
     parser = new AmazonDetailsParser(),
@@ -42,26 +48,35 @@ export class AmazonDetailsPageScraper implements OnDemandRunnerI {
     this.reporter = reporter;
   }
 
-  async execute({ asin, tld }: AmazonDetailsInputDto, client: OnDemandClient): Promise<AmazonDetailsOutputDto> {
+  async execute(input: AmazonDetailsInputDto, client: OnDemandClient): Promise<AmazonDetailsOutputDto> {
+    const { asin, tld } = input;
     const origin = `https://www.amazon.${tld}/`;
     const url = `${origin}gp/aw/d/${asin}`;
 
-    const twister = await this.getTwisterPage(asin, url, origin, client);
-    if (twister && this.parser.hasFacts(twister)) return this.read(twister);
+    if (!this.pastTwister.has(input)) {
+      const twister = await this.getTwisterPage(asin, url, origin, client);
+      if (twister && this.parser.hasFacts(twister)) return this.read(twister);
+
+      this.pastTwister.add(input);
+    }
 
     return this.read((await this.getFullestPage(url, origin, client)) ?? EMPTY_PAGE);
   }
 
-  // The first product page with facts, else the one with the longest texts; undefined for a 404
+  // The first product page with the full details, else the fullest one; undefined when the first fetch is a 404
   private async getFullestPage(url: string, origin: string, client: OnDemandClient) {
+    const signal = AbortSignal.any(_.compact([client.signal, AbortSignal.timeout(PAGE_FETCHES_TIMEOUT_MS)]));
     let fullest: AmazonDetailsPage | undefined;
 
     for (let fetch = 1; fetch <= MAX_PAGE_FETCHES; fetch++) {
-      try {
-        const page = await this.getProductPage(url, origin, fetch === 1 ? client : this.createClient(client.signal));
-        if (!page || this.parser.hasFacts(page)) return page;
+      if (fullest && signal.aborted) return fullest;
 
-        fullest = this.size(page) > this.size(fullest) ? page : fullest;
+      try {
+        const page = await this.getProductPage(url, origin, fetch === 1 ? client : this.createClient(signal));
+        if (!page) return fullest;
+        if (page.detailed) return page;
+
+        fullest = this.isFuller(page, fullest) ? page : fullest;
       } catch (e) {
         if (!fullest) throw e;
       }
@@ -127,9 +142,16 @@ export class AmazonDetailsPageScraper implements OnDemandRunnerI {
     return answer.status < 400 ? answer : undefined;
   }
 
-  // A page without facts by the length of its texts
-  private size(page?: AmazonDetailsPage) {
-    return page ? page.byline.length + page.texts.join("").length : -1;
+  // More facts, with the same number longer texts
+  private isFuller(page: AmazonDetailsPage, other?: AmazonDetailsPage) {
+    if (!other) return true;
+    if (page.facts.length !== other.facts.length) return page.facts.length > other.facts.length;
+
+    return this.getTextLength(page) > this.getTextLength(other);
+  }
+
+  private getTextLength({ byline, texts }: AmazonDetailsPage) {
+    return byline.length + texts.join("").length;
   }
 
   private read(page: AmazonDetailsPage) {

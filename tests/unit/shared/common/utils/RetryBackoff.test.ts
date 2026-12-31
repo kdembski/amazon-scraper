@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_FAILED_ATTEMPTS, RetryBackoff } from "@/shared/common/utils/RetryBackoff";
 
 const after = (failed: number, random = () => 1) => {
-  const retry = new RetryBackoff(MAX_FAILED_ATTEMPTS, random);
+  const retry = new RetryBackoff(MAX_FAILED_ATTEMPTS, undefined, random);
   for (let i = 0; i < failed; i++) retry.fail();
   return retry;
 };
@@ -26,6 +26,13 @@ describe("RetryBackoff", () => {
   it("caps the delay at 60s", () => {
     expect(after(7).delay).toBe(60000);
     expect(after(50).delay).toBe(60000);
+  });
+
+  it("caps the delay at its own limit", () => {
+    const retry = new RetryBackoff(MAX_FAILED_ATTEMPTS, 4000, () => 1);
+    for (let i = 0; i < 5; i++) retry.fail();
+
+    expect(retry.delay).toBe(4000);
   });
 
   it("randomizes the delay down to half", () => {
