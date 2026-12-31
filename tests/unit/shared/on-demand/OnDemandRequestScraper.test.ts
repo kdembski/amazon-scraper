@@ -30,7 +30,10 @@ const blocked = () => Promise.reject(new OnDemandError("blocked"));
 
 describe("OnDemandRequestScraper", () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   it("sends ok with the runner output, running it on a client of a picked proxy", async () => {
     const { requestScraper, runner, resultSender, createClient } = setup(async () => ({ offers: [] }));
@@ -54,7 +57,8 @@ describe("OnDemandRequestScraper", () => {
     const { requestScraper, runner, resultSender, createClient } = setup(async () => ({ details: "x" }));
     runner.execute.mockImplementationOnce(blocked);
 
-    await requestScraper.execute(request);
+    void requestScraper.execute(request);
+    await vi.advanceTimersByTimeAsync(1000);
 
     expect(createClient.mock.calls.map(([url]) => url)).toEqual(["http://proxy1", "http://proxy2"]);
     expect(resultSender.ok).toHaveBeenCalledWith("r1", { details: "x" });
@@ -63,10 +67,37 @@ describe("OnDemandRequestScraper", () => {
   it("fails with the last attempt's code after 6 attempts", async () => {
     const { requestScraper, runner, resultSender } = setup(() => Promise.reject(new OnDemandError("turnstile")));
 
-    await requestScraper.execute(request);
+    void requestScraper.execute(request);
+    await vi.advanceTimersByTimeAsync(15_000);
 
     expect(runner.execute).toHaveBeenCalledTimes(6);
     expect(resultSender.failed).toHaveBeenCalledWith("r1", "turnstile");
+  });
+
+  it("waits 1, 2 and then 4 seconds between attempts", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(1);
+    const startedAt = Date.now();
+    const starts: number[] = [];
+    const { requestScraper } = setup(() => {
+      starts.push(Date.now() - startedAt);
+      return blocked();
+    });
+
+    void requestScraper.execute(request);
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(starts).toEqual([0, 1000, 3000, 7000, 11_000, 15_000]);
+  });
+
+  it("starts no further attempt when the deadline passes during a wait", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(1);
+    const { requestScraper, runner, resultSender } = setup(blocked);
+
+    void requestScraper.execute({ ...request, timeoutMs: 3000 });
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(runner.execute).toHaveBeenCalledTimes(2);
+    expect(resultSender.failed).toHaveBeenCalledExactlyOnceWith("r1", "timeout");
   });
 
   it("stops after the runner's maxAttempts", async () => {

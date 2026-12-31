@@ -1,3 +1,4 @@
+import { RetryBackoff } from "@/shared/common/utils/RetryBackoff";
 import { timedOut } from "@/shared/http/shared/helpers/abort";
 import type { OnDemandRunnerI } from "@/shared/on-demand/interfaces/OnDemandRunnerI";
 import { ProxyService } from "@/shared/http/proxy/ProxyService";
@@ -9,8 +10,10 @@ import type { OnDemandRequestDto } from "@/shared/on-demand/dtos/OnDemandDtos";
 
 export const ON_DEMAND_SEND_MARGIN_MS = 1000;
 export const ON_DEMAND_MAX_ATTEMPTS = 6;
+// Keeps the waits of 6 attempts within 15 s of the backend's 30 s timeout
+const MAX_RETRY_DELAY_MS = 4 * 1000;
 
-// One on-demand request: attempts on new proxies (or direct) until one succeeds, within the deadline
+// One on-demand request: attempts on new proxies (or direct) with a backoff until one succeeds, within the deadline
 export class OnDemandRequestScraper {
   inFlight = 0;
   private runner: OnDemandRunnerI;
@@ -52,12 +55,17 @@ export class OnDemandRequestScraper {
   }
 
   private async attempt(input: unknown, signal: AbortSignal) {
-    for (let attempt = 1; ; attempt++) {
+    const retry = new RetryBackoff(this.runner.maxAttempts ?? ON_DEMAND_MAX_ATTEMPTS, MAX_RETRY_DELAY_MS);
+
+    while (true) {
       try {
         return await this.runner.execute(input, this.createClient(this.proxyService.getProxyUrl(this.runner.direct), signal));
       } catch (e) {
-        const isLast = attempt === (this.runner.maxAttempts ?? ON_DEMAND_MAX_ATTEMPTS) || signal.aborted;
-        if (isLast || toOnDemandErrorCode(e) === "parse_error") throw e;
+        retry.fail();
+        if (retry.isExhausted || signal.aborted || toOnDemandErrorCode(e) === "parse_error") throw e;
+
+        await retry.wait();
+        if (signal.aborted) throw e;
       }
     }
   }
