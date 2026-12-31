@@ -27,6 +27,8 @@ export class AmazonDetailsPageScraper implements OnDemandRunnerI {
   private captchaDetector: AmazonCaptchaDetector;
   private createClient: (signal?: AbortSignal) => OnDemandClient;
   private reporter: OnDemandPageReporter;
+  // Inputs past twister: a retry of the request passes the same object
+  private pastTwister = new WeakSet<AmazonDetailsInputDto>();
 
   constructor(
     parser = new AmazonDetailsParser(),
@@ -42,12 +44,17 @@ export class AmazonDetailsPageScraper implements OnDemandRunnerI {
     this.reporter = reporter;
   }
 
-  async execute({ asin, tld }: AmazonDetailsInputDto, client: OnDemandClient): Promise<AmazonDetailsOutputDto> {
+  async execute(input: AmazonDetailsInputDto, client: OnDemandClient): Promise<AmazonDetailsOutputDto> {
+    const { asin, tld } = input;
     const origin = `https://www.amazon.${tld}/`;
     const url = `${origin}gp/aw/d/${asin}`;
 
-    const twister = await this.getTwisterPage(asin, url, origin, client);
-    if (twister && this.parser.hasFacts(twister)) return this.read(twister);
+    if (!this.pastTwister.has(input)) {
+      const twister = await this.getTwisterPage(asin, url, origin, client);
+      if (twister && this.parser.hasFacts(twister)) return this.read(twister);
+
+      this.pastTwister.add(input);
+    }
 
     return this.read((await this.getFullestPage(url, origin, client)) ?? EMPTY_PAGE);
   }

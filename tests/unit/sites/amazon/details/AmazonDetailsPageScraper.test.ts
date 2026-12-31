@@ -76,6 +76,22 @@ describe("AmazonDetailsPageScraper", () => {
     expect(client.get).toHaveBeenCalledTimes(1);
   });
 
+  it("skips twister on a retry once the product page was tried", async () => {
+    const { client, run } = setup(noTwister, page("", 503), page(product));
+
+    await expect(run()).rejects.toMatchObject({ status: 503 });
+    expect(await run()).toEqual(output("Typ: MLC"));
+    expect(client.get.mock.calls.map(([url]: unknown[]) => url)).toEqual([twisterUrl, productUrl, productUrl]);
+  });
+
+  it("asks twister again on a retry after a twister error", async () => {
+    const { client, run } = setup(page("", 503), page(twister));
+
+    await expect(run()).rejects.toMatchObject({ status: 503 });
+    expect(await run()).toEqual(output("Producent: Transcend"));
+    expect(client.get.mock.calls.map(([url]: unknown[]) => url)).toEqual([twisterUrl, twisterUrl]);
+  });
+
   it("fetches the product page again in a new client until it carries facts", async () => {
     const { client, createClient, run } = setup(noTwister, page(summary), page(product));
 
